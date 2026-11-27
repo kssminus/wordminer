@@ -1,0 +1,1042 @@
+{
+  "tileSize": [
+    16,
+    16
+  ],
+  "tileTexture": "mine_tiles_16.png",
+  "atlasColumns": 8,
+  "tiles": {
+    "floor_0": {
+      "col": 0,
+      "row": 0,
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "floor_1": {
+      "col": 1,
+      "row": 0,
+      "x": 16,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "floor_2": {
+      "col": 2,
+      "row": 0,
+      "x": 32,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "floor_3": {
+      "col": 3,
+      "row": 0,
+      "x": 48,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "wall_0": {
+      "col": 4,
+      "row": 0,
+      "x": 64,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "wall_1": {
+      "col": 5,
+      "row": 0,
+      "x": 80,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "wall_2": {
+      "col": 6,
+      "row": 0,
+      "x": 96,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "wall_side_L": {
+      "col": 7,
+      "row": 0,
+      "x": 112,
+      "y": 0,
+      "width": 16,
+      "height": 16
+    },
+    "wall_side_R": {
+      "col": 0,
+      "row": 1,
+      "x": 0,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "rail_h": {
+      "col": 1,
+      "row": 1,
+      "x": 16,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "rail_v": {
+      "col": 2,
+      "row": 1,
+      "x": 32,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "rail_end": {
+      "col": 3,
+      "row": 1,
+      "x": 48,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "rail_corner": {
+      "col": 4,
+      "row": 1,
+      "x": 64,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "crate": {
+      "col": 5,
+      "row": 1,
+      "x": 80,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "lamp": {
+      "col": 6,
+      "row": 1,
+      "x": 96,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "locked_gate": {
+      "col": 7,
+      "row": 1,
+      "x": 112,
+      "y": 16,
+      "width": 16,
+      "height": 16
+    },
+    "cart": {
+      "col": 0,
+      "row": 2,
+      "x": 0,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "ladder": {
+      "col": 1,
+      "row": 2,
+      "x": 16,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "sign": {
+      "col": 2,
+      "row": 2,
+      "x": 32,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "bedrock": {
+      "col": 3,
+      "row": 2,
+      "x": 48,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "dig_rock_0": {
+      "col": 4,
+      "row": 2,
+      "x": 64,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "dig_rock_1": {
+      "col": 5,
+      "row": 2,
+      "x": 80,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "dig_rock_2": {
+      "col": 6,
+      "row": 2,
+      "x": 96,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "dig_gold": {
+      "col": 7,
+      "row": 2,
+      "x": 112,
+      "y": 32,
+      "width": 16,
+      "height": 16
+    },
+    "dig_jade": {
+      "col": 0,
+      "row": 3,
+      "x": 0,
+      "y": 48,
+      "width": 16,
+      "height": 16
+    },
+    "crack_1": {
+      "col": 1,
+      "row": 3,
+      "x": 16,
+      "y": 48,
+      "width": 16,
+      "height": 16
+    },
+    "crack_2": {
+      "col": 2,
+      "row": 3,
+      "x": 32,
+      "y": 48,
+      "width": 16,
+      "height": 16
+    }
+  },
+  "tileRules": {
+    "floor_0": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "floor_1": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "floor_2": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "floor_3": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "wall_0": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "wall_1": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "wall_2": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "wall_side_L": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "wall_side_R": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "rail_h": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "rail_v": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "rail_end": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "rail_corner": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "crate": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "lamp": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "locked_gate": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "cart": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "ladder": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "sign": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "bedrock": {
+      "solid": true,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "dig_rock_0": {
+      "solid": true,
+      "diggable": true,
+      "hitPoints": 3,
+      "replacement": "floor_0",
+      "reward": null
+    },
+    "dig_rock_1": {
+      "solid": true,
+      "diggable": true,
+      "hitPoints": 3,
+      "replacement": "floor_0",
+      "reward": null
+    },
+    "dig_rock_2": {
+      "solid": true,
+      "diggable": true,
+      "hitPoints": 3,
+      "replacement": "floor_0",
+      "reward": null
+    },
+    "dig_gold": {
+      "solid": true,
+      "diggable": true,
+      "hitPoints": 3,
+      "replacement": "floor_0",
+      "reward": {
+        "id": "gold_ore",
+        "count": 1
+      }
+    },
+    "dig_jade": {
+      "solid": true,
+      "diggable": true,
+      "hitPoints": 3,
+      "replacement": "floor_0",
+      "reward": {
+        "id": "jade_ore",
+        "count": 1
+      }
+    },
+    "crack_1": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    },
+    "crack_2": {
+      "solid": false,
+      "diggable": false,
+      "hitPoints": 0
+    }
+  },
+  "miner": {
+    "frameSize": [
+      24,
+      24
+    ],
+    "anchor": [
+      12,
+      21
+    ],
+    "directions": [
+      "south",
+      "west",
+      "east",
+      "north"
+    ],
+    "walkTexture": "miner_walk_24.png",
+    "walkLoop": [
+      0,
+      1,
+      0,
+      2
+    ],
+    "pickTexture": "miner_pick_24.png",
+    "pickSequence": [
+      0,
+      1,
+      2,
+      0
+    ]
+  },
+  "mining": {
+    "grid": "orthogonal",
+    "target": "adjacent in facing direction",
+    "crackOverlayByDamage": {
+      "1": "crack_1",
+      "2": "crack_2"
+    },
+    "transition": "Replace block with non-solid tile and award reward on the same successful state transition; subsequent hits on floor do nothing."
+  },
+  "scene": {
+    "width": 18,
+    "height": 12,
+    "terrain": [
+      [
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_2",
+        "dig_jade",
+        "dig_rock_2",
+        "dig_gold",
+        "dig_rock_2",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_jade",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_gold",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_2",
+        "dig_rock_1",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_3",
+        "dig_rock_1",
+        "dig_rock_1",
+        "dig_rock_0",
+        "floor_2",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_2",
+        "floor_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_1",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_2",
+        "floor_0",
+        "dig_gold",
+        "dig_rock_0",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_2",
+        "floor_0",
+        "floor_3",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "floor_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "dig_gold",
+        "floor_3",
+        "floor_1",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_0",
+        "floor_1",
+        "floor_2",
+        "floor_0",
+        "floor_3",
+        "floor_2",
+        "floor_2",
+        "dig_jade",
+        "dig_rock_0",
+        "floor_3",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_1",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_0",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_0",
+        "dig_rock_0",
+        "dig_gold",
+        "dig_jade",
+        "floor_2",
+        "floor_2",
+        "floor_2",
+        "floor_2",
+        "floor_3",
+        "dig_rock_0",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_1",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_0",
+        "floor_1",
+        "floor_2",
+        "floor_3",
+        "floor_0",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_1",
+        "floor_2",
+        "floor_3",
+        "floor_2",
+        "dig_rock_0",
+        "dig_rock_2",
+        "floor_2",
+        "floor_2",
+        "floor_0",
+        "dig_jade",
+        "floor_0",
+        "floor_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_1",
+        "dig_gold",
+        "floor_3",
+        "dig_rock_2",
+        "floor_2",
+        "dig_rock_0",
+        "dig_rock_1",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_1",
+        "floor_1",
+        "floor_0",
+        "dig_rock_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_jade",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_gold",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock"
+      ]
+    ],
+    "terrainAfterExample": [
+      [
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_2",
+        "dig_jade",
+        "dig_rock_2",
+        "dig_gold",
+        "dig_rock_2",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_jade",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_gold",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_2",
+        "dig_rock_1",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_3",
+        "dig_rock_1",
+        "dig_rock_1",
+        "dig_rock_0",
+        "floor_2",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_2",
+        "floor_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_1",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_2",
+        "floor_0",
+        "dig_gold",
+        "dig_rock_0",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_2",
+        "floor_0",
+        "floor_3",
+        "floor_2",
+        "floor_2",
+        "floor_1",
+        "floor_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "dig_gold",
+        "floor_3",
+        "floor_1",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_0",
+        "floor_1",
+        "floor_2",
+        "floor_0",
+        "floor_3",
+        "floor_2",
+        "floor_2",
+        "dig_jade",
+        "dig_rock_0",
+        "floor_3",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_1",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_0",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_1",
+        "floor_0",
+        "floor_0",
+        "floor_0",
+        "floor_0",
+        "floor_0",
+        "floor_2",
+        "floor_2",
+        "floor_2",
+        "floor_2",
+        "floor_3",
+        "dig_rock_0",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_3",
+        "floor_3",
+        "floor_0",
+        "floor_1",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_0",
+        "floor_1",
+        "floor_2",
+        "floor_3",
+        "floor_0",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "floor_1",
+        "floor_0",
+        "floor_2",
+        "floor_1",
+        "floor_2",
+        "floor_3",
+        "floor_2",
+        "dig_rock_0",
+        "dig_rock_2",
+        "floor_2",
+        "floor_2",
+        "floor_0",
+        "dig_jade",
+        "floor_0",
+        "floor_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_1",
+        "dig_gold",
+        "floor_3",
+        "dig_rock_2",
+        "floor_2",
+        "dig_rock_0",
+        "dig_rock_1",
+        "dig_rock_0",
+        "dig_rock_0",
+        "floor_1",
+        "floor_1",
+        "floor_0",
+        "dig_rock_2",
+        "dig_rock_1",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_jade",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_gold",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_2",
+        "dig_rock_0",
+        "dig_rock_0",
+        "dig_rock_2",
+        "dig_rock_1",
+        "dig_rock_2",
+        "bedrock"
+      ],
+      [
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock",
+        "bedrock"
+      ]
+    ],
+    "props": [
+      {
+        "x": 1,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 4,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 5,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 6,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 7,
+        "y": 7,
+        "tile": "rail_end"
+      },
+      {
+        "x": 11,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 12,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 13,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 14,
+        "y": 7,
+        "tile": "rail_h"
+      },
+      {
+        "x": 15,
+        "y": 7,
+        "tile": "rail_end"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "tile": "cart"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "tile": "lamp"
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "tile": "lamp"
+      },
+      {
+        "x": 12,
+        "y": 4,
+        "tile": "lamp"
+      },
+      {
+        "x": 15,
+        "y": 8,
+        "tile": "lamp"
+      },
+      {
+        "x": 15,
+        "y": 4,
+        "tile": "locked_gate"
+      },
+      {
+        "x": 7,
+        "y": 5,
+        "tile": "sign"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "tile": "crate"
+      },
+      {
+        "x": 14,
+        "y": 8,
+        "tile": "crate"
+      },
+      {
+        "x": 12,
+        "y": 7,
+        "tile": "cart"
+      }
+    ],
+    "spawn": [
+      6,
+      6
+    ],
+    "destination": [
+      14,
+      6
+    ],
+    "exampleDigOrder": [
+      [
+        8,
+        6
+      ],
+      [
+        9,
+        6
+      ],
+      [
+        10,
+        6
+      ]
+    ],
+    "reachableBefore": 48,
+    "reachableAfter": 91
+  }
+}

@@ -1,0 +1,2387 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a15">
+<title>WordMiner | 광산 캠페인</title>
+<style>
+:root{color-scheme:dark;--bg:#141a15;--panel:#20291f;--edge:#46503a;--fg:#f4efdf;--muted:#b9c2ac;--accent:#e8c582;--green:#d6e8a3;--bad:#ffbea7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at top,#253022 0%,var(--bg) 38rem);color:var(--fg);font:1rem/1.5 system-ui,sans-serif}
+button{font:inherit;font-weight:710;color:var(--fg);min-height:44px;border:1px solid #5b694a;border-radius:5px;background:#303d2b;padding:8px 12px;cursor:pointer}
+button:hover:enabled{background:#3b4b32}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button.primary{background:var(--green);border-color:#d6e8a3;color:#222d1c}
+button.primary:hover:enabled{background:#e6f5bd}
+button.ghost{background:transparent}
+a{color:var(--green)}
+.wrap{width:min(100% - 24px,800px);margin:clamp(8px,3vw,24px) auto}
+.game-frame{overflow:hidden;border:1px solid #756141;border-radius:10px;background:var(--panel);box-shadow:0 16px 40px #0d110d80}
+.game-hud,.game-status{position:absolute;z-index:4;inset-inline:clamp(5px,1.65vw,13px);pointer-events:none}
+.game-hud{inset-block-start:clamp(5px,1.65vw,13px)}
+.game-status{inset-block-end:clamp(5px,1.65vw,13px);padding:clamp(7px,1.5vw,12px) clamp(9px,2vw,15px);border:2px solid #c4a36a;border-radius:6px;background:linear-gradient(135deg,#232319f5,#171a13f2);box-shadow:inset 0 0 0 2px #54452f,0 3px 13px #0d0d0cb3}
+.game-status::before,.game-status::after{position:absolute;inset-block-start:-2px;width:9px;height:9px;border-top:2px solid #ffe4a0;content:""}
+.game-status::before{inset-inline-start:-2px;border-left:2px solid #ffe4a0;border-top-left-radius:5px}
+.game-status::after{inset-inline-end:-2px;border-right:2px solid #ffe4a0;border-top-right-radius:5px}
+.titlebar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin-bottom:5px;padding:5px 9px;border:1px solid #8a7953;border-radius:5px;background:#192218e8}
+.titlebar h1{margin:0;font:850 clamp(.95rem,3.3vw,1.35rem)/1.2 system-ui,sans-serif;overflow-wrap:anywhere}
+.titlebar .village-summary{grid-column:1/-1}
+.game-menu{display:flex;gap:5px;flex-wrap:wrap}
+.game-menu button{min-height:38px;flex:0 1 auto;padding:5px 12px;border-color:#758064;background:#22301eea;font-size:.81rem;line-height:1.2;pointer-events:auto}
+.game-menu button:hover:enabled,.game-menu button[data-at-shop="true"]{border-color:#b79355;background:#3b4228}
+.hud{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.87rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hud strong{color:var(--accent)}
+.world-route{display:grid;gap:5px;list-style:none;margin:8px 0;padding:0}
+.world-route li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:6px 10px;border:1px solid var(--edge);border-radius:5px;background:#1b251a;font-size:.87rem;line-height:1.25}
+.world-route li[aria-current]{border-color:#d6a96b;background:#303a26}
+.world-route small{flex:none;color:#c2cba8;font:700 .78rem/1.1 var(--mono)}
+.world-route li[data-status="Blocked"] small{color:#ffbea7}
+.world-route li[data-status="Clear"] small{color:#d6e8a3}
+.stage{position:relative;overflow:hidden;aspect-ratio:10 / 9;background:#151219}
+#mineCanvas,#board{position:absolute;inset:0}
+#mineCanvas canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}
+#board{pointer-events:none;touch-action:manipulation}
+#board:focus{outline:none}
+.tile{position:absolute;width:var(--tile-width,10%);height:var(--tile-height,calc(100% / 9));min-width:0;min-height:0;padding:0;border:0;border-radius:0;pointer-events:none;overflow:hidden;color:#ecdfbb;display:grid;place-items:center;font:750 clamp(.6rem,2.15vw,.85rem)/1.2 system-ui,sans-serif}
+.tile.actionable{pointer-events:auto;cursor:pointer}
+.tile.actionable:focus-visible{outline-offset:-3px}
+.tile.edge,.tile.fog{background:#28232f;color:#a79aae}
+.tile.path,.tile.entrance{background:#383044}
+.tile.dirt{background:#825438}
+.tile.rock{background:#575265}
+.tile.copper{background:#7e4932}
+.tile.iron{background:#314d55}
+.tile.silver{background:#5b6670}.tile.gold{background:#8d5c2f}.tile.crystal{background:#345e64}.tile.obsidian{background:#4c355e}
+.tile.emerald{background:#2e6449}.tile.diamond{background:#4e7698}
+.tile.dense-rock{background:#775952}.tile.deep-rock{background:#474658}.tile.gem-rock{background:#273c59}
+.tile.travel{background:#57452e;color:#f8dea3}
+.travel-sign{white-space:nowrap;transform:translate(-100%,-50%)}
+.travel-sign.west{transform:translate(0,-50%)}
+.village-summary{margin:3px 0 0;color:var(--muted);font-size:.79rem}
+.tile.gravel{background:#69543a}
+.tile.plant{background:#314a32}
+.tile.building,.tile.shop{background:#754233}
+.tile.gate{background:#493e50}
+.tile.player{background:#4d6341}
+.pixel .tile,.pixel .tile.actionable:hover,.pixel .tile.actionable:focus-visible{background:transparent}
+.tile .hp{position:absolute;top:3px;right:4px;padding:1px 3px;border-radius:2px;background:#241910dd;font:700 clamp(.62rem,1.7vw,.8rem) var(--mono);color:#ffe3bf}
+.landmarks{position:absolute;inset:0;pointer-events:none}
+.landmark{position:absolute;transform:translate(-50%,-50%);border:1px solid #a1814b;background:#251e16ec;border-radius:3px;padding:3px 6px;color:#ffe0a2;font:800 clamp(.625rem,2.3vw,.88rem)/1.15 system-ui,sans-serif;white-space:nowrap}
+.mine-sign{position:absolute;transform:translate(-50%,-50%);padding:2px 5px;background:#34482d;border:2px solid #ad804d;color:#eff4c1;font:900 clamp(.6rem,2.4vw,.95rem)/1.15 var(--mono)}
+.mine-sign.blocked{background:#502d28;border-color:#ac7756;color:#ffddbc}
+.mine-sign::after{content:'';position:absolute;top:100%;left:calc(50% - 2px);width:4px;height:9px;background:#8a6740}
+.mine-celebration{position:absolute;inset:var(--hud-inset,0) 0 var(--dialogue-inset,0);overflow:hidden;pointer-events:none}
+.mine-celebration-title{position:absolute;left:50%;top:28%;color:#ffe4a0;font:900 clamp(2.7rem,11vw,6rem)/1 var(--mono);letter-spacing:-.05em;text-shadow:0 3px #9d6b34,0 7px #21180e,0 0 24px #edac4655;animation:mine-clear-drop 2s both}
+.mine-celebration-title.level-celebration{top:66%;width:max-content;max-width:calc(100% - 24px);font-size:clamp(1.15rem,5.5vw,2.5rem);text-align:center}
+@keyframes mine-clear-drop{
+  0%{transform:translate(-50%,-55vh) scale(.86);opacity:0;animation-timing-function:cubic-bezier(.44,.12,.68,1)}
+  12%{opacity:1}
+  24%{transform:translate(-50%,9%) scale(1.05)}
+  35%,78%{transform:translate(-50%,0) scale(1);opacity:1}
+  100%{transform:translate(-50%,0) scale(1);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .mine-celebration-title{transform:translateX(-50%);animation-name:mine-clear-fade}
+  @keyframes mine-clear-fade{0%,78%{opacity:1}100%{opacity:0}}
+}
+.hint,.support,.guide,.status{color:var(--muted);font-size:.9rem}
+.game-hints{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-top:3px}
+.game-hints > p{margin:0}
+.guide{font-size:.74rem}
+.status{margin:0;color:#f0e7cf;font-weight:650;line-height:1.35}
+.curriculum-source{display:inline-block;margin-top:9px;font-size:.8rem}
+dialog{width:min(100% - 24px,540px);max-height:calc(100dvh - 24px);overflow:auto;background:#232c20;color:var(--fg);border:1px solid #687958;border-radius:8px;padding:clamp(13px,4vw,23px);box-shadow:0 16px 55px #080b0899}
+dialog::backdrop{background:#10140cc7}
+#modal[data-view="bonus-offer"]::backdrop{background:#10140c70}
+h2{margin:0 0 8px;font-size:1.3rem}
+.modal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.modal-heading h2{min-width:0;margin:0;overflow-wrap:anywhere}
+.modal-heading button{flex:none;padding-inline:8px;font-size:.8rem}
+.level-up-heading{color:var(--accent)}
+.level-word h3{font-size:1.55rem;overflow-wrap:anywhere}
+p{margin:0 0 8px}
+.question{margin:10px 0;font-size:1.24rem;font-weight:750}
+.question strong{color:var(--green)}
+.quiz-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.quiz-timer{display:flex;align-items:center;gap:7px;flex:none;color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.quiz-timer.urgent{color:var(--bad)}
+.quiz-clock{position:relative;width:36px;height:36px;border-radius:50%;background:conic-gradient(#594c38 var(--clock-angle,0deg),currentColor 0)}
+.quiz-clock::before,.quiz-clock::after,.quiz-hand,.quiz-hand::before{position:absolute}
+.quiz-clock::before{content:'';inset:4px;border-radius:50%;background:#242b20}
+.quiz-clock::after{content:'';width:4px;height:4px;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:currentColor}
+.quiz-hand{inset:4px;transform:rotate(var(--clock-angle,0deg))}
+.quiz-hand::before{content:'';top:1px;left:calc(50% - 1px);width:2px;height:50%;border-radius:2px;background:currentColor}
+.progress{appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:#141c12}
+.progress::-webkit-progress-bar{background:#141c12}.progress::-webkit-progress-value{background:var(--green)}.progress::-moz-progress-bar{background:var(--green)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 0}.choices button{text-align:left;overflow-wrap:anywhere}
+.spelling-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.spelling-form input{flex:1;min-width:8em;padding:8px;color:inherit;font:inherit;background:#151c13;border:1px solid var(--edge);border-radius:5px}
+.spelling-form input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.card,.ore-item,.equipment{padding:10px;border:1px solid #495940;border-radius:5px;background:#1a2418}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#modal[data-view="bonus-offer"] .actions{display:grid;grid-template-columns:1fr 1fr}
+.journal-level{margin:8px 0}
+.journal-level summary{cursor:pointer;padding:9px 12px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
+.journal-word-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.journal-word-heading button{flex-shrink:0;font-size:.82rem}
+.curriculum-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:8px}
+.curriculum-nav input{width:5.5em;min-height:44px;padding:6px 8px;font:inherit;color:inherit;background:#151c13;border:1px solid var(--edge);border-radius:5px}
+.curriculum-nav input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.curriculum-variants{overflow-wrap:anywhere}
+.cards{display:grid;gap:8px;margin:10px 0}.card h3{margin:0 0 4px;color:var(--green);font:800 1.02rem var(--mono)}.card p{margin:2px 0}.word-source{font-size:.8rem;color:var(--muted)}
+.shop-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--edge)}.shop-item p{margin:2px 0 0}.shop-item button{flex-shrink:0}
+#modal[data-view="shop"] .modal-heading{position:sticky;top:0;z-index:1;background:#232c20}
+.shop-section{margin:12px 0 4px;color:var(--accent);font-size:1rem}
+.shop-equipped{flex:none;color:var(--green);font-size:.8rem;font-weight:700}
+.ore-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ore-item strong{display:block}.ore-item .ore-count{font:800 1.4rem var(--mono);margin-block:3px}
+.ore-item.copper strong{color:#ffc082}.ore-item.iron strong{color:#b8e6f1}
+.equipment{display:flex;gap:12px;align-items:center}.equipment h3{margin:0 0 4px}.equipment p{margin:0;color:var(--muted)}
+.equipment section + section{margin-top:10px}
+.portrait{image-rendering:pixelated;width:96px;height:96px;background:#2e3b28;border:1px solid #596949;border-radius:4px;flex:none}
+@media(max-width:530px){.wrap{width:calc(100% - 16px)}.titlebar{margin-bottom:4px;padding:4px 6px}.game-menu{display:grid;grid-template-columns:.75fr 1.15fr 1.45fr .7fr .95fr;gap:3px}.game-menu button{min-height:36px;min-width:0;padding-inline:3px;font-size:.72rem;overflow-wrap:anywhere}.game-status{padding:6px 8px}.hud{font-size:.73rem;gap:5px}.status{font-size:.78rem}.guide,.village-summary{font-size:.68rem}.game-hints{line-height:1.25}}
+@media (max-width:600px) and (orientation:portrait), (max-width:1100px) and (max-height:560px) and (orientation:landscape){
+  .wrap{width:100%;margin:0}
+  .game-frame{border:0;border-radius:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+  .stage{height:100dvh;aspect-ratio:auto}
+  .game-hud{inset-block-start:max(clamp(5px,1.65vw,13px),env(safe-area-inset-top))}
+  .game-status{inset-block-end:max(clamp(5px,1.65vw,13px),env(safe-area-inset-bottom))}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .game-menu button{min-height:44px}
+  #modal:is([data-view="quiz"],[data-view="bonus-offer"]){
+    position:fixed;inset:auto 0 var(--quiz-bottom,0px);margin:0 auto;
+    width:100%;max-width:none;
+    max-height:calc(var(--quiz-viewport-height,100dvh) - max(12px,env(safe-area-inset-top)));
+    padding-bottom:max(14px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;
+    border-top-color:#a88a58;background:linear-gradient(#293426,#232c20);overscroll-behavior:contain;
+  }
+  #modal[data-view="quiz"]::backdrop{background:#10140c99}
+  #modal[data-view="quiz"] .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal[data-view="quiz"] .choices button{min-height:48px}
+}
+@media (max-width:1100px) and (max-height:560px) and (orientation:landscape){
+  .stage{--landscape-view-rows:8}
+  .world-route{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="game-frame" id="gameScreen" aria-label="WordMiner">
+    <div class="stage" id="mineStage">
+      <header class="game-hud" id="gameHud">
+        <div class="titlebar">
+          <h1 id="zone"></h1>
+          <div class="hud"><span id="level"></span><strong id="coins"></strong></div>
+          <p class="village-summary" id="villageSummary"></p>
+        </div>
+        <nav class="game-menu" aria-label="게임 메뉴">
+          <button type="button" id="shopShortcut">상점</button>
+          <button type="button" id="worldMap" aria-label="광산 지도">광산 지도</button>
+          <button type="button" id="inventory">인벤토리</button>
+          <button type="button" id="equipment">상태</button>
+          <button type="button" id="journal">단어장</button>
+        </nav>
+      </header>
+      <div id="mineCanvas" aria-hidden="true" hidden></div>
+      <div id="board" role="group" tabindex="-1" aria-label="광부 이동과 채굴"></div>
+      <div class="landmarks" id="landmarks" aria-hidden="true" hidden></div>
+      <div class="mine-celebration" id="mineCelebration" aria-hidden="true"></div>
+      <div class="game-status" id="gameDialogue">
+        <p class="status" id="status" role="status"></p>
+        <div class="game-hints">
+          <p class="village-summary" id="miningProgress" hidden></p>
+          <p class="guide" id="guide"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" async></script>
+<script src="data/english-curriculum.js"></script>
+<script src="data/mining-campaign.js?v=3"></script>
+<script src="data/mining-review.js"></script>
+<script src="data/korean-glossary.js?v=2"></script>
+<script src="assets/audio/pronunciation/manifest.js"></script>
+<script>
+'use strict';
+
+
+const { villages: VILLAGES, oreTypes: ORE_TYPES, pickaxes: PICKAXES, boots: BOOTS } = window.wordMinerCampaign;
+const { makePlan, reviewCount, firstCheckpoint, advanceCheckpoint, isStrong } = window.wordMinerReview;
+const MINES_PER_VILLAGE = 5;
+const LEVELS_PER_MINE = 5;
+const MASTERY_LIMIT = VILLAGES.length * MINES_PER_VILLAGE * LEVELS_PER_MINE;
+let LEVELS = VILLAGES[0].mines;
+
+function drawPickaxe(rect, tool, x, y, mirrored = false) {
+  const pick = PICKAXES[tool];
+  const pixel = (color, left, top, width, height) =>
+    rect(color, x + (mirrored ? 11 - left - width : left), y + top, width, height);
+
+  for (let i = 0; i < 8; i++) {
+    pixel(pick.outline, 1 + Math.floor(i / 2), 12 - i, 3, 1);
+    pixel(pick.handle, 2 + Math.floor(i / 2), 12 - i, 1, 1);
+  }
+  pixel(pick.outline, 1, 4, 3, 2);
+  pixel(pick.outline, 3, 2, 6, 5);
+  pixel(pick.outline, 8, 4, 3, 4);
+  pixel(pick.metal, 2, 4, 3, 1);
+  pixel(pick.metal, 4, 3, 5, 3);
+  pixel(pick.metal, 8, 5, 2, 2);
+  pixel(pick.light, 5, 3, 3, 1);
+}
+
+function drawBoots(rect, grade, frame) {
+  const { leather, trim, sole } = BOOTS[grade];
+  const pose = frame % 3;
+  const leftFootForward = Math.floor(frame / 3) === 1 ? pose === 2 : pose === 1;
+  const front = leftFootForward ? 8 : 13;
+  for (const x of [8, 13]) {
+    rect(leather, x, grade >= 4 ? 19 : 20, 4, grade >= 4 ? 3 : 2);
+    rect(sole, x, 22, 4, 1);
+    const heel = pose && x === front ? 21 : 20;
+    rect(trim, x + 1, heel, grade >= 3 ? 3 : 2, 1);
+    if (grade === 5) rect(trim, x + 1, 19, 1, 1);
+  }
+}
+
+function stepDuration(grade) {
+  return Math.round(125 * 100 / BOOTS[grade].speed);
+}
+
+function drawYard(graphics, level) {
+  const originX = siteX(level) * CELL_SIZE;
+  const originY = villageLayout.yardTop * CELL_SIZE;
+  const rect = (color, x, y, width, height) =>
+    graphics.fillStyle(Number('0x' + color.slice(1))).fillRect(originX + x, originY + y, width, height);
+
+  rect('#263d2b', 0, 0, 112, 80);
+  rect('#1a2d22', 0, 0, 112, 22);
+  for (let i = 0; i < 44; i++) {
+    const x = (i * 37 + 4) % 112;
+    const y = (i * 13 + 3) % 80;
+    rect(i % 3 ? '#304a31' : '#47613b', x, y, i % 4 ? 2 : 4, 1);
+  }
+  rect('#584b35', 0, 54, 112, 15);
+  rect('#736048', 0, 56, 112, 11);
+  rect('#584b35', 80, 37, 16, 20);
+  rect('#736048', 82, 39, 12, 17);
+  for (let i = 0; i < 46; i++) {
+    rect(i % 2 ? '#65543e' : '#8d7657', (i * 29 + 4) % 112, 57 + i * 7 % 9, i % 3 ? 1 : 2, 1);
+  }
+
+  if (level === 1) {
+    rect('#584b35', 16, 37, 16, 20);
+    rect('#736048', 18, 39, 12, 17);
+    // Shop, including a wood threshold, windows and a copper-colored roof.
+    rect('#142319', 3, 17, 43, 29);
+    rect('#593f30', 7, 22, 35, 22);
+    rect('#946849', 9, 21, 30, 20);
+    for (let y = 25; y < 41; y += 4) rect('#745039', 9, y, 30, 1);
+    rect('#b98f55', 15, 10, 19, 3);
+    rect('#a26747', 11, 13, 27, 3);
+    rect('#9e543b', 7, 16, 35, 3);
+    rect('#854335', 4, 19, 41, 5);
+    rect('#5b3429', 3, 23, 43, 2);
+    rect('#d99b5c', 11, 17, 23, 1);
+    rect('#46362d', 10, 28, 7, 8);
+    rect('#46362d', 32, 28, 7, 8);
+    rect('#efbe73', 11, 29, 5, 6);
+    rect('#efbe73', 33, 29, 5, 6);
+    rect('#7f5435', 13, 29, 1, 6);
+    rect('#7f5435', 35, 29, 1, 6);
+    rect('#533829', 18, 29, 12, 15);
+    rect('#251e19', 20, 31, 8, 13);
+    rect('#9e764b', 17, 44, 14, 2);
+    rect('#d6a965', 20, 44, 8, 1);
+    rect('#9a6e42', 5, 37, 6, 6);
+    rect('#523725', 5, 39, 6, 1);
+  }
+
+  // Rock face, timber support and the rails just outside the mine.
+  rect('#211f24', 65, 16, 45, 28);
+  rect('#43434b', 68, 12, 39, 29);
+  rect('#56565a', 73, 9, 29, 9);
+  rect('#64605e', 79, 7, 18, 7);
+  rect('#35363e', 66, 25, 43, 17);
+  rect('#77706b', 70, 18, 11, 5);
+  rect('#6b6663', 97, 17, 9, 4);
+  rect('#4f4949', 71, 26, 7, 9);
+  rect('#514a4b', 99, 29, 7, 7);
+  rect('#120f15', 81, 25, 15, 19);
+  rect('#886143', 78, 23, 21, 3);
+  rect('#bd915b', 80, 23, 16, 1);
+  rect('#80573a', 78, 25, 3, 19);
+  rect('#80573a', 96, 25, 3, 19);
+  rect('#aa7c4f', 78, 27, 1, 15);
+  rect('#aa7c4f', 96, 27, 1, 15);
+  rect('#e4af64', 76, 30, 2, 3);
+  rect('#e4af64', 99, 30, 2, 3);
+  for (let y = 40; y < 50; y += 3) rect('#544132', 82, y, 12, 1);
+  rect('#a58d72', 84, 40, 1, 11);
+  rect('#a58d72', 91, 40, 1, 11);
+
+  for (const [x, y] of [[4, 51], [48, 49], [62, 43], [105, 48], [9, 73], [54, 75], [99, 73]]) {
+    rect('#1e3326', x, y, 6, 3);
+    rect('#526842', x + 1, y - 1, 1, 3);
+    rect('#657345', x + 3, y - 2, 1, 3);
+  }
+}
+
+
+// The mine renders the same map and hit points used by the study and shop UI.
+function drawConnectedRoad(graphics) {
+  const length = (siteX(LEVELS.length) + COLUMNS) * CELL_SIZE;
+  const top = villageLayout.yardTop * CELL_SIZE;
+  const road = villageLayout.roadY * CELL_SIZE;
+  graphics.fillStyle(0x231f2a).fillRect(0, top - 32, length, 32);
+  for (let x = 0; x < length; x += 12) {
+    const height = 4 + (x * 7) % 13;
+    graphics.fillStyle(0x302a38).fillRect(x, top - height, 9, height);
+    graphics.fillStyle(0x3a3140).fillRect(x + 2, top - height, 5, 2);
+  }
+  graphics.fillStyle(0x263d2b).fillRect(0, top, length, ROWS * CELL_SIZE);
+  graphics.fillStyle(0x1a2d22).fillRect(0, top, length, 22);
+  graphics.fillStyle(0x584b35).fillRect(0, road + 6, length, 15);
+  graphics.fillStyle(0x736048).fillRect(0, road + 8, length, 11);
+  for (let i = 0; i < 180; i++) {
+    const x = (i * 61 + 3) % length;
+    const y = top + 22 + i * 19 % 53;
+    if (y >= road + 6 && y < road + 21) {
+      graphics.fillStyle(i % 2 ? 0x8d7657 : 0x65543e).fillRect(x, y, 2, 1);
+    } else {
+      graphics.fillStyle(0x48613d).fillRect(x, y, 3, 2);
+    }
+  }
+}
+
+function drawMinePassage(graphics, level) {
+  const gate = yardPoint(level, 19);
+  const left = gate.x * CELL_SIZE;
+  const top = villageLayout.passageTop * CELL_SIZE;
+  const height = gate.y * CELL_SIZE - top;
+  const ground = [0x352f3e, 0x423846, 0x504036];
+  for (let offset = 0; offset < ground.length; offset++) {
+    const y = top + offset * CELL_SIZE;
+    const margin = 10 - offset * 2;
+    graphics.fillStyle(0x272330).fillRect(left - margin, y, CELL_SIZE + margin * 2, CELL_SIZE);
+    graphics.fillStyle(0x3a3441).fillRect(left - margin + 1, y + 2, margin - 3, 5);
+    graphics.fillStyle(0x4e4650).fillRect(left + CELL_SIZE + 1, y + 8, margin - 2, 4);
+    graphics.fillStyle(0x322d36).fillRect(left - margin + 2, y + 11, margin - 2, 4);
+    graphics.fillStyle(ground[offset]).fillRect(left, y, CELL_SIZE, CELL_SIZE);
+  }
+  for (let offset = 1; offset < height; offset += 7) {
+    graphics.fillStyle(0x655345).fillRect(left + 3, top + offset, 10, 2);
+  }
+  graphics.fillStyle(0x9b8267).fillRect(left + 4, top, 1, height);
+  graphics.fillStyle(0x9b8267).fillRect(left + 11, top, 1, height);
+  graphics.fillStyle(0xe2a763).fillRect(left - 3, top + 13, 2, 3);
+  graphics.fillStyle(0xe2a763).fillRect(left + 17, top + 35, 2, 3);
+}
+
+function scrollForFeet(x, y) {
+  const { width, height } = cameraSize;
+  const { top, bottom } = cameraInsets;
+  const playHeight = height - top - bottom;
+  // Center the player's tile, rather than their feet, in the unobstructed area.
+  const anchor = top + playHeight / 2 + 6;
+  return {
+    x: Math.round(Math.max(0, Math.min(villageLayout.columns * CELL_SIZE - width, x - width * 0.7))),
+    y: Math.round(Math.max(-top, Math.min(villageLayout.rows * CELL_SIZE - height + bottom, y - anchor))),
+  };
+}
+
+function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
+  const tileSize = CELL_SIZE;
+  // Gravel clips use 125 ms cuts at 0.493, 3.713 and 7.042 s from Nox_Sound's
+  // CC0 Footsteps Mountain Boots Gravel Mono (Freesound 556002).
+  const footsteps = {
+    mine: ['footstep_stone_01', 'footstep_stone_02', 'footstep_stone_03'],
+    yard: ['footstep_gravel_01', 'footstep_gravel_02', 'footstep_gravel_03'],
+  };
+  const cueKeys = { hit: 'mining_hit', break: 'mining_break', pickup: 'ore_pickup' };
+  const tiles = { bedrock: 19, rock: 20, ladder: 17, iron: 24, crack: [25, 26] };
+  const directions = { down: 0, left: 1, right: 2, up: 3 };
+  const localFile = location.protocol === 'file:';
+  const swingHead = {
+    1: {
+      metal: [[20,5], [17,6], [18,6], [21,6], [22,6], [16,7], [23,7], [23,8]],
+      light: [[19,5]],
+    },
+    2: {
+      metal: [[21,12], [22,13], [22,15], [22,16], [22,17], [21,18], [21,19]],
+      light: [[22,14], [23,16]],
+    },
+  };
+
+  class MineScene extends Phaser.Scene {
+    preload() {
+      const tileFrame = { frameWidth: tileSize, frameHeight: tileSize };
+      const minerFrame = { frameWidth: 24, frameHeight: 24 };
+      this.load.spritesheet('tiles', 'assets/mine_tiles_16.png', tileFrame);
+      this.load.spritesheet('earth', 'assets/mine_earth_16.png', tileFrame);
+      this.load.spritesheet('campaign-ores', 'assets/campaign_ores_16.png', tileFrame);
+      this.load.spritesheet('campaign-surfaces', 'assets/campaign_surfaces_16.png', tileFrame);
+      this.load.spritesheet('campaign-deep', 'assets/campaign_deep_tiles_16.png', tileFrame);
+      this.load.spritesheet('walk', 'assets/miner_walk_24.png', minerFrame);
+      this.load.spritesheet('pick', 'assets/miner_pick_24.png', minerFrame);
+      this.load.spritesheet('walk-wear', 'assets/campaign_miner_walk_wear_24.png', minerFrame);
+      this.load.spritesheet('pick-wear', 'assets/campaign_miner_pick_wear_24.png', minerFrame);
+      for (const key of [...footsteps.mine, ...footsteps.yard, ...Object.values(cueKeys)]) {
+        const instances = key === cueKeys.break ? 3 : 1;
+        this.load.audio(key, `assets/audio/${key}.wav`, { instances });
+      }
+    }
+
+    create() {
+      if (!['tiles', 'earth', 'campaign-ores', 'campaign-surfaces', 'campaign-deep', 'walk', 'pick']
+        .every(key => this.textures.exists(key))) return;
+      this.busy = false;
+      this.stepIndex = 0;
+      this.tool = 1;
+      this.boot = 1;
+      this.foot = 1;
+      this.roadGraphics = this.add.graphics().setDepth(-3);
+      this.yardGraphics = this.add.graphics().setDepth(-2);
+      this.passageGraphics = this.add.graphics().setDepth(-1);
+      this.rebuildMineCells(state.village);
+      this.player = this.add.sprite(0, 0, 'walk', 9).setOrigin(12 / 24, 21 / 24).setDepth(4);
+      if (this.textures.exists('walk-wear') && this.textures.exists('pick-wear')) {
+        this.wear = this.add.image(0, 0, 'walk-wear', 9).setOrigin(12 / 24, 21 / 24).setDepth(4.5);
+      }
+      this.bootGear = this.add.graphics().setDepth(4.75);
+      this.gear = this.add.graphics().setDepth(5);
+      for (const [direction, row] of Object.entries(directions)) {
+        this.anims.create({
+          key: `pick-${direction}`,
+          frames: [0, 1, 2, 0].map(frame => ({ key: 'pick', frame: row * 3 + frame })),
+          frameRate: 17,
+        });
+      }
+      onReady(this);
+    }
+
+    center(point) {
+      return [point.x * tileSize + 8, point.y * tileSize + 8];
+    }
+
+    rebuildMineCells(village) {
+      for (const cells of this.sites?.values() || []) this.destroyMineCells(cells);
+      this.sites = new Map();
+      this.layoutVillage = village;
+      drawConnectedRoad(this.roadGraphics.clear());
+      this.yardGraphics.clear();
+      this.passageGraphics.clear();
+      for (let level = 1; level <= MINES_PER_VILLAGE; level++) {
+        drawYard(this.yardGraphics, level);
+        drawMinePassage(this.passageGraphics, level);
+      }
+    }
+
+    createMineCells(level) {
+      const stratum = Math.min(5, Math.max(...[...LEVELS[level - 1].map.join('')]
+        .map(tile => ORE_TYPES[tile]?.frame ?? 0))) * 4;
+      return Array.from({ length: mineWidth(level) * mineHeight(level) }, (_, index) => {
+        const point = minePoint(level, index);
+        const x = point.x * tileSize;
+        const y = point.y * tileSize;
+        return {
+          point, stratum,
+          floor: this.add.image(x, y, 'campaign-surfaces', stratum + (point.x + point.y) % 2).setOrigin(0),
+          block: this.add.image(x, y, 'tiles', tiles.bedrock).setOrigin(0).setDepth(1),
+          crack: this.add.image(x, y, 'tiles', tiles.crack[0]).setOrigin(0).setDepth(2),
+          fog: this.add.rectangle(x, y, tileSize, tileSize, 0x121017).setOrigin(0).setDepth(3),
+        };
+      });
+    }
+
+    destroyMineCells(cells) {
+      for (const { floor, block, crack, fog } of cells) {
+        floor.destroy();
+        block.destroy();
+        crack.destroy();
+        fog.destroy();
+      }
+    }
+
+    refreshVisibleMines(scrollX) {
+      const margin = 2 * tileSize;
+      for (let level = 1; level <= LEVELS.length; level++) {
+        const left = minePoint(level, 0).x * tileSize;
+        const right = left + mineWidth(level) * tileSize;
+        const visible = left < scrollX + cameraSize.width + margin && right > scrollX - margin;
+        const cells = this.sites.get(level);
+        if (visible && !cells) {
+          const created = this.createMineCells(level);
+          this.sites.set(level, created);
+          this.updateMineCells(level, created);
+        } else if (!visible && cells) {
+          this.destroyMineCells(cells);
+          this.sites.delete(level);
+        }
+      }
+    }
+
+    feetAt(point) {
+      const [x, y] = this.center(point);
+      return [x, y + 6];
+    }
+
+    followPlayer() {
+      const camera = this.cameras.main;
+      const scroll = scrollForFeet(this.player.x, this.player.y);
+      if (camera.scrollX === scroll.x && camera.scrollY === scroll.y) return;
+      camera.setScroll(scroll.x, scroll.y);
+      this.refreshVisibleMines(scroll.x);
+      onCamera(scroll);
+    }
+
+    update() {
+      if (this.player) this.followPlayer();
+    }
+
+    face(direction) {
+      const frame = directions[direction] * 3;
+      this.player.setTexture('walk', frame);
+      this.drawWear('walk-wear', frame);
+      this.drawGear(direction);
+    }
+
+    drawWear(texture, frame) {
+      this.wear?.setTexture(texture, (this.tool - 1) * 12 + frame).setPosition(this.player.x, this.player.y);
+      this.bootGear.clear().setPosition(this.player.x, this.player.y);
+      drawBoots((color, x, y, width, height) => {
+        this.bootGear.fillStyle(Number('0x' + color.slice(1))).fillRect(x - 12, y - 21, width, height);
+      }, this.boot, frame);
+    }
+
+    drawGear(direction, footOffset = 0) {
+      const left = direction === 'left';
+      this.gear.clear().setVisible(true);
+      this.gear.setPosition(this.player.x, this.player.y);
+      drawPickaxe((color, x, y, width, height) => {
+        this.gear.fillStyle(Number('0x' + color.slice(1))).fillRect(x, y, width, height);
+      }, this.tool, left ? -14 : 4, -17 + footOffset, left);
+    }
+
+    drawSwingGear(direction, frame) {
+      const head = swingHead[frame];
+      if (!head) {
+        this.drawGear(direction);
+        return;
+      }
+      this.gear.clear().setVisible(true);
+      this.gear.setPosition(this.player.x, this.player.y);
+      for (const [shade, pixels] of Object.entries(head)) {
+        const color = PICKAXES[this.tool][shade];
+        this.gear.fillStyle(Number('0x' + color.slice(1)));
+        for (const [x, y] of pixels) this.gear.fillRect((direction === 'left' ? 23 - x : x) - 12, y - 21, 1, 1);
+      }
+    }
+
+    sync(state, direction) {
+      this.tool = state.tool;
+      this.boot = state.boot;
+      if (this.layoutVillage !== state.village) this.rebuildMineCells(state.village);
+      if (!this.busy) {
+        this.player.setPosition(...this.feetAt(state.position));
+        this.face(direction);
+        this.followPlayer();
+      }
+      this.refreshVisibleMines(this.cameras.main.scrollX);
+      this.sites.forEach((cells, level) => this.updateMineCells(level, cells));
+    }
+
+    updateMineCells(level, cells) {
+      const progress = mineProgress(level);
+      const seen = new Set(progress.seen);
+      progress.map.forEach((tile, index) => {
+        const cell = cells[index];
+        const { point, stratum, block, crack, fog } = cell;
+        if (tile !== cell.tile) {
+          cell.tile = tile;
+          block.setVisible(tile !== '.');
+          if (tile === 'd') block.setTexture('earth', index % 2);
+          else if (tile === 'S') block.setTexture('tiles', tiles.ladder);
+          else if (tile === '#' || tile === 'r') block.setTexture('campaign-surfaces', stratum + (tile === '#' ? 3 : 2));
+          else if (isOre(tile)) {
+            const frame = ORE_TYPES[tile].frame;
+            block.setTexture(frame < 6 ? 'campaign-ores' : 'campaign-deep', frame < 6 ? frame : frame - 6);
+          } else if (deepRockFrames[tile] != null) block.setTexture('campaign-deep', deepRockFrames[tile]);
+        }
+        const quiz = progress.quiz?.tile === index ? progress.quiz : progress.veins?.[index];
+        let damage = progress.hp[index] == null ? 0 : progress.hp[index] <= rockDurability[tile] / 2 ? 2 : 1;
+        if (isOre(tile) && quiz?.kind === 'base' && quiz.score > 0) {
+          damage = quiz.score >= quiz.plan.length / 2 ? 2 : 1;
+        }
+        crack.setVisible(damage > 0);
+        if (damage) crack.setFrame(tiles.crack[damage - 1]);
+        const nearby = pointDistance(state.position, point) <= 1;
+        fog.setAlpha(nearby ? 0 : tile === '#' ? 0.38 : seen.has(index) ? 0.28 : 1);
+      });
+    }
+
+    setBusy(busy) {
+      this.busy = busy;
+      onBusy(busy);
+    }
+
+    soundCue(key, volume) {
+      if (!this.cache.audio.exists(key)) return;
+      try {
+        this.sound.play(key, { volume });
+      } catch (error) {
+        console.warn('효과음을 재생할 수 없습니다.', error);
+      }
+    }
+
+    move(to, direction, region, done) {
+      this.setBusy(true);
+      this.face(direction);
+      const [x, y] = this.feetAt(to);
+      const axis = direction === 'left' || direction === 'right' ? 'x' : 'y';
+      let landed = false;
+      this.tweens.add({
+        targets: this.player,
+        [axis]: axis === 'x' ? x : y,
+        duration: stepDuration(this.boot),
+        onUpdate: tween => {
+          this.gear.setPosition(this.player.x, this.player.y);
+          this.bootGear.setPosition(this.player.x, this.player.y);
+          this.wear?.setPosition(this.player.x, this.player.y);
+          this.followPlayer();
+          if (landed || tween.data[0].progress < 0.5) return;
+          landed = true;
+          const frame = directions[direction] * 3 + this.foot;
+          this.player.setFrame(frame);
+          this.drawWear('walk-wear', frame);
+          this.drawGear(direction, this.foot === 1 ? 1 : 0);
+          const keys = footsteps[region];
+          this.soundCue(keys[this.stepIndex], region === 'yard' ? 0.48 : 0.6);
+          this.foot = 3 - this.foot;
+          this.stepIndex = (this.stepIndex + 1) % keys.length;
+        },
+        onComplete: () => {
+          this.face(direction);
+          this.setBusy(false);
+          done();
+        },
+      });
+    }
+
+    swing(direction, contact) {
+      this.setBusy(true);
+      const contactFrame = directions[direction] * 3 + 2;
+      let contacted = false;
+      const strike = (_, frame) => {
+        this.drawWear('pick-wear', frame.textureFrame);
+        this.drawSwingGear(direction, frame.textureFrame % 3);
+        if (!contacted && frame.textureFrame === contactFrame) {
+          contacted = true;
+          contact();
+        }
+      };
+      this.player.on('animationupdate', strike);
+      this.player.once('animationcomplete', () => {
+        this.player.off('animationupdate', strike);
+        this.face(direction);
+        this.setBusy(false);
+      });
+      this.drawWear('pick-wear', directions[direction] * 3);
+      this.drawSwingGear(direction, 0);
+      this.player.play(`pick-${direction}`);
+    }
+
+    impact(index, tile, broken) {
+      this.soundCue(broken ? cueKeys.break : cueKeys.hit, broken ? 0.9 : 0.34);
+      const [x, y] = this.center(minePoint(state.level, index));
+      const color = isOre(tile) ? Number('0x' + ORE_TYPES[tile].color.slice(1)) : tile === 'r' ? 0x8a7f96 : 0xbd8754;
+      this.cameras.main.shake(65, 0.006);
+      for (let i = 0; i < 5; i++) {
+        const chip = this.add.rectangle(x, y, 2, 2, color).setDepth(5);
+        this.tweens.add({
+          targets: chip, x: x + Phaser.Math.Between(-9, 9), y: y + Phaser.Math.Between(-10, 4),
+          alpha: 0, duration: 220 + i * 25, onComplete: () => chip.destroy(),
+        });
+      }
+    }
+
+    reward(index, metal) {
+      this.soundCue(cueKeys.pickup, 0.48);
+      const [x, y] = this.center(minePoint(state.level, index));
+      const color = Number('0x' + ORE_TYPES[metal].color.slice(1));
+      const ore = this.add.rectangle(x, y, 5, 5, color).setAngle(45).setDepth(6);
+      ore.setStrokeStyle(1, 0xffeccc);
+      this.tweens.add({ targets: ore, y: y - 11, alpha: 0, duration: 540,
+        ease: 'Cubic.easeOut', onComplete: () => ore.destroy() });
+    }
+  }
+
+  return new Phaser.Game({
+    type: localFile ? Phaser.CANVAS : Phaser.AUTO,
+    parent: 'mineCanvas',
+    width: cameraSize.width,
+    height: cameraSize.height,
+    backgroundColor: '#121017',
+    pixelArt: true,
+    input: { keyboard: false, mouse: false, touch: false },
+    loader: { imageLoadType: 'HTMLImageElement' },
+    audio: { disableWebAudio: localFile },
+    scene: MineScene,
+  });
+}
+
+
+
+const curriculumEntries = window.wordMinerCurriculum.entries;
+const curriculumLevels = curriculumEntries.at(-1).level;
+const glossary = window.wordMinerKoreanGlossary;
+const WORDS = curriculumEntries.slice(0, MASTERY_LIMIT * 3).map(entry => {
+  const [pos, gloss, study] = glossary[entry.headword];
+  return { id: entry.headword, word: entry.headword, level: entry.level, pos, gloss, study, variants: entry.variants || [] };
+});
+const wordsById = new Map(WORDS.map(word => [word.id, word]));
+const interchangeableSpellings = new Set([
+  'advertize', 'analyze', 'catalogue', 'check', 'color', 'cookie', 'defense', 'dialogue',
+  'favor', 'favorite', 'fiber', 'flavor', 'gray', 'harbor', 'honor', 'humor', 'labor',
+  'license', 'neighbor', 'okay', 'practice', 'program', 'rumor', 'theater', 'utilize',
+]);
+
+const COLUMNS = 7;
+const ROWS = 5;
+const CELL_SIZE = 16;
+const DEFAULT_VIEW_COLUMNS = 10;
+const cameraSize = { width: DEFAULT_VIEW_COLUMNS * CELL_SIZE, height: 9 * CELL_SIZE };
+const cameraInsets = { top: 0, bottom: 0 };
+const YARD = ['#######', '###.###', '.H...M.', '.......', '.......'].join('');
+const YARD_SPAWN = 26;
+const MEANING_TIME_MS = 5000;
+const LISTENING_TIME_MS = 7000;
+const SPELLING_TIME_MS = 12000;
+const KEY = 'wordminer.campaign.v1';
+const LAYOUT_VERSION = 4;
+const tiles = {
+  '#': ['벽', 'edge', ''],
+  '.': ['바닥', 'path', ''],
+  S: ['광산 출구', 'entrance', '출구'],
+  d: ['흙', 'dirt', '흙'],
+  r: ['단단한 돌', 'rock', '돌'],
+  q: ['압축암', 'dense-rock', '압축암'],
+  b: ['심층암', 'deep-rock', '심층암'],
+  v: ['보석층 암석', 'gem-rock', '보석층 암석'],
+  H: ['광석 상점 문', 'shop', '상점'],
+  M: ['광산 입구', 'gate', '광산'],
+  L: ['이전 마을 길', 'travel', '←'],
+  N: ['다음 마을 길', 'travel', '→'],
+};
+const oreAppearance = ['copper', 'iron', 'silver', 'gold', 'crystal', 'obsidian', 'emerald', 'diamond'];
+for (const [tile, ore] of Object.entries(ORE_TYPES)) {
+  tiles[tile] = [ore.name + ' 광석', oreAppearance[ore.frame], ore.name];
+}
+const rockDurability = { d: 2, r: 3, q: 9, b: 14, v: 18 };
+const deepRockFrames = { q: 2, b: 3, v: 4 };
+const hardness = { d: 1, r: 2, q: 4, b: 6, v: 7, ...Object.fromEntries(Object.entries(ORE_TYPES).map(([tile, ore]) => [tile, ore.hardness])) };
+const stepDirections = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+const keyDirections = { arrowup:'up', w:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', arrowright:'right', d:'right' };
+const heldKeys = new Map();
+const supportsSpeech = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+const curriculumTierNames = {
+  elementary: '초등학교 권장',
+  common: '중학교 및 고등학교 공통과목 권장',
+  high: '그 외 고등학교 과목 권장',
+};
+let curriculumLevel = 1;
+const pronunciation = window.wordMinerPronunciation;
+const recordedWords = new Set(pronunciation?.words);
+const pronunciationAudio = new Audio();
+let pronunciationPlayback = 0;
+const $ = id => document.getElementById(id);
+const modal = $('modal');
+const modalBody = $('modalBody');
+const playerLevel = completed => Math.min(completed + 1, curriculumLevels);
+const levelUpMessage = level => '레벨 ' + level + '로 올랐어요!';
+const lessonCompleteMessage = level => '레벨 ' + level + ' 학습을 완료했어요!';
+const firstMiningMessage = '첫 광산에서 광맥 ' + VILLAGES[0].mines[0].veinTargets[0] +
+  '곳을 캐면 레벨 2로 올라요.';
+const cfg = () => LEVELS[state.level - 1];
+const lessonWords = level => WORDS.slice((level - 1) * 3, level * 3);
+const isOre = tile => Object.hasOwn(ORE_TYPES, tile);
+const remainingOres = map => map.filter(isOre).length;
+const mineCleared = () => remainingOres(state.map) === 0;
+const isFinalMine = () => state.village === VILLAGES.length && state.level === MINES_PER_VILLAGE;
+const byId = id => wordsById.get(id);
+const mineNumber = (level = state.level) => (state.village - 1) * MINES_PER_VILLAGE + level;
+const minedVeins = () => cfg().veinTargets.reduce((total, amount) => total + amount, 0) - remainingOres(state.map);
+const studyLevelForMine = () => (mineNumber() - 1) * LEVELS_PER_MINE + veinPhase(cfg(), minedVeins()).index + 1;
+const mayTravelEast = () => state.village < VILLAGES.length && state.earnedLevel >= state.village * MINES_PER_VILLAGE * LEVELS_PER_MINE;
+const mineWidth = level => LEVELS[level - 1].map[0].length;
+const mineHeight = level => LEVELS[level - 1].map.length;
+
+function veinPhase(mine, cleared) {
+  for (const [index, required] of mine.veinTargets.entries()) {
+    if (cleared < required) return { index, cleared, required };
+    cleared -= required;
+  }
+  return { index: LEVELS_PER_MINE, cleared: 0, required: 0 };
+}
+
+function distance(from, to) {
+  const width = mineWidth(state.level);
+  return Math.abs(from % width - to % width) +
+    Math.abs(Math.floor(from / width) - Math.floor(to / width));
+}
+
+function stageFields(level) {
+  const map = LEVELS[level - 1].map.join('').split('');
+  const home = map.indexOf('S');
+  return { map, pos: home, home, seen: [], hp: {}, veins: {}, quiz: null };
+}
+
+const pointDistance = (first, second) => Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
+const samePoint = (first, second) => first.x === second.x && first.y === second.y;
+
+const LEGACY_LAYOUTS = {
+  1: { stride: 12, passageTop: 12, veinsPerLevel: 1, economyScale: 1, mapKey: 'legacyMap' },
+  2: { stride: 19, passageTop: 16, veinsPerLevel: 4, economyScale: 4, mapKey: 'fixedVeinMap' },
+  3: { stride: 24, passageTop: 20, economyScale: 3, mapKey: 'previousMap', targetsKey: 'previousVeinTargets' },
+};
+const ECONOMY_SCALE = 3;
+const MINE_GATE_COLUMN = 5;
+const villageLayouts = VILLAGES.map(({ mines }) => {
+  const mineOrigins = mines.map(({ map }) => MINE_GATE_COLUMN - map.at(-1).indexOf('S'));
+  const rightEdges = mines.map(({ map }, site) => mineOrigins[site] + map[0].length);
+  const stride = Math.max(24, Math.max(...rightEdges) + 1);
+  const passageTop = Math.max(20, Math.max(...mines.map(mine => mine.map.length)) + 4);
+  const yardTop = passageTop + 1;
+  const lastSite = (mines.length - 1) * stride;
+  return {
+    stride, passageTop, yardTop, mineOrigins,
+    roadY: yardTop + 3,
+    eastRoadX: lastSite + COLUMNS - 1,
+    columns: lastSite + Math.max(COLUMNS, rightEdges.at(-1)),
+    rows: yardTop + ROWS,
+  };
+});
+let villageLayout = villageLayouts[0];
+
+function selectVillage(number) {
+  LEVELS = VILLAGES[number - 1].mines;
+  villageLayout = villageLayouts[number - 1];
+}
+
+function siteX(level) {
+  return (level - 1) * villageLayout.stride;
+}
+
+function minePoint(level, index) {
+  const width = mineWidth(level);
+  return {
+    x: siteX(level) + villageLayout.mineOrigins[level - 1] + index % width,
+    y: villageLayout.passageTop - mineHeight(level) + Math.floor(index / width),
+  };
+}
+
+function yardPoint(level, index) {
+  return { x: siteX(level) + index % COLUMNS, y: villageLayout.yardTop + Math.floor(index / COLUMNS) };
+}
+
+function mineProgress(level) {
+  return level === state.level ? state : state.mines[level] || stageFields(level);
+}
+
+function worldCell(point) {
+  const { x, y } = point || {};
+  const { columns, rows, stride, passageTop, yardTop, roadY, eastRoadX, mineOrigins } = villageLayout;
+  if (!Number.isInteger(x) || !Number.isInteger(y) ||
+      x < 0 || x >= columns || y < 0 || y >= rows) return null;
+
+  const level = Math.floor(x / stride) + 1;
+  const column = x - siteX(level);
+  if (y < passageTop) {
+    const width = mineWidth(level);
+    const mineRow = y - (passageTop - mineHeight(level));
+    const mineColumn = column - mineOrigins[level - 1];
+    if (mineRow < 0 || mineColumn < 0 || mineColumn >= width) return null;
+    const index = mineRow * width + mineColumn;
+    return { x, y, region: 'mine', level, index, tile: mineProgress(level).map[index] };
+  }
+
+  if (column === MINE_GATE_COLUMN && y < yardTop + 2) {
+    return { x, y, region: 'tunnel', level, index: null, tile: '.' };
+  }
+  if (y >= yardTop && column < COLUMNS) {
+    const index = (y - yardTop) * COLUMNS + column;
+    const shopFootprint = YARD[index] === 'H' || (y === yardTop + 1 && column < 3);
+    let tile = level > 1 && shopFootprint ? '.' : YARD[index];
+    if (y === roadY && x === 0 && state.village > 1) tile = 'L';
+    if (y === roadY && x === eastRoadX && state.village < VILLAGES.length) tile = 'N';
+    return { x, y, region: 'yard', level, index, tile };
+  }
+  if (y === roadY && level < LEVELS.length) {
+    return { x, y, region: 'road', level, index: null, tile: '.' };
+  }
+  return null;
+}
+
+function emptyBag() {
+  return Object.fromEntries(Object.keys(ORE_TYPES).map(ore => [ore, 0]));
+}
+
+function fresh() {
+  selectVillage(1);
+  return {
+    layoutVersion: LAYOUT_VERSION, village: 1, level: 1, earnedLevel: 0, preparedLevel: 0, levelLesson: null, mines: {}, visits: {},
+    coins: 0, tool: 1, boot: 1, bag: emptyBag(), misses: {}, lastPracticed: {}, reviewCheckpoints: {}, wordStats: {}, learningHits: {}, turn: 0,
+    view: 'yard', yardPos: YARD_SPAWN, position: yardPoint(1, YARD_SPAWN),
+    status: firstMiningMessage,
+    ...stageFields(1),
+  };
+}
+
+function migrateMine(progress, mine, layout) {
+  const previousMap = mine[layout.mapKey];
+  const original = previousMap.join('');
+  if (progress.map?.length !== original.length) throw Error('이전 광산 저장 크기가 올바르지 않습니다.');
+  const map = [...mine.map.join('')];
+  const oldWidth = previousMap[0].length;
+  const width = mine.map[0].length;
+  const addedRows = mine.map.length - previousMap.length;
+  const remap = index => (Math.floor(index / oldWidth) + addedRows) * width + index % oldWidth;
+  const oldVeins = new Set();
+  const clearedIndices = [];
+  let previousClears = 0;
+  progress.map.forEach((tile, index) => {
+    const nextIndex = remap(index);
+    const originalTile = original[index];
+    if (isOre(originalTile)) {
+      oldVeins.add(nextIndex);
+      if (!isOre(tile)) previousClears++;
+    }
+    if (tile === originalTile) return;
+    if (isOre(map[nextIndex])) clearedIndices.push(nextIndex);
+    else map[nextIndex] = tile;
+  });
+  // Credit the other veins in each already completed learning level.
+  const previousTargets = layout.targetsKey ? mine[layout.targetsKey] :
+    Array(LEVELS_PER_MINE).fill(layout.veinsPerLevel);
+  const previousPhase = veinPhase({ veinTargets: previousTargets }, previousClears);
+  const required = mine.veinTargets[previousPhase.index] || 0;
+  const partial = Math.min(previousPhase.cleared, Math.max(0, required - 1));
+  const credit = mine.veinTargets.slice(0, previousPhase.index).reduce((sum, count) => sum + count, partial);
+  const available = map.flatMap((tile, index) => isOre(tile) ? [index] : []);
+  const ordered = [...new Set([...clearedIndices, ...available.filter(index => !oldVeins.has(index)), ...available])];
+  for (const index of ordered.slice(0, credit)) map[index] = '.';
+  progress.map = map;
+  progress.home = map.indexOf('S');
+  progress.pos = Number.isInteger(progress.pos) ? remap(progress.pos) : progress.home;
+  progress.hp = Object.fromEntries(Object.entries(progress.hp || {}).map(([index, hp]) => [remap(Number(index)), hp]));
+  progress.seen = (progress.seen || []).map(remap);
+  progress.veins = {};
+  progress.quiz = null;
+}
+
+function migrateCampaign(saved, layout) {
+  const interrupted = Boolean(saved.quiz);
+  migrateMine(saved, VILLAGES[saved.village - 1].mines[saved.level - 1], layout);
+  const upgradeMines = (village, mines) => {
+    for (const [site, mine] of Object.entries(mines)) {
+      migrateMine(mine, VILLAGES[village - 1].mines[site - 1], layout);
+    }
+  };
+  upgradeMines(saved.village, saved.mines);
+  for (const [village, mines] of Object.entries(saved.visits)) upgradeMines(village, mines);
+  if (saved.position) {
+    const { stride, passageTop } = villageLayouts[saved.village - 1];
+    const oldSite = Math.floor(saved.position.x / layout.stride);
+    saved.position.x += oldSite * (stride - layout.stride);
+    saved.position.y += passageTop - layout.passageTop;
+  }
+  const newValue = count => Math.ceil(count * ECONOMY_SCALE / layout.economyScale);
+  saved.coins = newValue(saved.coins);
+  for (const ore of Object.keys(saved.bag)) saved.bag[ore] = newValue(saved.bag[ore]);
+  saved.levelLesson = null;
+  const nextLevel = saved.earnedLevel + 1;
+  const nextMine = Math.floor((nextLevel - 1) / LEVELS_PER_MINE);
+  const village = Math.floor(nextMine / MINES_PER_VILLAGE) + 1;
+  const site = nextMine % MINES_PER_VILLAGE + 1;
+  const progress = village === saved.village
+    ? (site === saved.level ? saved : saved.mines[site])
+    : saved.visits[village]?.[site];
+  saved.learningHits ||= {};
+  if (progress && nextLevel <= MASTERY_LIMIT) {
+    const mine = VILLAGES[village - 1].mines[site - 1];
+    const mined = mine.veinTargets.reduce((total, count) => total + count, 0) - remainingOres(progress.map);
+    const phase = veinPhase(mine, mined);
+    for (const word of lessonWords(nextLevel)) {
+      saved.learningHits[word.id] = Math.min(3, phase.cleared);
+    }
+  }
+  saved.layoutVersion = LAYOUT_VERSION;
+  if (interrupted) saved.status = '광산을 확장했어요. 진행 중이던 광맥은 새 내구도로 다시 캘 수 있어요.';
+}
+
+function restoreBoots(saved) {
+  if (!Object.hasOwn(saved, 'boot')) {
+    // Earlier expansions credited some veins toward progress without crediting their ore value.
+    const clearedValue = (village, mines) => {
+      const originals = VILLAGES[village - 1]?.mines;
+      return Object.entries(mines).reduce((total, [site, progress]) => {
+        const map = originals?.[site - 1]?.map.join('');
+        if (map?.length !== progress.map?.length) return total;
+        return progress.map.reduce((value, tile, index) =>
+          value + (!isOre(tile) ? ORE_TYPES[map[index]]?.price || 0 : 0), total);
+      }, 0);
+    };
+    const cleared = clearedValue(saved.village, { ...saved.mines, [saved.level]: saved }) +
+      Object.entries(saved.visits).reduce((total, [village, mines]) => total + clearedValue(village, mines), 0);
+    const formerPrices = [0, 165, 630, 990, 1410, 1950, 6400, 6600];
+    const spent = formerPrices.slice(0, saved.tool).reduce((total, price) => total + price, 0);
+    const inventory = Object.entries(ORE_TYPES).reduce((total, [code, ore]) => total + ore.price * saved.bag[code], 0);
+    saved.coins += Math.max(0, cleared - saved.coins - spent - inventory);
+  }
+  if (!Number.isInteger(saved.boot) || !BOOTS[saved.boot]) saved.boot = 1;
+}
+
+let persist = true;
+function restore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!saved || !Number.isInteger(saved.village) || !VILLAGES[saved.village - 1] ||
+        !Number.isInteger(saved.level) || !VILLAGES[saved.village - 1].mines[saved.level - 1] ||
+        !Number.isInteger(saved.earnedLevel) || saved.earnedLevel < 0 || saved.earnedLevel > MASTERY_LIMIT ||
+        !PICKAXES[saved.tool] || !saved.bag || !saved.mines || !saved.visits || !saved.hp ||
+        !Array.isArray(saved.seen) || !saved.misses) return fresh();
+    const previousLayout = LEGACY_LAYOUTS[saved.layoutVersion ?? 1];
+    if (previousLayout) migrateCampaign(saved, previousLayout);
+    if (saved.layoutVersion !== LAYOUT_VERSION) return fresh();
+    selectVillage(saved.village);
+    if (saved.map?.length !== mineWidth(saved.level) * mineHeight(saved.level)) return fresh();
+    saved.bag = { ...emptyBag(), ...saved.bag };
+    restoreBoots(saved);
+    saved.veins ||= {};
+    saved.lastPracticed ||= {};
+    saved.wordStats ||= {};
+    saved.learningHits ||= {};
+    saved.reviewCheckpoints ||= Object.fromEntries(WORDS.slice(0, saved.earnedLevel * 3)
+      .map(word => [word.id, firstCheckpoint(word.level)]));
+    if (typeof saved.status === 'string') {
+      if (/^첫 광산에서 광맥 \d+곳을 캐면 학습 레벨 1을 달성해요\.$/.test(saved.status)) {
+        saved.status = firstMiningMessage;
+      } else {
+        saved.status = saved.status.replace(/^레벨 (\d+) 달성!/, (_, level) => {
+          const completed = Number(level);
+          const next = playerLevel(completed);
+          return completed === saved.earnedLevel && next > completed
+            ? levelUpMessage(next) : lessonCompleteMessage(completed);
+        });
+      }
+    }
+    if (saved.view !== 'mine' && saved.view !== 'tunnel') saved.view = 'yard';
+    return saved;
+  } catch {
+    persist = false;
+    return fresh();
+  }
+}
+
+let state = restore();
+const restoredCell = worldCell(state.position);
+if (!restoredCell || restoredCell.tile === '#' || hardness[restoredCell.tile] ||
+    (restoredCell.region !== 'road' && restoredCell.level !== state.level)) {
+  if (state.view === 'mine') {
+    if (!state.map[state.pos] || state.map[state.pos] === '#' || hardness[state.map[state.pos]]) {
+      const origin = minePoint(state.level, state.pos);
+      const neighbor = Object.values(stepDirections)
+        .map(([dx, dy]) => worldCell({ x: origin.x + dx, y: origin.y + dy }))
+        .find(cell => cell?.region === 'mine' && cell.level === state.level &&
+          cell.tile !== '#' && !hardness[cell.tile]);
+      state.pos = neighbor?.index ?? state.home;
+    }
+    state.position = minePoint(state.level, state.pos);
+  } else {
+    state.view = 'yard';
+    state.yardPos = YARD_SPAWN;
+    state.position = yardPoint(state.level, YARD_SPAWN);
+  }
+} else {
+  state.view = restoredCell.region === 'road' ? 'yard' : restoredCell.region;
+  if (state.view === 'mine') state.pos = restoredCell.index;
+  if (restoredCell.region === 'yard') state.yardPos = restoredCell.index;
+}
+let facing = 'up';
+let dialogView, returnFocus, quizTimer, spokenQuestion;
+let mineGame, mineScene, mineUnavailable, pendingPanel;
+let fallbackMoving = false;
+
+function save() {
+  if (!persist) return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    persist = false;
+  }
+}
+
+function commit(message) {
+  if (message) state.status = message;
+  save();
+  render();
+}
+
+function reveal() {
+  for (let index = 0; index < state.map.length; index++) {
+    if (distance(state.pos, index) <= 1 && !state.seen.includes(index)) state.seen.push(index);
+  }
+}
+
+function newElement(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(id, text, action, primary = false) {
+  const node = newElement('button', text, primary ? 'primary' : '');
+  node.type = 'button';
+  node.id = id;
+  node.onclick = action;
+  return node;
+}
+
+function showSurface() {
+  if (!mineGame && !mineUnavailable && window.Phaser) {
+    try {
+      mineGame = createWordMinerMine(window.Phaser, {
+        onReady(scene) { mineScene = scene; render(); },
+        onCamera: positionWorldOverlays,
+        onBusy: updateBoardBusy,
+      });
+    } catch (error) {
+      mineUnavailable = true;
+      console.warn('픽셀 화면을 열 수 없습니다.', error);
+    }
+  }
+  $('mineStage').classList.toggle('pixel', Boolean(mineScene));
+  $('mineCanvas').hidden = !mineScene;
+  if (mineScene) mineScene.sync(state, facing);
+}
+
+function updateBoardBusy(busy) {
+  $('board').setAttribute('aria-busy', String(busy));
+  if (busy || !pendingPanel) return;
+  queueMicrotask(() => {
+    const open = pendingPanel;
+    pendingPanel = null;
+    if (open && !modal.open) requestPanel(open);
+  });
+}
+
+function moveWithoutScene(cell) {
+  fallbackMoving = true;
+  updateBoardBusy(true);
+  setTimeout(() => {
+    fallbackMoving = false;
+    updateBoardBusy(false);
+    arriveAt(cell);
+  }, stepDuration(state.boot));
+}
+
+function worldScroll() {
+  if (mineScene) {
+    const camera = mineScene.cameras.main;
+    return { x: camera.scrollX, y: camera.scrollY };
+  }
+  const { x, y } = state.position;
+  return scrollForFeet(x * CELL_SIZE + 8, y * CELL_SIZE + 14);
+}
+
+function measureCameraLayout() {
+  const stage = $('mineStage');
+  const pixelWidth = stage.clientWidth;
+  const pixelHeight = stage.clientHeight;
+  if (!pixelWidth || !pixelHeight) return;
+  const landscapeRows = Number(getComputedStyle(stage).getPropertyValue('--landscape-view-rows'));
+  const columns = landscapeRows
+    ? Math.max(DEFAULT_VIEW_COLUMNS, Math.round(pixelWidth * landscapeRows / pixelHeight))
+    : DEFAULT_VIEW_COLUMNS;
+  const width = columns * CELL_SIZE;
+  const height = Math.round(pixelHeight * width / pixelWidth);
+  if (width !== cameraSize.width || height !== cameraSize.height) {
+    Object.assign(cameraSize, { width, height });
+    stage.style.setProperty('--tile-width', 100 / columns + '%');
+    stage.style.setProperty('--tile-height', 100 * CELL_SIZE / height + '%');
+    mineGame?.scale.resize(width, height);
+  }
+  const hud = $('gameHud');
+  const dialogue = $('gameDialogue');
+  const top = hud.offsetTop + hud.offsetHeight;
+  const bottom = Math.max(0, pixelHeight - dialogue.offsetTop);
+  const scale = height / pixelHeight;
+  cameraInsets.top = Math.ceil(top * scale);
+  cameraInsets.bottom = Math.ceil(bottom * scale);
+  stage.style.setProperty('--hud-inset', top + 'px');
+  stage.style.setProperty('--dialogue-inset', bottom + 'px');
+}
+
+function updateCameraLayout() {
+  measureCameraLayout();
+  mineScene?.followPlayer();
+  const scroll = worldScroll();
+  mineScene?.refreshVisibleMines(scroll.x);
+  if (!mineScene) renderBoard(scroll);
+  positionWorldOverlays(scroll);
+}
+
+function positionWorldOverlays(scroll) {
+  const { width, height } = cameraSize;
+  for (const layer of [$('board'), $('landmarks')]) {
+    for (const node of layer.children) {
+      node.style.left = 100 * (Number(node.dataset.x) - scroll.x) / width + '%';
+      node.style.top = 100 * (Number(node.dataset.y) - scroll.y) / height + '%';
+    }
+  }
+}
+
+function setOverlayPosition(node, x, y) {
+  node.dataset.x = x;
+  node.dataset.y = y;
+  return node;
+}
+
+function mineStatus(level) {
+  if (remainingOres(mineProgress(level).map) === 0) return 'Clear';
+  return mineEntryBlocker(level) ? 'Blocked' : '입장 가능';
+}
+
+function openWorldMap() {
+  const pane = showModal('world-map', VILLAGES[state.village - 1].name + ' 광산 지도');
+  const route = newElement('ol', null, 'world-route');
+  const shop = newElement('li');
+  shop.append(newElement('span', '광석 상점'), newElement('small', '마을 왼쪽'));
+  route.append(shop);
+  for (let level = 1; level <= LEVELS.length; level++) {
+    const item = newElement('li');
+    const status = mineStatus(level);
+    item.append(newElement('span', '광산 ' + mineNumber(level) + ' ' + LEVELS[level - 1].name),
+      newElement('small', status));
+    item.dataset.status = status;
+    if (level === state.level) item.setAttribute('aria-current', 'location');
+    route.append(item);
+  }
+  pane.append(route);
+  actions(pane, button('closeWorldMap', '닫기', hideModal, true));
+}
+
+function renderLandmarks() {
+  const outside = state.view === 'yard';
+  const layer = $('landmarks');
+  layer.hidden = !outside;
+  if (!outside) return;
+  const { yardTop, roadY, eastRoadX } = villageLayout;
+  const top = yardTop * CELL_SIZE;
+  const marks = [setOverlayPosition(newElement('span', '광석 상점', 'landmark'), 24, top + 9)];
+  for (let level = 1; level <= LEVELS.length; level++) {
+    const origin = siteX(level) * CELL_SIZE;
+    marks.push(setOverlayPosition(newElement('span', '광산 ' + mineNumber(level) + ' / ' +
+      LEVELS[level - 1].name, 'landmark'), origin + 88, top + 8));
+    const status = mineStatus(level);
+    if (status === 'Clear' || status === 'Blocked') {
+      marks.push(setOverlayPosition(newElement('span', status,
+        'mine-sign ' + (status === 'Blocked' ? 'blocked' : 'clear')), origin + 73, top + 43));
+    }
+  }
+  if (state.village > 1) {
+    marks.push(setOverlayPosition(newElement('span', '← 이전 마을', 'landmark travel-sign west'), 1, roadY * CELL_SIZE - 9));
+  }
+  if (state.village < VILLAGES.length) {
+    const label = mayTravelEast() ? '다음 마을 →' : 'Blocked →';
+    marks.push(setOverlayPosition(newElement('span', label, 'landmark travel-sign'),
+      (eastRoadX + 1) * CELL_SIZE, roadY * CELL_SIZE - 9));
+  }
+  layer.replaceChildren(...marks);
+}
+
+function render() {
+  const mine = state.view === 'mine';
+  const tunnel = state.view === 'tunnel';
+  const count = Object.values(state.bag).reduce((total, quantity) => total + quantity, 0);
+  const village = VILLAGES[state.village - 1];
+  $('zone').textContent = mine ? cfg().name : tunnel ? cfg().name + ' 통로' : village.name;
+  $('level').textContent = '레벨 ' + playerLevel(state.earnedLevel);
+  $('villageSummary').textContent = '마을 ' + state.village + ' / ' + VILLAGES.length +
+    '  |  배운 단어 ' + (state.earnedLevel * 3).toLocaleString() + ' / ' + curriculumEntries.length.toLocaleString();
+  $('coins').textContent = state.coins + ' 코인';
+  const inventoryLabel = count ? '인벤토리 ' + count : '인벤토리';
+  if ($('inventory').textContent !== inventoryLabel) $('inventory').textContent = inventoryLabel;
+  $('shopShortcut').dataset.atShop = String(atShop());
+  if (!mine) $('mineCelebration').replaceChildren();
+  $('guide').textContent = mine
+    ? '이동 방향키/WASD, 채굴 Space 또는 터치'
+    : '이동 방향키/WASD 또는 칸 터치';
+  const miningProgress = $('miningProgress');
+  miningProgress.hidden = !mine || mineCleared();
+  if (!miningProgress.hidden) {
+    const phase = veinPhase(cfg(), minedVeins());
+    const level = studyLevelForMine();
+    miningProgress.textContent = '레벨 ' + level + ' 광맥 ' + phase.cleared + ' / ' + phase.required;
+  }
+  $('status').textContent = state.status;
+  measureCameraLayout();
+  showSurface();
+  const scroll = worldScroll();
+  renderLandmarks();
+  renderBoard(scroll);
+  positionWorldOverlays(scroll);
+}
+
+function renderBoard(scroll) {
+  const board = $('board');
+  const focused = document.activeElement?.dataset.point;
+  const layout = [];
+  if (mineScene) {
+    layout.push(state.position, ...Object.values(stepDirections).map(([dx, dy]) =>
+      ({ x: state.position.x + dx, y: state.position.y + dy })));
+  } else {
+    const left = Math.floor(scroll.x / CELL_SIZE);
+    const top = Math.floor(scroll.y / CELL_SIZE);
+    const right = Math.ceil((scroll.x + cameraSize.width) / CELL_SIZE);
+    const bottom = Math.ceil((scroll.y + cameraSize.height) / CELL_SIZE);
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) layout.push({ x, y });
+    }
+  }
+
+  const cells = [];
+  for (const point of layout) {
+    const cell = worldCell(point);
+    if (!cell) continue;
+    const { region, level, index, tile } = cell;
+    const current = samePoint(state.position, point);
+    const depth = region === 'mine';
+    const progress = depth && mineProgress(level);
+    const visible = !depth || current || tile === '#' || progress.seen?.includes(index);
+    const actionable = current ? tile === 'H' : tile !== '#' && pointDistance(state.position, point) === 1;
+    const [name, appearance, icon] = tiles[tile];
+    const cellClass = current ? 'player' : !visible ? 'fog' :
+      tile === '.' && !depth ? region === 'tunnel' ? 'path' : point.y === villageLayout.roadY ? 'gravel' : 'plant' : appearance;
+    let text = mineScene ? '' : current ? '광부' : visible ? icon : '';
+    if (!mineScene && tile === '.') text = current ? '광부' : '';
+    const button = newElement('button', text, 'tile ' + cellClass + (actionable ? ' actionable' : ''));
+    button.type = 'button';
+    setOverlayPosition(button, point.x * CELL_SIZE, point.y * CELL_SIZE);
+    button.dataset.point = point.x + ',' + point.y;
+    button.tabIndex = actionable ? 0 : -1;
+    button.setAttribute('aria-disabled', String(!actionable));
+    const hasHP = depth && visible && rockDurability[tile] != null;
+    const hp = depth ? progress.hp?.[index] ?? rockDurability[tile] : 0;
+    const gateName = tile === 'M' ? LEVELS[level - 1].name + ' 입구, ' + mineStatus(level) : name;
+    const label = current ? '광부, ' + gateName : visible ? gateName : '미탐사';
+    if (visible && hardness[tile]) button.setAttribute('title', PICKAXES[hardness[tile]].name + ' 이상');
+    button.setAttribute('aria-label', label + (hasHP ? ', 내구도 ' + hp : ''));
+    if (hasHP) button.append(newElement('span', String(hp), 'hp'));
+    if (actionable) button.onclick = () => useTile(point);
+    cells.push(button);
+  }
+  board.replaceChildren(...cells);
+  if (focused != null) {
+    const match = cells.find(cell => cell.dataset.point === focused && cell.tabIndex === 0);
+    (match || board).focus({ preventScroll: true });
+  }
+}
+
+function mineEntryBlocker(level) {
+  if (level > 1 && remainingOres(mineProgress(level - 1).map) > 0) {
+    return '먼저 광산 ' + mineNumber(level - 1) + '의 광석을 모두 캐세요.';
+  }
+  return '';
+}
+
+function storeMine() {
+  const { map, home, seen, hp, veins } = state;
+  state.mines[state.level] = { map, pos: home, home, seen, hp, veins, quiz: null };
+}
+
+function activateMine(level) {
+  const progress = state.mines[level];
+  delete state.mines[level];
+  Object.assign(state, stageFields(level), progress);
+  state.level = level;
+}
+
+function changeVillage(village) {
+  const eastbound = village > state.village;
+  heldKeys.clear();
+  storeMine();
+  state.visits[state.village] = state.mines;
+  state.mines = state.visits[village] || {};
+  delete state.visits[village];
+  state.village = village;
+  selectVillage(village);
+  activateMine(eastbound ? 1 : MINES_PER_VILLAGE);
+  state.view = 'yard';
+  state.yardPos = (villageLayout.roadY - villageLayout.yardTop) * COLUMNS + (eastbound ? 1 : COLUMNS - 2);
+  state.position = yardPoint(state.level, state.yardPos);
+  facing = eastbound ? 'right' : 'left';
+  commit(VILLAGES[village - 1].name + '에 도착했어요.');
+}
+
+function arriveAt(cell) {
+  if (cell.tile === 'L' || cell.tile === 'N') {
+    changeVillage(state.village + (cell.tile === 'N' ? 1 : -1));
+    return;
+  }
+  const from = state.view;
+  const newSite = cell.region !== 'road' && state.level !== cell.level;
+  if (newSite) {
+    storeMine();
+    activateMine(cell.level);
+  }
+  state.position = { x: cell.x, y: cell.y };
+  state.view = cell.region === 'road' ? 'yard' : cell.region;
+  let message;
+  if (state.view === 'mine') {
+    state.pos = cell.index;
+    reveal();
+    if (from !== 'mine') {
+      const left = remainingOres(state.map);
+      message = left ? cfg().name + '에 남은 광맥 ' + left + '곳.' : '이 광산의 광석을 모두 캤어요.';
+    }
+  } else if (cell.region === 'yard') {
+    state.yardPos = cell.index;
+    if (newSite) message = cfg().name + ' 앞에 도착했어요.';
+    else if (from === 'tunnel') {
+      message = mineCleared()
+        ? cfg().name + ' 클리어! ' + (state.level === MINES_PER_VILLAGE
+          ? isFinalMine() ? '모든 광산을 클리어했어요. 캠페인을 완주했습니다!' : '오른쪽 마을 길이 열렸어요.'
+          : '오른쪽 다음 광산 입구가 열렸어요.')
+        : '광산 밖으로 나왔어요. 파낸 길은 그대로 남아 있어요.';
+    }
+    if (cell.tile === 'H') message = '상점 문에 도착했어요.';
+  } else if (state.view === 'tunnel' && from !== 'tunnel') {
+    message = '갱도 통로를 지나고 있어요.';
+  }
+  commit(message);
+  if (cell.tile === 'H') {
+    if (!pendingPanel) openShop();
+  } else if (heldKeys.size) {
+    requestAnimationFrame(repeatMovement);
+  }
+}
+
+function useTile(point, input = 'interact') {
+  if (modal.open || fallbackMoving || mineScene?.busy || pointDistance(state.position, point) > 1) return;
+  const cell = worldCell(point);
+  if (!cell) return;
+  const { tile, region, index } = cell;
+  if (samePoint(state.position, point)) {
+    if (input !== 'direction' && tile === 'H') openShop();
+    return;
+  }
+
+  const previous = worldCell(state.position);
+  if (tile === 'N' && !mayTravelEast()) {
+    commit('이 마을의 광산 5개를 클리어하면 다음 마을에 갈 수 있어요.');
+    return;
+  }
+  if (previous.region === 'yard' && region === 'tunnel') {
+    const blocker = mineEntryBlocker(cell.level);
+    if (blocker) {
+      if (state.status !== blocker) commit(blocker);
+      return;
+    }
+  }
+
+  const dx = point.x - state.position.x;
+  facing = dx > 0 ? 'right' : dx < 0 ? 'left' : point.y > state.position.y ? 'down' : 'up';
+  mineScene?.face(facing);
+  if (tile === '#') return;
+
+  if (!hardness[tile]) {
+    if (input === 'swing') {
+      if (tile === 'H') commit('상점 문 앞으로 걸어가세요.');
+      return;
+    }
+    const position = { x: point.x, y: point.y };
+    const soundSurface = region === 'mine' || region === 'tunnel' ? 'mine' : 'yard';
+    if (mineScene) mineScene.move(position, facing, soundSurface, () => arriveAt(cell));
+    else moveWithoutScene(cell);
+    return;
+  }
+
+  if (input === 'direction' && mineScene) {
+    const max = isOre(tile) ? 3 + reviewCount(studyLevelForMine(), hardness[tile]) : 0;
+    const durability = max ? ' 내구도 ' + (max === 3 ? '3' : '3~' + max) + '.' : '';
+    const message = tiles[tile][0] + ' 앞입니다.' + durability + ' Space로 곡괭이를 휘두르세요.';
+    if (state.status !== message) {
+      state.status = message;
+      $('status').textContent = message;
+    }
+    return;
+  }
+  if (state.tool < hardness[tile]) {
+    commit(tiles[tile][0] + '에는 ' + PICKAXES[hardness[tile]].name + ' 이상이 필요해요.');
+    return;
+  }
+  if (mineScene) mineScene.swing(facing, () => mineTile(index, tile));
+  else mineTile(index, tile);
+}
+
+function planVein(quiz) {
+  const phase = veinPhase(cfg(), minedVeins());
+  quiz.plan = makePlan({
+    level: quiz.studyLevel, hardness: hardness[quiz.ore], words: WORDS,
+    misses: state.misses, lastPracticed: state.lastPracticed, checkpoints: state.reviewCheckpoints,
+    wordStats: state.wordStats, turn: state.turn, reviewOnly: quiz.reviewOnly,
+    learningHits: quiz.kind === 'base' ? state.learningHits : undefined,
+    veinsRemaining: quiz.kind === 'base' ? phase.required - phase.cleared : undefined,
+    seed: Math.floor(Math.random() * 2 ** 32),
+  });
+  quiz.reviewOnly = quiz.plan.every(id => byId(id).level < quiz.studyLevel);
+}
+
+function mineTile(index, tile) {
+  if (isOre(tile)) {
+    if (state.quiz) return;
+    const studyLevel = studyLevelForMine();
+    const veinOrdinal = veinPhase(cfg(), minedVeins()).cleared;
+    const previous = state.veins[index];
+    delete state.veins[index];
+    state.quiz = previous?.phase === 'retry' && previous.studyLevel === studyLevel && previous.veinOrdinal === veinOrdinal
+      ? previous
+      : { tile: index, ore: tile, studyLevel, veinOrdinal, kind: 'base', score: 0, streak: 0, phase: 'lesson', question: null };
+    if (!state.quiz.plan) planVein(state.quiz);
+    mineScene?.impact(index, tile, false);
+    if (state.preparedLevel < studyLevel) {
+      state.levelLesson = { level: studyLevel, index: 0 };
+      commit();
+      renderLevelLesson();
+    } else {
+      nextQuestion();
+    }
+    return;
+  }
+  const hp = (state.hp[index] ?? rockDurability[tile]) - state.tool;
+  if (hp <= 0) {
+    state.map[index] = '.';
+    delete state.hp[index];
+    commit(tiles[tile][0] + '을 깨서 길이 열렸어요.');
+  } else {
+    state.hp[index] = hp;
+    commit(tiles[tile][0] + ' 내구도가 ' + hp + ' 남았어요.');
+  }
+  mineScene?.impact(index, tile, hp <= 0);
+}
+
+function updateMiningViewport() {
+  const viewport = window.visualViewport;
+  if (!viewport || (dialogView !== 'quiz' && dialogView !== 'bonus-offer')) return;
+  const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+  modal.style.setProperty('--quiz-bottom', bottom + 'px');
+  modal.style.setProperty('--quiz-viewport-height', viewport.height + 'px');
+  if (bottom > 0 && modal.querySelector('.spelling-form:focus-within')) {
+    modal.scrollTop = modal.scrollHeight;
+  }
+}
+
+function showModal(name, title, headerAction) {
+  heldKeys.clear();
+  if (!modal.open) returnFocus = document.activeElement;
+  dialogView = name;
+  modal.dataset.view = name;
+  updateMiningViewport();
+  const heading = newElement('h2', title);
+  heading.id = 'modalTitle';
+  heading.tabIndex = -1;
+  if (headerAction) {
+    const header = newElement('div', null, 'modal-heading');
+    header.append(heading, headerAction);
+    modalBody.replaceChildren(header);
+  } else {
+    modalBody.replaceChildren(heading);
+  }
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  heading.focus({ preventScroll: true });
+  return modalBody;
+}
+
+function showMiningModal(name, title) {
+  const abandon = button('abandonMining', '채광 포기', abandonMining);
+  abandon.classList.add('ghost');
+  return showModal(name, title, abandon);
+}
+
+function hideModal() {
+  const closingJournal = dialogView === 'journal' || dialogView === 'curriculum';
+  if (closingJournal) stopPronunciation();
+  const restoreFocus = !closingJournal && dialogView !== 'world-map' && returnFocus?.isConnected && !returnFocus.disabled;
+  modal.close();
+  dialogView = null;
+  const target = restoreFocus ? returnFocus : $('board');
+  target.focus({ preventScroll: true });
+}
+
+function actions(parent, ...buttons) {
+  const row = newElement('div', null, 'actions');
+  row.append(...buttons);
+  parent.append(row);
+}
+
+function atShop() {
+  return worldCell(state.position)?.tile === 'H';
+}
+
+function useShopShortcut() {
+  if (atShop()) {
+    openShop();
+    return;
+  }
+  commit(state.view === 'yard'
+    ? '마을 왼쪽 상점 문으로 걸어가세요.'
+    : '광산 밖으로 나와 마을 왼쪽 상점 문으로 걸어가세요.');
+  $('board').focus({ preventScroll: true });
+}
+
+function saleValue() {
+  return Object.entries(ORE_TYPES).reduce((total, [code, ore]) => total + ore.price * state.bag[code], 0);
+}
+
+function describeBoot(boot) {
+  const percent = Math.round(boot.speed * 100 / BOOTS[1].speed);
+  return percent === 100 ? '기본 이동 속도' : '기본 장화 대비 이동 속도 ' + percent + '%';
+}
+
+function canBuyBoot(grade) {
+  const boot = BOOTS[grade];
+  return grade === state.boot + 1 && boot && state.tool >= boot.requiresTool && state.coins >= boot.price;
+}
+
+function openShop() {
+  if (!atShop()) return;
+  const scrollTop = modal.open && dialogView === 'shop' ? modal.scrollTop : 0;
+  const close = button('closeShop', '나가기', hideModal);
+  close.classList.add('ghost');
+  const pane = showModal('shop', '광석 상점', close);
+  const proceeds = saleValue();
+  const sell = button('sellOre', proceeds ? proceeds + ' 코인에 판매' : '판매', sellOre, true);
+  sell.disabled = !proceeds;
+  const stock = Object.entries(ORE_TYPES).filter(([code]) => state.bag[code] > 0);
+  const summary = stock.map(([code, ore]) => ore.name + ' ' + state.bag[code] + '개').join(', ');
+  pane.append(newElement('p', '보유 코인 ' + state.coins.toLocaleString(), 'support'));
+  appendShopItem(pane, '광석 판매', summary || '판매할 광석이 없어요.', sell);
+
+  pane.append(newElement('h3', '곡괭이', 'shop-section'));
+  const equipped = PICKAXES[state.tool];
+  const allowedOre = Object.values(ORE_TYPES).find(ore => ore.hardness === state.tool);
+  appendShopItem(pane, equipped.name, allowedOre.name + ' 광맥까지 채굴', newElement('span', '장착 중', 'shop-equipped'));
+  const next = PICKAXES[state.tool + 1];
+  if (next) {
+    const ore = Object.values(ORE_TYPES).find(ore => ore.hardness === state.tool + 1);
+    const buy = button('upgradePickaxe', next.price.toLocaleString() + ' 코인', upgradePickaxe);
+    buy.disabled = state.coins < next.price;
+    buy.setAttribute('aria-label', next.name + ' 구매, ' + buy.textContent);
+    appendShopItem(pane, next.name, '등급 ' + (state.tool + 1) + ' / ' + ore.name + ' 광맥 채굴', buy);
+  }
+
+  pane.append(newElement('h3', '장화', 'shop-section'));
+  for (const [key, boot] of Object.entries(BOOTS)) {
+    const grade = Number(key);
+    let detail = describeBoot(boot);
+    if (grade <= state.boot) {
+      const label = grade === state.boot ? '장착 중' : '구매 완료';
+      appendShopItem(pane, boot.name, detail, newElement('span', label, 'shop-equipped'));
+      continue;
+    }
+    const buy = button('buyBoot-' + grade, boot.price.toLocaleString() + ' 코인', () => upgradeBoot(grade));
+    buy.disabled = !canBuyBoot(grade);
+    buy.setAttribute('aria-label', boot.name + ' 구매, ' + buy.textContent);
+    if (state.tool < boot.requiresTool) {
+      detail += ' / ' + PICKAXES[boot.requiresTool].name + ' 필요';
+    } else if (grade > state.boot + 1) {
+      detail += ' / ' + BOOTS[grade - 1].name + ' 필요';
+    }
+    appendShopItem(pane, boot.name, detail, buy);
+  }
+  modal.scrollTop = scrollTop;
+}
+
+function appendShopItem(pane, title, detail, action) {
+  const row = newElement('div', null, 'shop-item');
+  const text = newElement('div');
+  text.append(newElement('strong', title), newElement('p', detail, 'support'));
+  row.append(text, action);
+  pane.append(row);
+}
+
+function sellOre() {
+  if (!atShop() || dialogView !== 'shop') return;
+  const proceeds = saleValue();
+  if (!proceeds) return;
+  state.coins += proceeds;
+  state.bag = emptyBag();
+  commit('광석을 팔아 ' + proceeds + ' 코인을 받았어요.');
+  openShop();
+}
+
+function upgradePickaxe() {
+  const next = PICKAXES[state.tool + 1];
+  if (!atShop() || dialogView !== 'shop' || !next || state.coins < next.price) return;
+  state.coins -= next.price;
+  state.tool++;
+  commit(next.name + '를 장착했어요.');
+  openShop();
+}
+
+function upgradeBoot(grade) {
+  if (!atShop() || dialogView !== 'shop' || !canBuyBoot(grade)) return;
+  const boot = BOOTS[grade];
+  state.coins -= boot.price;
+  state.boot = grade;
+  commit(boot.name + '를 장착했어요. ' + describeBoot(boot) + '로 이동해요.');
+  openShop();
+}
+
+function openInventory() {
+  const pane = showModal('inventory', '인벤토리');
+  const row = newElement('div', null, 'ore-list');
+  for (const [code, ore] of Object.entries(ORE_TYPES)) {
+    const item = newElement('div', null, 'ore-item');
+    const name = newElement('strong', ore.name + ' 광석');
+    name.style.color = ore.color;
+    item.append(name, newElement('div', state.bag[code] + '개', 'ore-count'),
+      newElement('div', '개당 ' + ore.price + ' 코인', 'support'));
+    row.append(item);
+  }
+  pane.append(row);
+  actions(pane, button('closeInventory', '닫기', hideModal, true));
+}
+
+function openEquipment() {
+  const pane = showModal('equipment', '장비 상태');
+  const equipment = newElement('div', null, 'equipment');
+  const portrait = newElement('canvas', null, 'portrait');
+  portrait.width = portrait.height = 32;
+  const tool = state.tool;
+  const grade = state.boot;
+  const boot = BOOTS[grade];
+  portrait.setAttribute('role', 'img');
+  portrait.setAttribute('aria-label', PICKAXES[tool].name + '를 들고 ' + boot.name + '를 신은 광부');
+
+  const context = portrait.getContext('2d');
+  const image = new Image();
+  const wear = new Image();
+  const rectangle = (color, x, y, width, height) => {
+    context.fillStyle = color;
+    context.fillRect(x, y, width, height);
+  };
+  const draw = () => {
+    context.clearRect(0, 0, 32, 32);
+    if (image.naturalWidth) context.drawImage(image, 0, 0, 24, 24, 1, 4, 24, 24);
+    if (wear.naturalWidth) context.drawImage(wear, 0, (tool - 1) * 96, 24, 24, 1, 4, 24, 24);
+    drawBoots((color, x, y, width, height) => rectangle(color, x + 1, y + 4, width, height), grade, 0);
+    drawPickaxe(rectangle, tool, 19, 9);
+  };
+  image.onload = wear.onload = draw;
+  image.src = 'assets/miner_walk_24.png';
+  wear.src = 'assets/campaign_miner_walk_wear_24.png';
+  draw();
+
+  const information = newElement('div');
+  const available = Object.values(ORE_TYPES).filter(ore => ore.hardness <= tool).map(ore => ore.name);
+  const toolInfo = newElement('section');
+  toolInfo.append(newElement('h3', PICKAXES[tool].name), newElement('p', '장착 중 / 등급 ' + tool),
+    newElement('p', '채굴 가능 광석 ' + available.join(', ')));
+  const bootInfo = newElement('section');
+  bootInfo.append(newElement('h3', boot.name), newElement('p', describeBoot(boot)));
+  information.append(toolInfo, bootInfo);
+  equipment.append(portrait, information);
+  pane.append(equipment);
+  actions(pane, button('closeEquipment', '닫기', hideModal, true), button('resetGame', '진행 초기화', confirmReset));
+}
+
+function confirmReset() {
+  const pane = showModal('reset', '처음부터 시작할까요?');
+  pane.append(newElement('p', '이 브라우저에 저장된 진행과 단어장 기록이 지워집니다.', 'support'));
+  actions(pane, button('cancelReset', '취소', openEquipment, true), button('confirmReset', '초기화', () => {
+    state = fresh();
+    facing = 'up';
+    hideModal();
+    commit();
+    $('board').focus({ preventScroll: true });
+  }));
+}
+
+
+function marked(text) {
+  const line = newElement('p', null, 'question');
+  text.split('**').forEach((part, index) =>
+    line.append(index % 2 ? newElement('strong', part) : document.createTextNode(part)));
+  return line;
+}
+
+function vocabularyCard(word) {
+  const card = newElement('article', null, 'card');
+  card.append(newElement('h3', word.word), newElement('p', word.pos + ' / ' + word.gloss));
+  if (word.study) card.append(newElement('p', word.study, 'support'));
+  return card;
+}
+
+function renderLevelLesson() {
+  const lesson = state.levelLesson;
+  const words = lessonWords(lesson.level);
+  const index = lesson.index;
+  const pane = showMiningModal('level-up', '레벨 ' + lesson.level + ' 채굴 준비');
+  $('modalTitle').classList.add('level-up-heading');
+  const card = vocabularyCard(words[index]);
+  card.classList.add('level-word');
+  const heading = newElement('div', null, 'journal-word-heading');
+  heading.append(card.firstElementChild, pronunciationButton(words[index], supportsSpeech));
+  card.prepend(heading);
+  pane.append(newElement('p', '새 단어 ' + (index + 1) + ' / ' + words.length, 'support'), card);
+
+  const finished = index === words.length - 1;
+  actions(pane, button('nextLevelWord', finished ? '채광 시작' : '다음 단어', () => {
+    if (state.levelLesson !== lesson || lesson.index !== index) return;
+    stopPronunciation();
+    if (!finished) {
+      lesson.index++;
+      save();
+      renderLevelLesson();
+      return;
+    }
+    state.preparedLevel = lesson.level;
+    state.levelLesson = null;
+    nextQuestion();
+  }, true));
+}
+
+function openJournal(page = 0) {
+  if (dialogView === 'curriculum' || dialogView === 'journal') stopPronunciation();
+  const pane = showModal('journal', '단어장');
+  actions(pane, button('openCurriculum', '전체 교육과정', openCurriculum));
+  const top = state.earnedLevel - (Number.isInteger(page) ? page * 10 : 0);
+  const bottom = Math.max(1, top - 9);
+  if (!top) pane.append(newElement('p', '광맥을 캐면 학습한 단어가 여기에 쌓입니다.', 'support'));
+  for (let level = top; level >= bottom; level--) {
+    const words = lessonWords(level);
+    const section = newElement('details', null, 'journal-level');
+    section.setAttribute('name', 'journal-level');
+    section.open = level === top;
+    section.append(newElement('summary', '레벨 ' + level + ' (' + words.length + '개)'));
+    const group = newElement('div', null, 'cards');
+    for (const word of words) {
+      const card = vocabularyCard(word);
+      const heading = newElement('div', null, 'journal-word-heading');
+      const listen = pronunciationButton(word, supportsSpeech);
+      heading.append(card.firstElementChild, listen);
+      card.prepend(heading);
+      const stats = state.wordStats[word.id];
+      if (stats?.attempted) {
+        card.append(newElement('p', '정답률 ' + Math.round(100 * stats.correct / stats.attempted) +
+          '% (' + stats.correct + ' / ' + stats.attempted + ')', 'word-source'));
+      }
+      const checkpoint = state.reviewCheckpoints[word.id];
+      if (checkpoint) card.append(newElement('p', '간격 복습 ' + checkpoint.stage + ' / 3회', 'word-source'));
+      if (state.misses[word.id]) card.append(newElement('small', '복습 우선', 'word-source'));
+      group.append(card);
+    }
+    section.append(group);
+    pane.append(section);
+  }
+  const currentPage = Number.isInteger(page) ? page : 0;
+  const navigation = [];
+  if (currentPage > 0) navigation.push(button('newerJournal', '최근 레벨', () => openJournal(currentPage - 1)));
+  if (bottom > 1) navigation.push(button('olderJournal', '이전 레벨', () => openJournal(currentPage + 1)));
+  actions(pane, ...navigation, button('closeJournal', '닫기', hideModal, true));
+}
+
+function pronunciationButton(word, allowBrowserSpeech) {
+  const listen = button('pronounce-' + word.id, '발음 듣기', () => speakWord(word));
+  listen.setAttribute('aria-label', word.word + ' 발음 듣기');
+  listen.disabled = !allowBrowserSpeech && !recordedWords.has(word.id);
+  return listen;
+}
+
+function openCurriculum() {
+  stopPronunciation();
+  const pane = showModal('curriculum', '교육과정 단어장');
+  const nav = newElement('form', null, 'curriculum-nav');
+  const field = newElement('input');
+  field.id = 'curriculumLevel';
+  field.type = 'number';
+  field.min = 1;
+  field.max = curriculumLevels;
+  field.required = true;
+  const label = newElement('label', '레벨');
+  label.htmlFor = field.id;
+  const go = newElement('button', '이동');
+  const previous = button('previousCurriculum', '이전', () => changeLevel(curriculumLevel - 1));
+  const next = button('nextCurriculum', '다음', () => changeLevel(curriculumLevel + 1));
+  nav.append(label, field, newElement('span', '/ ' + curriculumLevels), go, previous, next);
+  nav.onsubmit = event => {
+    event.preventDefault();
+    changeLevel(field.valueAsNumber);
+  };
+  const tiers = newElement('p', null, 'support');
+  tiers.setAttribute('aria-live', 'polite');
+  const cards = newElement('div', null, 'cards');
+  pane.append(nav, tiers, cards);
+  actions(pane, button('backToJournal', '내 단어장', openJournal), button('closeCurriculum', '닫기', hideModal, true));
+  const source = newElement('a', '교육과정 어휘 출처', 'curriculum-source');
+  source.href = window.wordMinerCurriculum.source.pdfUrl + '#page=3';
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  pane.append(source);
+  changeLevel(curriculumLevel);
+
+  function changeLevel(level) {
+    if (!Number.isInteger(level) || level < 1 || level > curriculumLevels) return;
+    stopPronunciation();
+    curriculumLevel = level;
+    field.value = level;
+    previous.disabled = level === 1;
+    next.disabled = level === curriculumLevels;
+    const start = (level - 1) * 3;
+    const entries = curriculumEntries.slice(start, start + 3);
+    tiers.textContent = [...new Set(entries.map(entry => curriculumTierNames[entry.tier]))].join(', ');
+    cards.replaceChildren(...entries.map(entry => {
+      const card = newElement('article', null, 'card');
+      const heading = newElement('div', null, 'journal-word-heading');
+      const word = { id: entry.headword, word: entry.headword };
+      heading.append(newElement('h3', entry.headword), pronunciationButton(word, false));
+      card.append(heading);
+      if (entry.variants?.length) {
+        card.append(newElement('p', entry.variants.join(', '), 'support curriculum-variants'));
+      }
+      return card;
+    }));
+  }
+}
+
+function shuffle(items, seed) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const destination = seed % (index + 1);
+    [result[index], result[destination]] = [result[destination], result[index]];
+  }
+  return result;
+}
+
+function choiceTimeLimit(mode, prompt, options = []) {
+  const base = mode === 'listening' ? LISTENING_TIME_MS : MEANING_TIME_MS;
+  const length = options.reduce((total, option) => total + option.length, prompt.replaceAll('**', '').length);
+  const extraSeconds = Math.min(5, Math.ceil(Math.max(0, length - 48) / 12));
+  return base + extraSeconds * 1000;
+}
+
+function questionFor(word, turn, quiz) {
+  const rotation = (quiz.veinOrdinal + quiz.score) % 3;
+  const familiar = isStrong(state.wordStats[word.id]);
+  const firstVein = quiz.kind === 'base' && quiz.veinOrdinal === 0 && word.level === quiz.studyLevel;
+  let mode = firstVein ? 'meaning' :
+    (familiar ? ['spelling', 'word', 'listening'] : ['meaning', 'word', 'listening'])[rotation];
+  if (!recordedWords.has(word.id) && (mode === 'listening' || mode === 'spelling')) mode = 'meaning';
+  if (mode === 'spelling') {
+    const variants = interchangeableSpellings.has(word.id) ? word.variants : [];
+    return {
+      id: word.id, mode, prompt: '발음을 듣고 영어 단어의 철자를 입력하세요.', correct: word.word,
+      accepted: [word.word, ...variants].map(normalizeSpelling),
+      timeLimit: SPELLING_TIME_MS, deadline: Date.now() + SPELLING_TIME_MS,
+    };
+  }
+  const parts = word.gloss.match(/[가-힣]{2,}/g) || [];
+  const others = shuffle(WORDS.filter(other => other.id !== word.id &&
+    other.gloss !== word.gloss && !parts.some(part => other.gloss.includes(part))), turn);
+  const matching = others.filter(other => other.pos === word.pos);
+  const choices = [...new Set([...matching, ...others].map(other => mode === 'word' ? other.word : other.gloss))].slice(0, 3);
+  const correct = mode === 'word' ? word.word : word.gloss;
+  const prompt = mode === 'word' ? '**' + word.gloss + '**에 맞는 영어 단어는?' :
+    mode === 'listening' ? '발음을 듣고 맞는 뜻을 고르세요.' : '**' + word.word + '**의 뜻은?';
+  const options = shuffle([correct, ...choices], turn + 9);
+  const timeLimit = choiceTimeLimit(mode, prompt, options);
+  return {
+    id: word.id, mode, prompt, correct, options,
+    timeLimit, deadline: Date.now() + timeLimit,
+  };
+}
+
+function normalizeSpelling(text) {
+  return text.trim().toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
+}
+
+function nextQuestion() {
+  const quiz = state.quiz;
+  const word = byId(quiz.plan[quiz.score]);
+  quiz.phase = 'question';
+  quiz.question = questionFor(word, ++state.turn, quiz);
+  delete quiz.saved;
+  commit();
+  renderQuiz();
+}
+
+function target() {
+  return state.quiz.plan.length;
+}
+
+function stopPronunciation() {
+  pronunciationPlayback++;
+  pronunciationAudio.pause();
+  if (supportsSpeech) window.speechSynthesis.cancel();
+}
+
+function speakWithBrowser(word) {
+  if (!supportsSpeech) return;
+  const speech = new SpeechSynthesisUtterance(word.word);
+  speech.lang = 'en-US';
+  speech.rate = 0.9;
+  window.speechSynthesis.speak(speech);
+}
+
+function speakWord(word) {
+  stopPronunciation();
+  if (!recordedWords.has(word.id)) {
+    speakWithBrowser(word);
+    return;
+  }
+  const playback = pronunciationPlayback;
+  pronunciationAudio.src = 'assets/audio/pronunciation/' +
+    encodeURIComponent(pronunciation.voice) + '/' + encodeURIComponent(word.id) + '.mp3';
+  pronunciationAudio.play().catch(() => {
+    if (pronunciationPlayback === playback) speakWithBrowser(word);
+  });
+}
+
+function resetMiningScore(quiz) {
+  quiz.score = 0;
+  quiz.streak = 0;
+}
+
+function answer(choice, question) {
+  const quiz = state.quiz;
+  if (quiz?.phase !== 'question' || quiz.question !== question) return;
+  const timedOut = question.deadline != null && Date.now() >= question.deadline;
+  const spelling = question.mode === 'spelling';
+  if (!timedOut && (spelling ? typeof choice !== 'string' || !choice.trim() : !question.options.includes(choice))) return;
+  if (spokenQuestion === question) stopPronunciation();
+  const word = question.id;
+  const correct = !timedOut && (spelling ? question.accepted.includes(normalizeSpelling(choice)) : choice === question.correct);
+  state.lastPracticed[word] = state.turn;
+  const stats = state.wordStats[word] ||= { attempted: 0, correct: 0 };
+  stats.attempted++;
+
+  if (!correct) {
+    state.misses[word] = (state.misses[word] || 0) + 1;
+    failMining(quiz, timedOut);
+    return;
+  }
+
+  stats.correct++;
+  if (byId(word).level < quiz.studyLevel) {
+    const checkpoint = state.reviewCheckpoints[word] || firstCheckpoint(byId(word).level);
+    state.reviewCheckpoints[word] = advanceCheckpoint(checkpoint, quiz.studyLevel);
+  }
+  quiz.score++;
+  quiz.streak++;
+  state.misses[word] = Math.max(0, (state.misses[word] || 0) - 1);
+  if (quiz.score < target()) {
+    nextQuestion();
+    return;
+  }
+
+  const previousLevel = playerLevel(state.earnedLevel);
+  const ore = quiz.ore;
+  state.bag[ore]++;
+  if (quiz.kind === 'base') {
+    const phase = veinPhase(cfg(), minedVeins());
+    quiz.veinsCleared = phase.cleared + 1;
+    quiz.veinsRequired = phase.required;
+    quiz.levelCompleted = quiz.veinsCleared === quiz.veinsRequired;
+    for (const id of quiz.plan) {
+      if (byId(id).level === quiz.studyLevel) state.learningHits[id] = (state.learningHits[id] || 0) + 1;
+    }
+    state.map[quiz.tile] = '.';
+    if (quiz.levelCompleted) {
+      state.earnedLevel = Math.max(state.earnedLevel, quiz.studyLevel);
+      for (const entry of lessonWords(quiz.studyLevel)) {
+        state.reviewCheckpoints[entry.id] ||= firstCheckpoint(quiz.studyLevel);
+      }
+    }
+    reveal();
+  }
+
+  const currentLevel = playerLevel(state.earnedLevel);
+  let completion = '';
+  if (quiz.kind === 'base' && quiz.levelCompleted) {
+    completion = currentLevel > previousLevel ? levelUpMessage(currentLevel) : lessonCompleteMessage(quiz.studyLevel);
+  }
+  finishMiningResult(quiz, completion);
+  if (quiz.kind === 'base') {
+    if (completion) celebrateMining(completion);
+    mineScene?.impact(quiz.tile, ore, true);
+  }
+  mineScene?.reward(quiz.tile, ore);
+}
+
+function celebrateMining(message) {
+  const layer = $('mineCelebration');
+  const title = newElement('div', message, 'mine-celebration-title level-celebration');
+  title.addEventListener('animationend', () => title.remove(), { once: true });
+  layer.replaceChildren(title);
+  if (mineCleared()) {
+    const clear = newElement('div', 'Clear', 'mine-celebration-title');
+    clear.addEventListener('animationend', () => clear.remove(), { once: true });
+    layer.append(clear);
+  }
+}
+
+function renderBonusOffer(quiz) {
+  const pane = showModal('bonus-offer', '추가 채광에 도전할까요?');
+  pane.append(newElement('p', state.status), newElement('p', '성공하면 광석을 1개 더 얻어요.', 'support'));
+  actions(pane, button('skipBonus', '건너뛰기', () => chooseBonus(quiz, false)),
+    button('startBonus', '도전', () => chooseBonus(quiz, true), true));
+}
+
+function chooseBonus(quiz, accepted) {
+  if (state.quiz !== quiz || quiz?.phase !== 'bonusOffer') return;
+  if (!accepted) {
+    state.quiz = null;
+    returnToMine(state.status);
+    return;
+  }
+  quiz.kind = 'bonus';
+  quiz.veinOrdinal = 2;
+  resetMiningScore(quiz);
+  planVein(quiz);
+  nextQuestion();
+}
+
+function returnToMine(message) {
+  clearTimeout(quizTimer);
+  if (modal.open) hideModal();
+  commit(message);
+  $('board').focus({ preventScroll: true });
+}
+
+function finishMiningResult(quiz, completion = '') {
+  const ore = ORE_TYPES[quiz.ore].name;
+  if (quiz.kind === 'bonus') {
+    state.quiz = null;
+    returnToMine(ore + ' 광석을 하나 더 얻었어요.');
+    return;
+  }
+  const progress = completion || (quiz.levelCompleted ? lessonCompleteMessage(quiz.studyLevel) :
+    '레벨 ' + quiz.studyLevel + ' 진행 ' + quiz.veinsCleared + ' / ' + quiz.veinsRequired + '.');
+  let remaining = '남은 광맥 ' + remainingOres(state.map) + '곳.';
+  if (mineCleared()) {
+    remaining = isFinalMine()
+      ? '캠페인 완주! 교육과정 단어 ' + WORDS.length.toLocaleString() + '개를 배웠어요.'
+      : '광석을 모두 캤어요. 사다리로 나가 보세요.';
+  }
+  quiz.phase = 'bonusOffer';
+  quiz.question = null;
+  clearTimeout(quizTimer);
+  commit(progress + ' ' + ore + ' 광석 1개를 얻었어요. ' + remaining);
+  renderBonusOffer(quiz);
+}
+
+function failMining(quiz, timedOut) {
+  const challenge = quiz.kind === 'bonus' ? '추가 채광' : '채광';
+  const reason = timedOut
+    ? '시간 초과로 ' + challenge + '에 실패했어요.'
+    : '오답으로 ' + challenge + '에 실패했어요. 정답은 ' + quiz.question.correct + '입니다.';
+  endMiningAttempt(quiz, reason);
+}
+
+function abandonMining() {
+  const quiz = state.quiz;
+  if (!quiz) return;
+  stopPronunciation();
+  endMiningAttempt(quiz, quiz.kind === 'bonus' ? '추가 채광을 포기했어요.' : '채광을 포기했어요.');
+}
+
+function endMiningAttempt(quiz, message) {
+  resetMiningScore(quiz);
+  if (quiz.kind === 'base') {
+    quiz.phase = 'retry';
+    quiz.question = null;
+    state.veins[quiz.tile] = quiz;
+  }
+  state.quiz = null;
+  state.levelLesson = null;
+  const next = quiz.kind === 'bonus'
+    ? '기본 광석은 인벤토리에 있어요.'
+    : '광맥을 다시 캐면 0점부터 시작해요.';
+  returnToMine(message + ' ' + next);
+}
+
+function updateQuizTimer(question, timer, label) {
+  if (state.quiz?.phase !== 'question' || state.quiz.question !== question) return;
+  const remaining = question.deadline - Date.now();
+  if (remaining <= 0) {
+    answer(null, question);
+    return;
+  }
+  const seconds = Math.ceil(remaining / 1000);
+  const angle = 360 * Math.max(0, 1 - remaining / (question.timeLimit || MEANING_TIME_MS));
+  timer.style.setProperty('--clock-angle', angle + 'deg');
+  const text = seconds + '초';
+  if (label.textContent !== text) label.textContent = text;
+  timer.classList.toggle('urgent', seconds <= 2);
+  quizTimer = setTimeout(() => updateQuizTimer(question, timer, label), Math.min(remaining, 25));
+}
+
+function renderQuiz() {
+  clearTimeout(quizTimer);
+  const quiz = state.quiz;
+  const word = byId(quiz.question.id);
+  const item = quiz.question;
+  const ore = ORE_TYPES[quiz.ore].name;
+  const miningType = quiz.reviewOnly ? ' 복습 광맥' : '맥 채굴';
+  const pane = showMiningModal('quiz', quiz.kind === 'base' ? ore + miningType + ' / 레벨 ' + quiz.studyLevel : '추가 채광');
+  const maxScore = target();
+  const currentCount = quiz.plan.filter(id => byId(id).level === quiz.studyLevel).length;
+  const reviews = maxScore - currentCount;
+  const checklist = [
+    currentCount ? '이 레벨 단어 ' + currentCount + '개' : '',
+    reviews ? '이전 단어 ' + reviews + '개 복습' : '',
+  ].filter(Boolean).join(', ');
+  const meta = newElement('div', '내구도 ' + (maxScore - quiz.score) + ' / ' + maxScore, 'support quiz-meta');
+  pane.append(newElement('p', checklist, 'support'), meta);
+  const progress = newElement('progress', null, 'progress');
+  progress.max = maxScore;
+  progress.value = quiz.score;
+  progress.setAttribute('aria-label', '채광 점수');
+  pane.append(progress);
+
+  pane.append(marked(item.prompt));
+  if (item.mode === 'listening' || item.mode === 'spelling') {
+    pane.append(button('replayQuestion', '다시 듣기', () => speakWord(word)));
+  }
+  if (item.mode === 'spelling') {
+    const form = newElement('form', null, 'spelling-form');
+    const field = newElement('input');
+    field.setAttribute('aria-label', '영어 단어');
+    field.lang = 'en';
+    field.inputMode = 'text';
+    field.autocomplete = 'off';
+    field.autocapitalize = 'none';
+    field.spellcheck = false;
+    field.required = true;
+    field.maxLength = 80;
+    field.placeholder = '영어 단어';
+    form.append(field, newElement('button', '정답 제출', 'primary'));
+    form.onsubmit = event => {
+      event.preventDefault();
+      answer(field.value, item);
+    };
+    pane.append(form);
+    field.focus({ preventScroll: true });
+    updateMiningViewport();
+  } else {
+    const choices = newElement('div', null, 'choices');
+    choices.append(...item.options.map((option, index) => button('choice-' + index, option, () => answer(option, item))));
+    pane.append(choices);
+  }
+  if (item.deadline === undefined) {
+    // Add the deadline once for a question saved before the timer existed.
+    item.timeLimit ??= item.mode === 'spelling' ? SPELLING_TIME_MS : choiceTimeLimit(item.mode, item.prompt, item.options);
+    item.deadline = item.prompt.startsWith('뜻에 맞는 단어:') ? null : Date.now() + item.timeLimit;
+    save();
+  }
+  if (item.deadline != null) {
+    const timer = newElement('span', null, 'quiz-timer');
+    timer.setAttribute('role', 'timer');
+    timer.setAttribute('aria-label', '남은 시간');
+    const clock = newElement('span', null, 'quiz-clock');
+    clock.setAttribute('aria-hidden', 'true');
+    clock.append(newElement('span', null, 'quiz-hand'));
+    const label = newElement('span');
+    timer.append(clock, label);
+    meta.append(timer);
+    updateQuizTimer(item, timer, label);
+    if (item.mode !== 'word' && state.quiz?.question === item && spokenQuestion !== item) {
+      spokenQuestion = item;
+      speakWord(word);
+    }
+  }
+}
+
+function directionTarget(direction) {
+  const [dx, dy] = stepDirections[direction];
+  return { x: state.position.x + dx, y: state.position.y + dy };
+}
+
+function repeatMovement() {
+  const directions = [...heldKeys.values()];
+  const direction = directions[directions.length - 1];
+  if (!direction) return;
+  useTile(directionTarget(direction), 'direction');
+}
+
+function requestPanel(open) {
+  if (modal.open) return;
+  if (fallbackMoving || mineScene?.busy) pendingPanel = open;
+  else open();
+}
+
+$('inventory').onclick = () => requestPanel(openInventory);
+$('equipment').onclick = () => requestPanel(openEquipment);
+$('journal').onclick = () => requestPanel(openJournal);
+$('shopShortcut').onclick = () => requestPanel(useShopShortcut);
+$('worldMap').onclick = () => requestPanel(openWorldMap);
+modal.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (dialogView === 'quiz' || dialogView === 'level-up') abandonMining();
+  else if (dialogView === 'bonus-offer') chooseBonus(state.quiz, false);
+  else hideModal();
+});
+document.addEventListener('keydown', event => {
+  if (modal.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  const key = event.key.toLowerCase();
+  const direction = keyDirections[key];
+  if (direction) {
+    event.preventDefault();
+    if (event.repeat) return;
+    heldKeys.set(event.code, direction);
+    repeatMovement();
+    return;
+  }
+  if (event.code !== 'Space' || event.repeat || event.target.closest?.('button:not(.tile), a')) return;
+  event.preventDefault();
+  if (worldCell(state.position)?.tile === 'H') openShop();
+  else useTile(directionTarget(facing), 'swing');
+});
+document.addEventListener('keyup', event => heldKeys.delete(event.code));
+window.addEventListener('blur', () => heldKeys.clear());
+window.addEventListener('load', () => { if (!mineGame) render(); }, { once: true });
+window.visualViewport?.addEventListener('resize', updateMiningViewport);
+window.visualViewport?.addEventListener('scroll', updateMiningViewport);
+
+render();
+if (typeof ResizeObserver === 'function') {
+  const cameraLayoutObserver = new ResizeObserver(updateCameraLayout);
+  for (const id of ['mineStage', 'gameHud', 'gameDialogue']) cameraLayoutObserver.observe($(id));
+}
+if (state.view === 'mine' && state.levelLesson) {
+  renderLevelLesson();
+} else if (state.view === 'mine' && state.quiz) {
+  // Older saves may have stopped on a mining result screen.
+  if (state.quiz.saved?.timedOut) failMining(state.quiz, true);
+  else if (['feedback', 'bonusLost'].includes(state.quiz.phase)) failMining(state.quiz, false);
+  else if (['baseDone', 'bonusWon'].includes(state.quiz.phase)) finishMiningResult(state.quiz);
+  else if (state.quiz.phase === 'bonusOffer') renderBonusOffer(state.quiz);
+  else if (!state.quiz.question) nextQuestion();
+  else renderQuiz();
+}
+
+</script>
+</body>
+</html>
