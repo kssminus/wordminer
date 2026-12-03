@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 import json
 import re
 import shutil
@@ -9,6 +10,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+import unicodedata
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -30,6 +32,20 @@ BILLING_TIME_ZONE = ZoneInfo("America/Los_Angeles")
 BULK_REQUESTS_PER_MINUTE = 185
 BULK_WORKERS = 8
 WORD_PATTERN = re.compile(r"I|[a-z]+(?:[-' ][a-z]+)*")
+VIETNAMESE_VOICE = "vi-VN-Chirp3-HD-Aoede"
+ENGLISH_VOICE = "en-US-Chirp3-HD-Kore"
+EXAMPLE_VOICES = {"en": ENGLISH_VOICE, "vi": VIETNAMESE_VOICE}
+VIETNAMESE_UNIT_RANGES = ((2, 7), (8, 13), (14, 20), (21, 31), (32, 42), (43, 54))
+VIETNAMESE_LEVELS_PER_MINE = 5
+VIETNAMESE_MAX_LEVEL = VIETNAMESE_UNIT_RANGES[-1][1] * VIETNAMESE_LEVELS_PER_MINE
+VIETNAMESE_TONES = (
+    ("tone-ngang", "ma", "ngang"),
+    ("tone-huyen", "mà", "huyền"),
+    ("tone-sac", "má", "sắc"),
+    ("tone-hoi", "mả", "hỏi"),
+    ("tone-nga", "mã", "ngã"),
+    ("tone-nang", "mạ", "nặng"),
+)
 
 
 def project_words():
@@ -65,7 +81,7 @@ def curriculum_entries():
 def request_audio(word, voice, project, token):
     payload = {
         "input": {"text": word},
-        "voice": {"languageCode": "en-US", "name": voice},
+        "voice": {"languageCode": voice.split("-Chirp3-HD-", 1)[0], "name": voice},
         "audioConfig": {"audioEncoding": "MP3"},
     }
     request = Request(SYNTHESIS_URL, data=json.dumps(payload).encode("utf-8"), headers={
@@ -85,13 +101,26 @@ def request_audio(word, voice, project, token):
 
 
 def is_mp3(data):
-    return len(data) > 3 and (data.startswith(b"ID3") or (data[0] == 0xFF and data[1] & 0xE0 == 0xE0))
+    start = 0
+    if data.startswith(b"ID3"):
+        if len(data) < 10 or any(byte & 0x80 for byte in data[6:10]):
+            return False
+        size = 0
+        for byte in data[6:10]:
+            size = (size << 7) | byte
+        start = 10 + size
+        if data[3] == 4 and data[5] & 0x10:
+            start += 10
+    if len(data) < start + 4 or data[start] != 0xFF:
+        return False
+    header = data[start + 1]
+    return header & 0xE0 == 0xE0 and header & 0x06 != 0
 
 
 def has_mp3(path):
     try:
         with path.open("rb") as audio:
-            return is_mp3(audio.read(4))
+            return is_mp3(audio.read(4096))
     except (FileNotFoundError, IsADirectoryError):
         return False
 
@@ -108,6 +137,18 @@ def trim_leading_silence(audio):
     if result.returncode == 0 and is_mp3(result.stdout):
         return result.stdout
     return audio
+
+
+def has_audible_signal(audio):
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return True
+    result = subprocess.run([
+        ffmpeg, "-nostdin", "-hide_banner", "-xerror", "-i", "pipe:0",
+        "-af", "volumedetect", "-f", "null", "-",
+    ], input=audio, capture_output=True, check=False)
+    peak = re.search(rb"max_volume: (-?[\d.]+) dB", result.stderr)
+    return result.returncode == 0 and peak is not None and float(peak[1]) >= -38
 
 
 def write_atomic(path, data):
@@ -223,12 +264,15 @@ def reserve_request(database, args, month, word):
         """, (args.project, month, len(word))).lastrowid
 
 
-def save_audio(database, output, word, request_id, audio):
+def save_audio(database, output, word, request_id, audio, *, require_audible=False):
     with database:
         database.execute("UPDATE chirp_requests SET confirmed = 1 WHERE id = ?", (request_id,))
     if not is_mp3(audio):
         raise SystemExit(f"Invalid MP3 returned for {word!r}.")
-    write_atomic(output / f"{word}.mp3", trim_leading_silence(audio))
+    audio = trim_leading_silence(audio)
+    if require_audible and not has_audible_signal(audio):
+        raise SystemExit(f"MP3 for {word!r} has no audible signal. Check the synthesis text.")
+    write_atomic(output / f"{word}.mp3", audio)
 
 
 def generate_audio(args, output, missing):
@@ -283,22 +327,22 @@ def generate_curriculum(args, output, plan, database, month, on_saved):
     failure = None
 
     def save_next():
-        word, request_id, future = pending.popleft()
-        save_audio(database, output, word, request_id, future.result())
-        on_saved(word)
+        file_id, request_id, future = pending.popleft()
+        save_audio(database, output, file_id, request_id, future.result(), require_audible=args.vietnamese or args.examples)
+        on_saved(file_id)
 
     with ThreadPoolExecutor(max_workers=BULK_WORKERS) as workers:
         try:
-            for _, word in plan:
+            for file_id, text in plan:
                 while pending and (pending[0][2].done() or len(pending) == BULK_WORKERS):
                     save_next()
                 if time.monotonic() >= refresh_at:
                     token = access_token()
                     refresh_at = time.monotonic() + 55 * 60
                 time.sleep(max(0, next_request_at - time.monotonic()))
-                request_id = reserve_request(database, args, month, word)
-                future = workers.submit(request_audio, word, args.voice, args.project, token)
-                pending.append((word, request_id, future))
+                request_id = reserve_request(database, args, month, text)
+                future = workers.submit(request_audio, text, args.voice, args.project, token)
+                pending.append((file_id, request_id, future))
                 next_request_at = time.monotonic() + 60 / BULK_REQUESTS_PER_MINUTE
         except (Exception, SystemExit, KeyboardInterrupt) as error:
             failure = error
@@ -360,7 +404,7 @@ def run_curriculum(args, output):
         output.mkdir(parents=True, exist_ok=True)
         try:
             if plan:
-                generate_curriculum(args, output, plan, database, month, on_saved)
+                generate_curriculum(args, output, ((word, word) for _, word in plan), database, month, on_saved)
         finally:
             publish()
             level = complete_levels(target, ready)
@@ -371,25 +415,213 @@ def run_curriculum(args, output):
             show_usage(database, args.project, month)
 
 
+def read_data_file(filename, variable):
+    path = ROOT / "data" / filename
+    try:
+        contents = path.read_text(encoding="utf-8")
+        assignment = re.fullmatch(rf"\s*window\.{variable}\s*=\s*(.*?);\s*", contents, re.DOTALL)
+        if not assignment:
+            raise ValueError(f"expected an assignment to window.{variable}")
+        return json.loads(assignment[1])
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Could not read Vietnamese curriculum {path}: {error}") from None
+
+
+def vietnamese_synthesis_text(entry):
+    if "speech" in entry:
+        return entry["speech"]
+    word = entry["word"]
+    # Very short inputs can be silent without a sentence boundary.
+    if len(word) <= 3 and word.isalpha():
+        return word[0].upper() + word[1:] + "."
+    return word
+
+
+def vietnamese_entries(through_level):
+    entries = read_data_file("vietnamese-curriculum.js", "wordMinerVietnameseCurriculum")["entries"]
+    for first_mine, last_mine in VIETNAMESE_UNIT_RANGES:
+        if through_level <= (first_mine - 1) * VIETNAMESE_LEVELS_PER_MINE:
+            break
+        units = read_data_file(
+            f"vietnamese-units-{first_mine:02d}-{last_mine:02d}.js",
+            f"wordMinerVietnameseUnits{first_mine:02d}To{last_mine:02d}",
+        )
+        if len(units) != last_mine - first_mine + 1:
+            raise SystemExit(f"Expected Vietnamese mines {first_mine}–{last_mine}")
+        for unit in units:
+            if len(unit["entries"]) != 15:
+                raise SystemExit(f"Expected 15 Vietnamese items in {unit['topic']!r}")
+            entries.extend(unit["entries"])
+
+    entries = entries[:through_level * 3]
+    if len(entries) != through_level * 3:
+        raise SystemExit(f"Expected three Vietnamese items per level through level {through_level}")
+    return entries
+
+
+def vietnamese_pronunciations(through_level):
+    items = [(entry["id"], vietnamese_synthesis_text(entry)) for entry in vietnamese_entries(through_level)]
+    items.extend((file_id, text) for file_id, text, _ in VIETNAMESE_TONES)
+    if len({file_id for file_id, _ in items}) != len(items) or any(
+        not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", file_id) or not text.strip()
+        or text != unicodedata.normalize("NFC", text) for file_id, text in items
+    ):
+        raise SystemExit("Use unique ASCII file IDs and NFC Vietnamese headwords")
+    return items
+
+
+def run_vietnamese(args, output):
+    target = vietnamese_pronunciations(args.through_level)
+    ready = ready_words(output)
+    missing = [(file_id, text) for file_id, text in target if file_id not in ready]
+    planned = sum(len(text) for _, text in missing)
+    month = billing_month()
+    with closing(usage_database(readonly=args.dry_run)) as database:
+        if args.billing_used is None:
+            check = database.execute(
+                "SELECT characters FROM billing_checks WHERE project = ? AND month = ?",
+                (args.project, month),
+            ).fetchone()
+            if check:
+                args.billing_used = check[0]
+            show_usage(database, args.project, month, planned)
+        else:
+            if not args.dry_run:
+                record_billing_check(database, args.project, month, args.billing_used)
+            show_usage(database, args.project, month, planned,
+                       billing_used=args.billing_used if args.dry_run else None)
+        print(f"Vietnamese through level {args.through_level}: {len(missing)}/{len(target)} clips missing.", flush=True)
+        if args.dry_run:
+            return
+        if missing:
+            _, tracked = local_usage(database, args.project, month)
+            check_free_allowance(args.billing_used, tracked, planned)
+            output.mkdir(parents=True, exist_ok=True)
+
+            def on_saved(file_id):
+                ready.add(file_id)
+                completed = sum(file_id in ready for file_id, _ in target)
+                if completed % 50 == 0:
+                    print(f"{completed}/{len(target)} Vietnamese MP3s ready.", flush=True)
+
+            generate_curriculum(args, output, missing, database, month, on_saved)
+
+        manifest = {
+            "voice": args.voice,
+            "words": ([file_id for file_id, _ in target]
+                      if args.through_level == VIETNAMESE_MAX_LEVEL else sorted(ready)),
+            "region": f"베트남어 · Google Chirp 3: HD {args.voice.rsplit('-', 1)[-1]}",
+            "toneSamples": [
+                {"id": file_id, "syllable": text, "tone": tone} for file_id, text, tone in VIETNAMESE_TONES
+            ],
+        }
+        write_atomic(PRONUNCIATION_DIR / "vietnamese-manifest.js",
+                     ("window.wordMinerVietnamesePronunciation = " +
+                      json.dumps(manifest, ensure_ascii=False, indent=2) + ";\n").encode("utf-8"))
+        print(f"{len(target)} Vietnamese MP3s ready ({len(missing)} generated).", flush=True)
+        show_usage(database, args.project, month)
+
+
+def example_plan():
+    glossary_path = ROOT / "data" / "korean-glossary.js"
+    glossary_source = glossary_path.read_text(encoding="utf-8").split("window.wordMinerKoreanGlossary = ", 1)[1]
+    glossary = json.loads(re.sub(r",\s*}$", "}", glossary_source.strip().removesuffix(";")))
+    courses = {
+        "en": [(word, glossary[word][2]) for _, word in curriculum_entries()],
+        "vi": [(entry["id"], entry["study"]) for entry in vietnamese_entries(VIETNAMESE_MAX_LEVEL)],
+    }
+    plan = {}
+    for course, entries in courses.items():
+        voice = EXAMPLE_VOICES[course]
+        paths, texts = {}, {}
+        for word, raw in entries:
+            text = unicodedata.normalize("NFC", raw.strip())
+            if not text or len(text.encode("utf-8")) > 5000:
+                raise SystemExit(f"Invalid example text for {course}/{word}")
+            key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            paths[word] = key
+            texts[key] = text
+        output = PRONUNCIATION_DIR / "examples" / voice
+        ready = {key for key in texts if has_mp3(output / f"{key}.mp3")}
+        plan[course] = (voice, output, paths, texts, ready)
+    return plan
+
+
+def publish_examples(plan):
+    manifest = {
+        course: {"voice": voice, "entries": {word: key for word, key in paths.items() if key in ready}}
+        for course, (voice, _, paths, _, ready) in plan.items()
+    }
+    write_atomic(PRONUNCIATION_DIR / "examples-manifest.js", (
+        "window.wordMinerExamplePronunciation = " + json.dumps(manifest, ensure_ascii=False, indent=2) + ";\n"
+    ).encode("utf-8"))
+
+
+def run_examples(args):
+    plan = example_plan()
+    total = 0
+    for course, (_, _, paths, texts, ready) in plan.items():
+        characters = sum(len(text) for key, text in texts.items() if key not in ready)
+        total += characters
+        print(f"{course}: {len(paths):,} examples, {len(texts) - len(ready):,} unique clips missing, "
+              f"{characters:,} characters.", flush=True)
+    month = billing_month()
+    with closing(usage_database(readonly=args.dry_run)) as database:
+        tracked = show_usage(database, args.project, month, total, billing_used=args.billing_used)
+        if args.dry_run:
+            return
+        if total:
+            check_free_allowance(args.billing_used, tracked, total)
+            record_billing_check(database, args.project, month, args.billing_used)
+        try:
+            for course, (voice, output, _, texts, ready) in plan.items():
+                missing = [(key, text) for key, text in texts.items() if key not in ready]
+                if not missing:
+                    continue
+                output.mkdir(parents=True, exist_ok=True)
+                args.voice = voice
+
+                def saved(key):
+                    ready.add(key)
+                    if len(ready) % 50 == 0:
+                        print(f"{course}: {len(ready):,}/{len(texts):,} example clips ready.", flush=True)
+                        publish_examples(plan)
+
+                generate_curriculum(args, output, missing, database, month, saved)
+        finally:
+            publish_examples(plan)
+        show_usage(database, args.project, month)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default=DEFAULT_PROJECT, help="Google Cloud quota project ID (default: wordminner)")
-    parser.add_argument("--voice", default="en-US-Chirp3-HD-Kore", help="Chirp 3: HD voice name for en-US")
+    parser.add_argument("--voice", help="Chirp 3: HD voice name for the selected curriculum locale")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--samples", type=Path, help="Create three audition clips here without changing the game")
     mode.add_argument("--usage", action="store_true", help="Show the current month's usage without making requests")
     mode.add_argument("--curriculum", action="store_true", help="Generate curriculum audio in level order within the free allowance")
-    parser.add_argument("--through-level", type=int, help="Limit curriculum generation to this level (default: 1000)")
+    mode.add_argument("--vietnamese", action="store_true", help="Generate Vietnamese curriculum and tone comparison audio")
+    mode.add_argument("--examples", action="store_true", help="Generate English and Vietnamese example sentence audio")
+    parser.add_argument("--through-level", type=int, help="Limit curriculum generation to this level")
     parser.add_argument("--dry-run", action="store_true", help="Preview the curriculum plan without calling Google or writing files")
     parser.add_argument("--billing-used", type=int, help="Current month's total Chirp 3: HD characters from Cloud Billing")
     args = parser.parse_args()
     if args.billing_used is not None and args.billing_used < 0:
         parser.error("--billing-used cannot be negative")
-    if args.through_level is not None and not 1 <= args.through_level <= 1000:
-        parser.error("--through-level must be between 1 and 1000")
-    if not args.curriculum and (args.through_level is not None or args.dry_run):
-        parser.error("--through-level and --dry-run require --curriculum")
-    args.through_level = args.through_level or 1000
+    max_level = VIETNAMESE_MAX_LEVEL if args.vietnamese else 1000
+    if args.through_level is not None and not 1 <= args.through_level <= max_level:
+        parser.error(f"--through-level must be between 1 and {max_level}")
+    if args.examples:
+        if args.voice or args.through_level is not None:
+            parser.error("--examples uses the existing course voices and all levels")
+        run_examples(args)
+        return
+    if not (args.curriculum or args.vietnamese) and (args.through_level is not None or args.dry_run):
+        parser.error("--through-level and --dry-run require --curriculum, --vietnamese, or --examples")
+    args.through_level = args.through_level or max_level
+    locale = "vi-VN" if args.vietnamese else "en-US"
+    args.voice = args.voice or (VIETNAMESE_VOICE if args.vietnamese else ENGLISH_VOICE)
     if args.usage:
         month = billing_month()
         with closing(usage_database()) as database:
@@ -397,12 +629,15 @@ def main():
                 record_billing_check(database, args.project, month, args.billing_used)
             show_usage(database, args.project, month)
         return
-    if not re.fullmatch(r"en-US-Chirp3-HD-[A-Za-z]+", args.voice):
-        parser.error("--voice must be an en-US Chirp 3: HD voice name")
+    if not re.fullmatch(rf"{locale}-Chirp3-HD-[A-Za-z]+", args.voice):
+        parser.error(f"--voice must be a {locale} Chirp 3: HD voice name")
     if args.samples is not None and args.samples.resolve() == PRONUNCIATION_DIR.resolve():
         parser.error("Choose a separate directory for samples")
 
     output = (args.samples or PRONUNCIATION_DIR) / args.voice
+    if args.vietnamese:
+        run_vietnamese(args, output)
+        return
     if args.curriculum:
         run_curriculum(args, output)
         return

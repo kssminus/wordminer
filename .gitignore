@@ -1,0 +1,8 @@
+# Local credentials and machine settings
+.env
+.env.*
+!.env.example
+!.env.sample
+.DS_Store
+__pycache__/
+*.py[cod]

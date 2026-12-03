@@ -43,7 +43,8 @@ a{color:var(--green)}
 .stage{position:relative;overflow:hidden;aspect-ratio:10 / 9;background:#151219}
 #mineCanvas,#board{position:absolute;inset:0}
 #mineCanvas canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}
-#board{pointer-events:none;touch-action:manipulation}
+.stage,#board{touch-action:manipulation}
+#board{pointer-events:none}
 #board:focus{outline:none}
 .tile{position:absolute;width:var(--tile-width,10%);height:var(--tile-height,calc(100% / 9));min-width:0;min-height:0;padding:0;border:0;border-radius:0;pointer-events:none;overflow:hidden;color:#ecdfbb;display:grid;place-items:center;font:750 clamp(.6rem,2.15vw,.85rem)/1.2 system-ui,sans-serif}
 .tile.actionable{pointer-events:auto;cursor:pointer}
@@ -61,6 +62,8 @@ a{color:var(--green)}
 .travel-sign{white-space:nowrap;transform:translate(-100%,-50%)}
 .travel-sign.west{transform:translate(0,-50%)}
 .village-summary{margin:3px 0 0;color:var(--muted);font-size:.79rem}
+.xp-line{display:flex;align-items:center;gap:8px}
+.xp-line progress{width:clamp(72px,20vw,150px);height:8px;accent-color:var(--green)}
 .tile.gravel{background:#69543a}
 .tile.plant{background:#314a32}
 .tile.building,.tile.shop{background:#754233}
@@ -102,6 +105,15 @@ h2{margin:0 0 8px;font-size:1.3rem}
 .modal-heading button{flex:none;padding-inline:8px;font-size:.8rem}
 .level-up-heading{color:var(--accent)}
 .level-word h3{font-size:1.55rem;overflow-wrap:anywhere}
+.level-confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}
+.level-confetti i{position:absolute;left:50%;top:39%;width:7px;height:10px;border-radius:2px;
+  background:var(--color);animation:level-confetti-burst 1050ms cubic-bezier(.14,.67,.36,1) var(--delay) both}
+@keyframes level-confetti-burst{
+  0%{transform:translate(0,0) rotate(0);opacity:0}
+  12%,50%{opacity:1}
+  100%{transform:translate(var(--x),var(--y)) rotate(var(--spin));opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.level-confetti{display:none}}
 p{margin:0 0 8px}
 .question{margin:10px 0;font-size:1.24rem;font-weight:750}
 .question strong{color:var(--green)}
@@ -120,6 +132,12 @@ p{margin:0 0 8px}
 .spelling-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .spelling-form input{flex:1;min-width:8em;padding:8px;color:inherit;font:inherit;background:#151c13;border:1px solid var(--edge);border-radius:5px}
 .spelling-form input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.vietnamese-keys,.sentence-options,.sentence-answer{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+.vietnamese-keyboard{flex-basis:100%}
+.vietnamese-keys button{min-width:36px;padding-inline:7px}
+.sentence-answer{min-height:58px;align-items:center;padding:6px;border:1px solid var(--edge);border-radius:5px;background:#151c13}
+.sentence-answer p{margin:0;padding:5px}
+.sentence-options button,.sentence-answer button{min-height:44px;padding-inline:10px}
 .card,.ore-item,.equipment{padding:10px;border:1px solid #495940;border-radius:5px;background:#1a2418}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #modal[data-view="bonus-offer"] .actions{display:grid;grid-template-columns:1fr 1fr}
@@ -127,6 +145,17 @@ p{margin:0 0 8px}
 .journal-level summary{cursor:pointer;padding:9px 12px;border:1px solid var(--edge);border-radius:8px;font-weight:700}
 .journal-word-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .journal-word-heading button{flex-shrink:0;font-size:.82rem}
+.course-list{display:grid;gap:8px;margin-block:12px}
+.course-list button{text-align:left}
+.course-list button[aria-current="true"]{border-color:var(--accent);background:#3b4228}
+.tone-list{display:flex;flex-wrap:wrap;gap:5px 12px;margin-block:8px;color:var(--accent);font-size:.86rem}
+.tone-list span{white-space:nowrap}
+.word-frequency{margin-top:6px}
+.word-frequency summary{cursor:pointer}
+.tone-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-block:10px}
+.tone-samples button{display:grid;gap:2px;padding-inline:5px}
+.tone-samples strong{font-size:1.2rem}
+.tone-samples small{color:var(--muted)}
 .curriculum-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:8px}
 .curriculum-nav input{width:5.5em;min-height:44px;padding:6px 8px;font:inherit;color:inherit;background:#151c13;border:1px solid var(--edge);border-radius:5px}
 .curriculum-nav input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -142,7 +171,7 @@ p{margin:0 0 8px}
 .equipment{display:flex;gap:12px;align-items:center}.equipment h3{margin:0 0 4px}.equipment p{margin:0;color:var(--muted)}
 .equipment section + section{margin-top:10px}
 .portrait{image-rendering:pixelated;width:96px;height:96px;background:#2e3b28;border:1px solid #596949;border-radius:4px;flex:none}
-@media(max-width:530px){.wrap{width:calc(100% - 16px)}.titlebar{margin-bottom:4px;padding:4px 6px}.game-menu{display:grid;grid-template-columns:.75fr 1.15fr 1.45fr .7fr .95fr;gap:3px}.game-menu button{min-height:36px;min-width:0;padding-inline:3px;font-size:.72rem;overflow-wrap:anywhere}.game-status{padding:6px 8px}.hud{font-size:.73rem;gap:5px}.status{font-size:.78rem}.guide,.village-summary{font-size:.68rem}.game-hints{line-height:1.25}}
+@media(max-width:530px){.wrap{width:calc(100% - 16px)}.titlebar{margin-bottom:4px;padding:4px 6px}.game-menu{display:grid;grid-template-columns:.75fr 1.15fr 1.4fr .7fr .95fr .8fr;gap:3px}.game-menu button{min-height:36px;min-width:0;padding-inline:3px;font-size:.72rem;overflow-wrap:anywhere}.game-status{padding:6px 8px}.hud{font-size:.73rem;gap:5px}.status{font-size:.78rem}.guide,.village-summary{font-size:.68rem}.game-hints{line-height:1.25}}
 @media (max-width:600px) and (orientation:portrait), (max-width:1100px) and (max-height:560px) and (orientation:landscape){
   .wrap{width:100%;margin:0}
   .game-frame{border:0;border-radius:0;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
@@ -152,7 +181,7 @@ p{margin:0 0 8px}
 }
 @media (max-width:600px) and (orientation:portrait){
   .game-menu button{min-height:44px}
-  #modal:is([data-view="quiz"],[data-view="bonus-offer"]){
+  #modal:is([data-view="quiz"],[data-view="bonus-offer"],[data-view="promotion"],[data-view="feedback"]){
     position:fixed;inset:auto 0 var(--quiz-bottom,0px);margin:0 auto;
     width:100%;max-width:none;
     max-height:calc(var(--quiz-viewport-height,100dvh) - max(12px,env(safe-area-inset-top)));
@@ -178,6 +207,7 @@ p{margin:0 0 8px}
           <h1 id="zone"></h1>
           <div class="hud"><span id="level"></span><strong id="coins"></strong></div>
           <p class="village-summary" id="villageSummary"></p>
+          <label class="village-summary xp-line"><span id="xpLabel"></span><progress id="xpBar"></progress></label>
         </div>
         <nav class="game-menu" aria-label="게임 메뉴">
           <button type="button" id="shopShortcut">상점</button>
@@ -185,6 +215,7 @@ p{margin:0 0 8px}
           <button type="button" id="inventory">인벤토리</button>
           <button type="button" id="equipment">상태</button>
           <button type="button" id="journal">단어장</button>
+          <button type="button" id="coursePicker" aria-label="학습 과정">과정</button>
         </nav>
       </header>
       <div id="mineCanvas" aria-hidden="true" hidden></div>
@@ -208,16 +239,26 @@ p{margin:0 0 8px}
 <script src="data/mining-review.js"></script>
 <script src="data/korean-glossary.js?v=2"></script>
 <script src="assets/audio/pronunciation/manifest.js"></script>
+<script src="data/vietnamese-curriculum.js?v=2"></script>
+<script src="data/vietnamese-units-02-07.js?v=1"></script>
+<script src="data/vietnamese-units-08-13.js?v=1"></script>
+<script src="data/vietnamese-units-14-20.js?v=1"></script>
+<script src="data/vietnamese-units-21-31.js"></script>
+<script src="data/vietnamese-units-32-42.js"></script>
+<script src="data/vietnamese-units-43-54.js"></script>
+<script src="data/vietnamese-frequency.js?v=2"></script>
+<script src="data/vietnamese-quiz.js?v=3"></script>
+<script src="assets/audio/pronunciation/vietnamese-manifest.js?v=3"></script>
+<script src="assets/audio/pronunciation/examples-manifest.js"></script>
 <script>
 'use strict';
 
 
-const { villages: VILLAGES, oreTypes: ORE_TYPES, pickaxes: PICKAXES, boots: BOOTS } = window.wordMinerCampaign;
+const { villages: englishVillages, oreTypes: ORE_TYPES, pickaxes: PICKAXES, boots: BOOTS } = window.wordMinerCampaign;
 const { makePlan, reviewCount, firstCheckpoint, advanceCheckpoint, isStrong } = window.wordMinerReview;
+const { tonePractice, makeToneQuestion, soundChoices, sentenceParts, changeVowelTone } = window.wordMinerVietnameseQuiz;
 const MINES_PER_VILLAGE = 5;
 const LEVELS_PER_MINE = 5;
-const MASTERY_LIMIT = VILLAGES.length * MINES_PER_VILLAGE * LEVELS_PER_MINE;
-let LEVELS = VILLAGES[0].mines;
 
 function drawPickaxe(rect, tool, x, y, mirrored = false) {
   const pick = PICKAXES[tool];
@@ -405,7 +446,7 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
     mine: ['footstep_stone_01', 'footstep_stone_02', 'footstep_stone_03'],
     yard: ['footstep_gravel_01', 'footstep_gravel_02', 'footstep_gravel_03'],
   };
-  const cueKeys = { hit: 'mining_hit', break: 'mining_break', pickup: 'ore_pickup' };
+  const cueKeys = { hit: 'mining_hit', break: 'mining_break' };
   const tiles = { bedrock: 19, rock: 20, ladder: 17, iron: 24, crack: [25, 26] };
   const directions = { down: 0, left: 1, right: 2, up: 3 };
   const localFile = location.protocol === 'file:';
@@ -450,7 +491,7 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
       this.roadGraphics = this.add.graphics().setDepth(-3);
       this.yardGraphics = this.add.graphics().setDepth(-2);
       this.passageGraphics = this.add.graphics().setDepth(-1);
-      this.rebuildMineCells(state.village);
+      this.rebuildMineCells();
       this.player = this.add.sprite(0, 0, 'walk', 9).setOrigin(12 / 24, 21 / 24).setDepth(4);
       if (this.textures.exists('walk-wear') && this.textures.exists('pick-wear')) {
         this.wear = this.add.image(0, 0, 'walk-wear', 9).setOrigin(12 / 24, 21 / 24).setDepth(4.5);
@@ -471,14 +512,14 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
       return [point.x * tileSize + 8, point.y * tileSize + 8];
     }
 
-    rebuildMineCells(village) {
+    rebuildMineCells() {
       for (const cells of this.sites?.values() || []) this.destroyMineCells(cells);
       this.sites = new Map();
-      this.layoutVillage = village;
+      this.layout = villageLayout;
       drawConnectedRoad(this.roadGraphics.clear());
       this.yardGraphics.clear();
       this.passageGraphics.clear();
-      for (let level = 1; level <= MINES_PER_VILLAGE; level++) {
+      for (let level = 1; level <= LEVELS.length; level++) {
         drawYard(this.yardGraphics, level);
         drawMinePassage(this.passageGraphics, level);
       }
@@ -588,7 +629,7 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
     sync(state, direction) {
       this.tool = state.tool;
       this.boot = state.boot;
-      if (this.layoutVillage !== state.village) this.rebuildMineCells(state.village);
+      if (this.layout !== villageLayout) this.rebuildMineCells();
       if (!this.busy) {
         this.player.setPosition(...this.feetAt(state.position));
         this.face(direction);
@@ -713,7 +754,6 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
     }
 
     reward(index, metal) {
-      this.soundCue(cueKeys.pickup, 0.48);
       const [x, y] = this.center(minePoint(state.level, index));
       const color = Number('0x' + ORE_TYPES[metal].color.slice(1));
       const ore = this.add.rectangle(x, y, 5, 5, color).setAngle(45).setDepth(6);
@@ -739,14 +779,36 @@ function createWordMinerMine(Phaser, { onReady, onBusy, onCamera }) {
 
 
 
-const curriculumEntries = window.wordMinerCurriculum.entries;
-const curriculumLevels = curriculumEntries.at(-1).level;
+const englishCurriculum = window.wordMinerCurriculum;
+const vietnameseStarter = window.wordMinerVietnameseCurriculum;
+const vietnameseUnits = [
+  { topic: '인사와 기초 표현', entries: vietnameseStarter.entries, situations: [] },
+  ...window.wordMinerVietnameseUnits02To07,
+  ...window.wordMinerVietnameseUnits08To13,
+  ...window.wordMinerVietnameseUnits14To20,
+  ...window.wordMinerVietnameseUnits21To31,
+  ...window.wordMinerVietnameseUnits32To42,
+  ...window.wordMinerVietnameseUnits43To54,
+];
+const vietnameseCurriculum = {
+  source: vietnameseStarter.source,
+  entries: vietnameseUnits.flatMap((unit, mine) => unit.entries.map((entry, index) => ({
+    ...entry, level: mine * LEVELS_PER_MINE + Math.floor(index / 3) + 1,
+  }))),
+};
+const vietnameseFrequency = window.wordMinerVietnameseFrequency;
+const vietnameseSituations = new Map();
+for (const unit of vietnameseUnits) {
+  for (const situation of unit.situations) {
+    if (!vietnameseSituations.has(situation.wordId)) vietnameseSituations.set(situation.wordId, []);
+    vietnameseSituations.get(situation.wordId).push(situation);
+  }
+}
 const glossary = window.wordMinerKoreanGlossary;
-const WORDS = curriculumEntries.slice(0, MASTERY_LIMIT * 3).map(entry => {
+const englishWords = englishCurriculum.entries.map(entry => {
   const [pos, gloss, study] = glossary[entry.headword];
   return { id: entry.headword, word: entry.headword, level: entry.level, pos, gloss, study, variants: entry.variants || [] };
 });
-const wordsById = new Map(WORDS.map(word => [word.id, word]));
 const interchangeableSpellings = new Set([
   'advertize', 'analyze', 'catalogue', 'check', 'color', 'cookie', 'defense', 'dialogue',
   'favor', 'favorite', 'fiber', 'flavor', 'gray', 'harbor', 'honor', 'humor', 'labor',
@@ -761,10 +823,10 @@ const cameraSize = { width: DEFAULT_VIEW_COLUMNS * CELL_SIZE, height: 9 * CELL_S
 const cameraInsets = { top: 0, bottom: 0 };
 const YARD = ['#######', '###.###', '.H...M.', '.......', '.......'].join('');
 const YARD_SPAWN = 26;
-const MEANING_TIME_MS = 5000;
-const LISTENING_TIME_MS = 7000;
-const SPELLING_TIME_MS = 12000;
-const KEY = 'wordminer.campaign.v1';
+const MEANING_TIME_MS = 10000;
+const LISTENING_TIME_MS = 14000;
+const SPELLING_TIME_MS = 24000;
+const COURSE_PREFERENCE_KEY = 'wordminer.course.v1';
 const LAYOUT_VERSION = 4;
 const tiles = {
   '#': ['벽', 'edge', ''],
@@ -797,29 +859,42 @@ const curriculumTierNames = {
   high: '그 외 고등학교 과목 권장',
 };
 let curriculumLevel = 1;
-const pronunciation = window.wordMinerPronunciation;
-const recordedWords = new Set(pronunciation?.words);
 const pronunciationAudio = new Audio();
 let pronunciationPlayback = 0;
+const feedbackEffects = Object.fromEntries(Object.entries({
+  click: ['ui_click', .42], correct: ['answer_correct', .74],
+  wrong: ['answer_wrong', .74], pickup: ['ore_pickup', .68],
+}).map(([name, [file, volume]]) => {
+  const clip = new Audio('assets/audio/' + file + '.wav');
+  clip.preload = 'auto';
+  clip.volume = volume;
+  return [name, clip];
+}));
+function playFeedback(name) {
+  const clip = feedbackEffects[name];
+  clip.currentTime = 0;
+  clip.play().catch(() => {});
+}
 const $ = id => document.getElementById(id);
 const modal = $('modal');
 const modalBody = $('modalBody');
-const playerLevel = completed => Math.min(completed + 1, curriculumLevels);
+const playerLevel = completed => Math.min(completed + 1, course.levelCount);
 const levelUpMessage = level => '레벨 ' + level + '로 올랐어요!';
 const lessonCompleteMessage = level => '레벨 ' + level + ' 학습을 완료했어요!';
-const firstMiningMessage = '첫 광산에서 광맥 ' + VILLAGES[0].mines[0].veinTargets[0] +
+const firstMiningMessage = '첫 광산에서 광맥 ' + englishVillages[0].mines[0].veinTargets[0] +
   '곳을 캐면 레벨 2로 올라요.';
 const cfg = () => LEVELS[state.level - 1];
-const lessonWords = level => WORDS.slice((level - 1) * 3, level * 3);
+const lessonWords = level => course.words.slice((level - 1) * 3, level * 3);
 const isOre = tile => Object.hasOwn(ORE_TYPES, tile);
 const remainingOres = map => map.filter(isOre).length;
 const mineCleared = () => remainingOres(state.map) === 0;
-const isFinalMine = () => state.village === VILLAGES.length && state.level === MINES_PER_VILLAGE;
-const byId = id => wordsById.get(id);
+const isFinalMine = () => state.village === course.villages.length && state.level === LEVELS.length;
+const byId = id => course.wordsById.get(id);
 const mineNumber = (level = state.level) => (state.village - 1) * MINES_PER_VILLAGE + level;
 const minedVeins = () => cfg().veinTargets.reduce((total, amount) => total + amount, 0) - remainingOres(state.map);
 const studyLevelForMine = () => (mineNumber() - 1) * LEVELS_PER_MINE + veinPhase(cfg(), minedVeins()).index + 1;
-const mayTravelEast = () => state.village < VILLAGES.length && state.earnedLevel >= state.village * MINES_PER_VILLAGE * LEVELS_PER_MINE;
+const mayTravelEast = () => state.village < course.villages.length &&
+  state.earnedLevel >= mineNumber(LEVELS.length) * LEVELS_PER_MINE;
 const mineWidth = level => LEVELS[level - 1].map[0].length;
 const mineHeight = level => LEVELS[level - 1].map.length;
 
@@ -853,7 +928,7 @@ const LEGACY_LAYOUTS = {
 };
 const ECONOMY_SCALE = 3;
 const MINE_GATE_COLUMN = 5;
-const villageLayouts = VILLAGES.map(({ mines }) => {
+function layoutForVillage({ mines }) {
   const mineOrigins = mines.map(({ map }) => MINE_GATE_COLUMN - map.at(-1).indexOf('S'));
   const rightEdges = mines.map(({ map }, site) => mineOrigins[site] + map[0].length);
   const stride = Math.max(24, Math.max(...rightEdges) + 1);
@@ -867,12 +942,55 @@ const villageLayouts = VILLAGES.map(({ mines }) => {
     columns: lastSite + Math.max(COLUMNS, rightEdges.at(-1)),
     rows: yardTop + ROWS,
   };
-});
-let villageLayout = villageLayouts[0];
+}
+
+function createCourse({ id, name, lang, saveKey, villages, curriculum, words, pronunciation }) {
+  const examples = window.wordMinerExamplePronunciation?.[id];
+  return {
+    id, name, lang, saveKey, villages, curriculum, words, pronunciation,
+    exampleAudio: examples && examples.voice === pronunciation?.voice ? examples.entries : {},
+    levelCount: words.at(-1).level,
+    wordsById: new Map(words.map(word => [word.id, word])),
+    recordedWords: new Set(pronunciation?.words),
+    layouts: villages.map(layoutForVillage),
+  };
+}
+
+const courses = {
+  en: createCourse({
+    id: 'en', name: '영어', lang: 'en-US', saveKey: 'wordminer.campaign.v1',
+    villages: englishVillages, curriculum: englishCurriculum, words: englishWords,
+    pronunciation: window.wordMinerPronunciation,
+  }),
+  vi: createCourse({
+    id: 'vi', name: '베트남어', lang: 'vi-VN', saveKey: 'wordminer.campaign.vi.v1',
+    villages: englishVillages.slice(0, Math.ceil(vietnameseUnits.length / MINES_PER_VILLAGE))
+      .map((village, index) => ({
+        ...village, mines: village.mines.slice(0, vietnameseUnits.length - index * MINES_PER_VILLAGE),
+      })),
+    curriculum: vietnameseCurriculum, words: vietnameseCurriculum.entries,
+    pronunciation: window.wordMinerVietnamesePronunciation,
+  }),
+};
+
+function preferredCourse() {
+  try {
+    const id = localStorage.getItem(COURSE_PREFERENCE_KEY);
+    if (Object.hasOwn(courses, id)) return courses[id];
+  } catch {
+    // The game can run when browser storage is unavailable.
+  }
+  return courses.en;
+}
+
+let course = preferredCourse();
+const sessionProgress = new Map();
+let LEVELS = course.villages[0].mines;
+let villageLayout = course.layouts[0];
 
 function selectVillage(number) {
-  LEVELS = VILLAGES[number - 1].mines;
-  villageLayout = villageLayouts[number - 1];
+  LEVELS = course.villages[number - 1].mines;
+  villageLayout = course.layouts[number - 1];
 }
 
 function siteX(level) {
@@ -920,7 +1038,7 @@ function worldCell(point) {
     const shopFootprint = YARD[index] === 'H' || (y === yardTop + 1 && column < 3);
     let tile = level > 1 && shopFootprint ? '.' : YARD[index];
     if (y === roadY && x === 0 && state.village > 1) tile = 'L';
-    if (y === roadY && x === eastRoadX && state.village < VILLAGES.length) tile = 'N';
+    if (y === roadY && x === eastRoadX && state.village < course.villages.length) tile = 'N';
     return { x, y, region: 'yard', level, index, tile };
   }
   if (y === roadY && level < LEVELS.length) {
@@ -936,7 +1054,7 @@ function emptyBag() {
 function fresh() {
   selectVillage(1);
   return {
-    layoutVersion: LAYOUT_VERSION, village: 1, level: 1, earnedLevel: 0, preparedLevel: 0, levelLesson: null, mines: {}, visits: {},
+    layoutVersion: LAYOUT_VERSION, village: 1, level: 1, earnedLevel: 0, mines: {}, visits: {},
     coins: 0, tool: 1, boot: 1, bag: emptyBag(), misses: {}, lastPracticed: {}, reviewCheckpoints: {}, wordStats: {}, learningHits: {}, turn: 0,
     view: 'yard', yardPos: YARD_SPAWN, position: yardPoint(1, YARD_SPAWN),
     status: firstMiningMessage,
@@ -988,16 +1106,16 @@ function migrateMine(progress, mine, layout) {
 
 function migrateCampaign(saved, layout) {
   const interrupted = Boolean(saved.quiz);
-  migrateMine(saved, VILLAGES[saved.village - 1].mines[saved.level - 1], layout);
+  migrateMine(saved, course.villages[saved.village - 1].mines[saved.level - 1], layout);
   const upgradeMines = (village, mines) => {
     for (const [site, mine] of Object.entries(mines)) {
-      migrateMine(mine, VILLAGES[village - 1].mines[site - 1], layout);
+      migrateMine(mine, course.villages[village - 1].mines[site - 1], layout);
     }
   };
   upgradeMines(saved.village, saved.mines);
   for (const [village, mines] of Object.entries(saved.visits)) upgradeMines(village, mines);
   if (saved.position) {
-    const { stride, passageTop } = villageLayouts[saved.village - 1];
+    const { stride, passageTop } = course.layouts[saved.village - 1];
     const oldSite = Math.floor(saved.position.x / layout.stride);
     saved.position.x += oldSite * (stride - layout.stride);
     saved.position.y += passageTop - layout.passageTop;
@@ -1005,7 +1123,6 @@ function migrateCampaign(saved, layout) {
   const newValue = count => Math.ceil(count * ECONOMY_SCALE / layout.economyScale);
   saved.coins = newValue(saved.coins);
   for (const ore of Object.keys(saved.bag)) saved.bag[ore] = newValue(saved.bag[ore]);
-  saved.levelLesson = null;
   const nextLevel = saved.earnedLevel + 1;
   const nextMine = Math.floor((nextLevel - 1) / LEVELS_PER_MINE);
   const village = Math.floor(nextMine / MINES_PER_VILLAGE) + 1;
@@ -1014,8 +1131,8 @@ function migrateCampaign(saved, layout) {
     ? (site === saved.level ? saved : saved.mines[site])
     : saved.visits[village]?.[site];
   saved.learningHits ||= {};
-  if (progress && nextLevel <= MASTERY_LIMIT) {
-    const mine = VILLAGES[village - 1].mines[site - 1];
+  if (progress && nextLevel <= course.levelCount) {
+    const mine = course.villages[village - 1].mines[site - 1];
     const mined = mine.veinTargets.reduce((total, count) => total + count, 0) - remainingOres(progress.map);
     const phase = veinPhase(mine, mined);
     for (const word of lessonWords(nextLevel)) {
@@ -1030,7 +1147,7 @@ function restoreBoots(saved) {
   if (!Object.hasOwn(saved, 'boot')) {
     // Earlier expansions credited some veins toward progress without crediting their ore value.
     const clearedValue = (village, mines) => {
-      const originals = VILLAGES[village - 1]?.mines;
+      const originals = course.villages[village - 1]?.mines;
       return Object.entries(mines).reduce((total, [site, progress]) => {
         const map = originals?.[site - 1]?.map.join('');
         if (map?.length !== progress.map?.length) return total;
@@ -1051,14 +1168,14 @@ function restoreBoots(saved) {
 let persist = true;
 function restore() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (!saved || !Number.isInteger(saved.village) || !VILLAGES[saved.village - 1] ||
-        !Number.isInteger(saved.level) || !VILLAGES[saved.village - 1].mines[saved.level - 1] ||
-        !Number.isInteger(saved.earnedLevel) || saved.earnedLevel < 0 || saved.earnedLevel > MASTERY_LIMIT ||
+    const saved = JSON.parse(localStorage.getItem(course.saveKey) || 'null');
+    if (!saved || !Number.isInteger(saved.village) || !course.villages[saved.village - 1] ||
+        !Number.isInteger(saved.level) || !course.villages[saved.village - 1].mines[saved.level - 1] ||
+        !Number.isInteger(saved.earnedLevel) || saved.earnedLevel < 0 || saved.earnedLevel > course.levelCount ||
         !PICKAXES[saved.tool] || !saved.bag || !saved.mines || !saved.visits || !saved.hp ||
         !Array.isArray(saved.seen) || !saved.misses) return fresh();
     const previousLayout = LEGACY_LAYOUTS[saved.layoutVersion ?? 1];
-    if (previousLayout) migrateCampaign(saved, previousLayout);
+    if (previousLayout && course.id === 'en') migrateCampaign(saved, previousLayout);
     if (saved.layoutVersion !== LAYOUT_VERSION) return fresh();
     selectVillage(saved.village);
     if (saved.map?.length !== mineWidth(saved.level) * mineHeight(saved.level)) return fresh();
@@ -1068,10 +1185,18 @@ function restore() {
     saved.lastPracticed ||= {};
     saved.wordStats ||= {};
     saved.learningHits ||= {};
-    saved.reviewCheckpoints ||= Object.fromEntries(WORDS.slice(0, saved.earnedLevel * 3)
+    // Discard the obsolete pre-quiz lesson without changing the saved quiz or earned rewards.
+    delete saved.levelLesson;
+    delete saved.preparedLevel;
+    saved.reviewCheckpoints ||= Object.fromEntries(course.words.slice(0, saved.earnedLevel * 3)
       .map(word => [word.id, firstCheckpoint(word.level)]));
     if (typeof saved.status === 'string') {
-      if (/^첫 광산에서 광맥 \d+곳을 캐면 학습 레벨 1을 달성해요\.$/.test(saved.status)) {
+      if (course.id === 'vi' && saved.earnedLevel < course.levelCount &&
+          /캠페인 완주|캠페인을 완주/.test(saved.status)) {
+        saved.status = saved.level === LEVELS.length
+          ? '이 마을의 광산을 모두 클리어했어요. 오른쪽 길로 다음 마을에 갈 수 있어요.'
+          : '광산을 클리어했어요. 오른쪽 길로 다음 광산에 갈 수 있어요.';
+      } else if (/^첫 광산에서 광맥 \d+곳을 캐면 학습 레벨 1을 달성해요\.$/.test(saved.status)) {
         saved.status = firstMiningMessage;
       } else {
         saved.status = saved.status.replace(/^레벨 (\d+) 달성!/, (_, level) => {
@@ -1082,6 +1207,7 @@ function restore() {
         });
       }
     }
+    if (course.id === 'vi') saved.modeStats ||= {};
     if (saved.view !== 'mine' && saved.view !== 'tunnel') saved.view = 'yard';
     return saved;
   } catch {
@@ -1091,38 +1217,44 @@ function restore() {
 }
 
 let state = restore();
-const restoredCell = worldCell(state.position);
-if (!restoredCell || restoredCell.tile === '#' || hardness[restoredCell.tile] ||
-    (restoredCell.region !== 'road' && restoredCell.level !== state.level)) {
-  if (state.view === 'mine') {
-    if (!state.map[state.pos] || state.map[state.pos] === '#' || hardness[state.map[state.pos]]) {
-      const origin = minePoint(state.level, state.pos);
-      const neighbor = Object.values(stepDirections)
-        .map(([dx, dy]) => worldCell({ x: origin.x + dx, y: origin.y + dy }))
-        .find(cell => cell?.region === 'mine' && cell.level === state.level &&
-          cell.tile !== '#' && !hardness[cell.tile]);
-      state.pos = neighbor?.index ?? state.home;
+restorePlayerPosition();
+
+function restorePlayerPosition() {
+  const restoredCell = worldCell(state.position);
+  if (!restoredCell || restoredCell.tile === '#' || hardness[restoredCell.tile] ||
+      (restoredCell.region !== 'road' && restoredCell.level !== state.level)) {
+    if (state.view === 'mine') {
+      if (!state.map[state.pos] || state.map[state.pos] === '#' || hardness[state.map[state.pos]]) {
+        const origin = minePoint(state.level, state.pos);
+        const neighbor = Object.values(stepDirections)
+          .map(([dx, dy]) => worldCell({ x: origin.x + dx, y: origin.y + dy }))
+          .find(cell => cell?.region === 'mine' && cell.level === state.level &&
+            cell.tile !== '#' && !hardness[cell.tile]);
+        state.pos = neighbor?.index ?? state.home;
+      }
+      state.position = minePoint(state.level, state.pos);
+    } else {
+      state.view = 'yard';
+      state.yardPos = YARD_SPAWN;
+      state.position = yardPoint(state.level, YARD_SPAWN);
     }
-    state.position = minePoint(state.level, state.pos);
   } else {
-    state.view = 'yard';
-    state.yardPos = YARD_SPAWN;
-    state.position = yardPoint(state.level, YARD_SPAWN);
+    state.view = restoredCell.region === 'road' ? 'yard' : restoredCell.region;
+    if (state.view === 'mine') state.pos = restoredCell.index;
+    if (restoredCell.region === 'yard') state.yardPos = restoredCell.index;
   }
-} else {
-  state.view = restoredCell.region === 'road' ? 'yard' : restoredCell.region;
-  if (state.view === 'mine') state.pos = restoredCell.index;
-  if (restoredCell.region === 'yard') state.yardPos = restoredCell.index;
 }
+
 let facing = 'up';
 let dialogView, returnFocus, quizTimer, spokenQuestion;
 let mineGame, mineScene, mineUnavailable, pendingPanel;
 let fallbackMoving = false;
+let tapWalk, queuedTap, fallbackStep = 0;
 
 function save() {
   if (!persist) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(course.saveKey, JSON.stringify(state));
   } catch {
     persist = false;
   }
@@ -1186,6 +1318,11 @@ function updateBoardBusy(busy) {
 function moveWithoutScene(cell) {
   fallbackMoving = true;
   updateBoardBusy(true);
+  const surface = cell.region === 'mine' || cell.region === 'tunnel' ? 'stone' : 'gravel';
+  const step = ++fallbackStep % 3 + 1;
+  const footstep = new Audio('assets/audio/footstep_' + surface + '_0' + step + '.wav');
+  footstep.volume = surface === 'stone' ? .6 : .48;
+  footstep.play().catch(() => {});
   setTimeout(() => {
     fallbackMoving = false;
     updateBoardBusy(false);
@@ -1261,7 +1398,7 @@ function mineStatus(level) {
 }
 
 function openWorldMap() {
-  const pane = showModal('world-map', VILLAGES[state.village - 1].name + ' 광산 지도');
+  const pane = showModal('world-map', course.villages[state.village - 1].name + ' 광산 지도');
   const route = newElement('ol', null, 'world-route');
   const shop = newElement('li');
   shop.append(newElement('span', '광석 상점'), newElement('small', '마을 왼쪽'));
@@ -1269,7 +1406,10 @@ function openWorldMap() {
   for (let level = 1; level <= LEVELS.length; level++) {
     const item = newElement('li');
     const status = mineStatus(level);
-    item.append(newElement('span', '광산 ' + mineNumber(level) + ' ' + LEVELS[level - 1].name),
+    const number = mineNumber(level);
+    const name = '광산 ' + number + ' ' + LEVELS[level - 1].name;
+    const topic = course.id === 'vi' ? ' · ' + vietnameseUnits[number - 1].topic : '';
+    item.append(newElement('span', name + topic),
       newElement('small', status));
     item.dataset.status = status;
     if (level === state.level) item.setAttribute('aria-current', 'location');
@@ -1300,7 +1440,7 @@ function renderLandmarks() {
   if (state.village > 1) {
     marks.push(setOverlayPosition(newElement('span', '← 이전 마을', 'landmark travel-sign west'), 1, roadY * CELL_SIZE - 9));
   }
-  if (state.village < VILLAGES.length) {
+  if (state.village < course.villages.length) {
     const label = mayTravelEast() ? '다음 마을 →' : 'Blocked →';
     marks.push(setOverlayPosition(newElement('span', label, 'landmark travel-sign'),
       (eastRoadX + 1) * CELL_SIZE, roadY * CELL_SIZE - 9));
@@ -1312,11 +1452,26 @@ function render() {
   const mine = state.view === 'mine';
   const tunnel = state.view === 'tunnel';
   const count = Object.values(state.bag).reduce((total, quantity) => total + quantity, 0);
-  const village = VILLAGES[state.village - 1];
+  const village = course.villages[state.village - 1];
   $('zone').textContent = mine ? cfg().name : tunnel ? cfg().name + ' 통로' : village.name;
-  $('level').textContent = '레벨 ' + playerLevel(state.earnedLevel);
-  $('villageSummary').textContent = '마을 ' + state.village + ' / ' + VILLAGES.length +
-    '  |  배운 단어 ' + (state.earnedLevel * 3).toLocaleString() + ' / ' + curriculumEntries.length.toLocaleString();
+  const level = playerLevel(state.earnedLevel);
+  $('level').textContent = '레벨 ' + level;
+  const mineIndex = Math.floor((level - 1) / LEVELS_PER_MINE);
+  const xpVillage = Math.floor(mineIndex / MINES_PER_VILLAGE) + 1;
+  const xpSite = mineIndex % MINES_PER_VILLAGE + 1;
+  const xpMine = course.villages[xpVillage - 1].mines[xpSite - 1];
+  const xpMap = xpVillage === state.village ? mineProgress(xpSite).map : state.visits[xpVillage]?.[xpSite]?.map;
+  const xpWithinMine = (level - 1) % LEVELS_PER_MINE;
+  const xpTarget = xpMine.veinTargets[xpWithinMine];
+  const xpBeforeLevel = xpMine.veinTargets.slice(0, xpWithinMine).reduce((sum, size) => sum + size, 0);
+  const xpMined = xpMap ? xpMine.veinTargets.reduce((sum, size) => sum + size, 0) - remainingOres(xpMap) : 0;
+  const xp = Math.min(xpTarget, Math.max(0, xpMined - xpBeforeLevel));
+  $('xpBar').max = xpTarget;
+  $('xpBar').value = xp;
+  $('xpLabel').textContent = '경험치 ' + xp + ' / ' + xpTarget;
+  $('villageSummary').textContent = course.name + ' · 마을 ' + state.village + ' / ' + course.villages.length +
+    '  |  배운 ' + (course.id === 'vi' ? '항목 ' : '단어 ') + (state.earnedLevel * 3).toLocaleString() +
+    ' / ' + course.words.length.toLocaleString();
   $('coins').textContent = state.coins + ' 코인';
   const inventoryLabel = count ? '인벤토리 ' + count : '인벤토리';
   if ($('inventory').textContent !== inventoryLabel) $('inventory').textContent = inventoryLabel;
@@ -1386,7 +1541,7 @@ function renderBoard(scroll) {
     if (visible && hardness[tile]) button.setAttribute('title', PICKAXES[hardness[tile]].name + ' 이상');
     button.setAttribute('aria-label', label + (hasHP ? ', 내구도 ' + hp : ''));
     if (hasHP) button.append(newElement('span', String(hp), 'hp'));
-    if (actionable) button.onclick = () => useTile(point);
+    if (actionable) button.onclick = () => tapWorld(point);
     cells.push(button);
   }
   board.replaceChildren(...cells);
@@ -1417,6 +1572,7 @@ function activateMine(level) {
 
 function changeVillage(village) {
   const eastbound = village > state.village;
+  tapWalk = queuedTap = null;
   heldKeys.clear();
   storeMine();
   state.visits[state.village] = state.mines;
@@ -1424,12 +1580,12 @@ function changeVillage(village) {
   delete state.visits[village];
   state.village = village;
   selectVillage(village);
-  activateMine(eastbound ? 1 : MINES_PER_VILLAGE);
+  activateMine(eastbound ? 1 : LEVELS.length);
   state.view = 'yard';
   state.yardPos = (villageLayout.roadY - villageLayout.yardTop) * COLUMNS + (eastbound ? 1 : COLUMNS - 2);
   state.position = yardPoint(state.level, state.yardPos);
   facing = eastbound ? 'right' : 'left';
-  commit(VILLAGES[village - 1].name + '에 도착했어요.');
+  commit(course.villages[village - 1].name + '에 도착했어요.');
 }
 
 function arriveAt(cell) {
@@ -1458,7 +1614,7 @@ function arriveAt(cell) {
     if (newSite) message = cfg().name + ' 앞에 도착했어요.';
     else if (from === 'tunnel') {
       message = mineCleared()
-        ? cfg().name + ' 클리어! ' + (state.level === MINES_PER_VILLAGE
+        ? cfg().name + ' 클리어! ' + (state.level === LEVELS.length
           ? isFinalMine() ? '모든 광산을 클리어했어요. 캠페인을 완주했습니다!' : '오른쪽 마을 길이 열렸어요.'
           : '오른쪽 다음 광산 입구가 열렸어요.')
         : '광산 밖으로 나왔어요. 파낸 길은 그대로 남아 있어요.';
@@ -1470,9 +1626,90 @@ function arriveAt(cell) {
   commit(message);
   if (cell.tile === 'H') {
     if (!pendingPanel) openShop();
+  } else if (tapWalk || queuedTap) {
+    requestAnimationFrame(advanceTapWalk);
   } else if (heldKeys.size) {
     requestAnimationFrame(repeatMovement);
   }
+}
+
+function explored(cell) {
+  if (cell.region !== 'mine') return true;
+  if (cell.tile === 'S' && cell.level === state.level && state.view === 'tunnel') return true;
+  return mineProgress(cell.level).seen.includes(cell.index);
+}
+
+function tapRoute(point) {
+  const target = worldCell(point);
+  if (!target || target.tile === '#') return null;
+  const gate = target.tile === 'M' && state.view === 'yard';
+  const exit = target.tile === 'S' && state.view === 'mine';
+  if (gate && mineEntryBlocker(target.level)) return null;
+  const goal = gate ? minePoint(target.level, mineProgress(target.level).home) :
+    exit ? yardPoint(state.level, 2 * COLUMNS + MINE_GATE_COLUMN) : point;
+  const terminal = worldCell(goal);
+  if (!terminal || (!gate && !explored(terminal))) return null;
+  if (samePoint(goal, state.position)) return [goal];
+
+  const key = cell => cell.x + ',' + cell.y;
+  const start = worldCell(state.position);
+  const frontier = [start];
+  const previous = new Map([[key(start), null]]);
+  for (let index = 0; index < frontier.length; index++) {
+    const from = frontier[index];
+    for (const [dx, dy] of Object.values(stepDirections)) {
+      const next = worldCell({ x: from.x + dx, y: from.y + dy });
+      if (!next || previous.has(key(next)) || next.tile === '#') continue;
+      if (next.region === 'mine' && !(gate && samePoint(next, goal)) &&
+          (state.view === 'yard' || next.level !== state.level || !explored(next))) continue;
+      if (next.region === 'tunnel' && (from.region === 'yard' || from.region === 'road') &&
+          mineEntryBlocker(next.level)) continue;
+      if (samePoint(next, goal)) {
+        const steps = [goal];
+        for (let cell = from; !samePoint(cell, start); cell = previous.get(key(cell))) {
+          steps.push({ x: cell.x, y: cell.y });
+        }
+        return steps.reverse();
+      }
+      if (next.tile !== '.' &&
+          !(gate && next.tile === 'M' && next.level === target.level) &&
+          !(exit && next.tile === 'S' && next.level === state.level)) continue;
+      previous.set(key(next), from);
+      frontier.push(next);
+    }
+  }
+  return null;
+}
+
+function tapWorld(point) {
+  if (modal.open || pendingPanel) return;
+  const target = worldCell(point);
+  if (!target || target.tile === '#') return;
+  if (fallbackMoving || mineScene?.busy) {
+    if (tapWalk) queuedTap = point;
+    return;
+  }
+  heldKeys.clear();
+  queuedTap = null;
+  tapWalk = tapRoute(point);
+  if (tapWalk) {
+    advanceTapWalk();
+    return;
+  }
+  const blocked = target.tile === 'M' ? mineEntryBlocker(target.level) : '';
+  commit(blocked || (explored(target) ? '그곳까지 이어진 길이 없어요.' : '가까운 바닥부터 눌러 길을 밝혀 보세요.'));
+}
+
+function advanceTapWalk() {
+  if (modal.open || pendingPanel) {
+    tapWalk = queuedTap = null;
+    return;
+  }
+  if (fallbackMoving || mineScene?.busy) return;
+  if (queuedTap) return tapWorld(queuedTap);
+  const step = tapWalk?.shift();
+  if (!tapWalk?.length) tapWalk = null;
+  if (step) useTile(step);
 }
 
 function useTile(point, input = 'interact') {
@@ -1536,7 +1773,7 @@ function useTile(point, input = 'interact') {
 function planVein(quiz) {
   const phase = veinPhase(cfg(), minedVeins());
   quiz.plan = makePlan({
-    level: quiz.studyLevel, hardness: hardness[quiz.ore], words: WORDS,
+    level: quiz.studyLevel, hardness: hardness[quiz.ore], words: course.words,
     misses: state.misses, lastPracticed: state.lastPracticed, checkpoints: state.reviewCheckpoints,
     wordStats: state.wordStats, turn: state.turn, reviewOnly: quiz.reviewOnly,
     learningHits: quiz.kind === 'base' ? state.learningHits : undefined,
@@ -1555,16 +1792,10 @@ function mineTile(index, tile) {
     delete state.veins[index];
     state.quiz = previous?.phase === 'retry' && previous.studyLevel === studyLevel && previous.veinOrdinal === veinOrdinal
       ? previous
-      : { tile: index, ore: tile, studyLevel, veinOrdinal, kind: 'base', score: 0, streak: 0, phase: 'lesson', question: null };
+      : { tile: index, ore: tile, studyLevel, veinOrdinal, kind: 'base', score: 0, streak: 0, phase: 'question', question: null };
     if (!state.quiz.plan) planVein(state.quiz);
     mineScene?.impact(index, tile, false);
-    if (state.preparedLevel < studyLevel) {
-      state.levelLesson = { level: studyLevel, index: 0 };
-      commit();
-      renderLevelLesson();
-    } else {
-      nextQuestion();
-    }
+    nextQuestion();
     return;
   }
   const hp = (state.hp[index] ?? rockDurability[tile]) - state.tool;
@@ -1581,7 +1812,7 @@ function mineTile(index, tile) {
 
 function updateMiningViewport() {
   const viewport = window.visualViewport;
-  if (!viewport || (dialogView !== 'quiz' && dialogView !== 'bonus-offer')) return;
+  if (!viewport || !['quiz', 'bonus-offer', 'promotion', 'feedback'].includes(dialogView)) return;
   const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
   modal.style.setProperty('--quiz-bottom', bottom + 'px');
   modal.style.setProperty('--quiz-viewport-height', viewport.height + 'px');
@@ -1620,7 +1851,7 @@ function showMiningModal(name, title) {
 
 function hideModal() {
   const closingJournal = dialogView === 'journal' || dialogView === 'curriculum';
-  if (closingJournal) stopPronunciation();
+  if (closingJournal || ['feedback', 'promotion'].includes(dialogView)) stopPronunciation();
   const restoreFocus = !closingJournal && dialogView !== 'world-map' && returnFocus?.isConnected && !returnFocus.disabled;
   modal.close();
   dialogView = null;
@@ -1632,6 +1863,45 @@ function actions(parent, ...buttons) {
   const row = newElement('div', null, 'actions');
   row.append(...buttons);
   parent.append(row);
+}
+
+function openCoursePicker() {
+  const pane = showModal('courses', '학습 과정');
+  const list = newElement('div', null, 'course-list');
+  for (const option of Object.values(courses)) {
+    const selected = option === course;
+    const choice = button('course-' + option.id, '한국어로 ' + option.name + ' 배우기', () => {
+      if (selected) hideModal();
+      else switchCourse(option);
+    });
+    if (selected) choice.setAttribute('aria-current', 'true');
+    list.append(choice);
+  }
+  pane.append(list);
+  actions(pane, button('closeCourses', '닫기', hideModal));
+}
+
+function switchCourse(next) {
+  save();
+  sessionProgress.set(course.id, state);
+  clearTimeout(quizTimer);
+  stopPronunciation();
+  hideModal();
+  try {
+    localStorage.setItem(COURSE_PREFERENCE_KEY, next.id);
+  } catch {
+    // The current selection still applies for this page.
+  }
+  course = next;
+  persist = true;
+  state = sessionProgress.get(next.id) || restore();
+  selectVillage(state.village);
+  restorePlayerPosition();
+  curriculumLevel = 1;
+  facing = 'up';
+  $('mineCelebration').replaceChildren();
+  render();
+  resumeMining();
 }
 
 function atShop() {
@@ -1808,7 +2078,7 @@ function openEquipment() {
 
 function confirmReset() {
   const pane = showModal('reset', '처음부터 시작할까요?');
-  pane.append(newElement('p', '이 브라우저에 저장된 진행과 단어장 기록이 지워집니다.', 'support'));
+  pane.append(newElement('p', course.name + ' 과정에 저장된 진행과 단어장 기록이 지워집니다.', 'support'));
   actions(pane, button('cancelReset', '취소', openEquipment, true), button('confirmReset', '초기화', () => {
     state = fresh();
     facing = 'up';
@@ -1828,45 +2098,62 @@ function marked(text) {
 
 function vocabularyCard(word) {
   const card = newElement('article', null, 'card');
-  card.append(newElement('h3', word.word), newElement('p', word.pos + ' / ' + word.gloss));
-  if (word.study) card.append(newElement('p', word.study, 'support'));
+  const headword = newElement('h3', word.word);
+  headword.lang = course.lang;
+  card.append(headword, newElement('p', word.pos + ' / ' + word.gloss));
+  const syllables = course.id === 'vi' ? tonePractice(word) : [];
+  if (syllables.length) {
+    const tones = newElement('div', null, 'tone-list');
+    tones.setAttribute('aria-label', '음절별 성조');
+    for (const { syllable, tone } of syllables) {
+      const label = newElement('span', syllable + ' · ' + tone);
+      label.lang = 'vi';
+      tones.append(label);
+    }
+    card.append(tones);
+  }
+  if (word.study) {
+    const example = newElement('p', word.study, 'support');
+    example.lang = course.lang;
+    const listen = button('', '예문 듣기', () => speakExample(word));
+    listen.disabled = !course.exampleAudio?.[word.id] && !supportsSpeech;
+    listen.setAttribute('aria-label', word.word + ' 예문 듣기');
+    card.append(example, listen);
+  }
+  if (word.translation) card.append(newElement('p', word.translation, 'support'));
+  if (word.usage) card.append(newElement('p', word.usage, 'word-source'));
+  if (course.id === 'vi' && word.variants?.length) {
+    card.append(newElement('p', '다른 표기 ' + word.variants.join(', '), 'word-source'));
+  }
   return card;
 }
 
-function renderLevelLesson() {
-  const lesson = state.levelLesson;
-  const words = lessonWords(lesson.level);
-  const index = lesson.index;
-  const pane = showMiningModal('level-up', '레벨 ' + lesson.level + ' 채굴 준비');
-  $('modalTitle').classList.add('level-up-heading');
-  const card = vocabularyCard(words[index]);
-  card.classList.add('level-word');
-  const heading = newElement('div', null, 'journal-word-heading');
-  heading.append(card.firstElementChild, pronunciationButton(words[index], supportsSpeech));
-  card.prepend(heading);
-  pane.append(newElement('p', '새 단어 ' + (index + 1) + ' / ' + words.length, 'support'), card);
+function toneSampleButton() {
+  if (!course.pronunciation?.toneSamples?.length) return [];
+  return [button('openToneSamples', '여섯 성조 듣기', openToneSamples)];
+}
 
-  const finished = index === words.length - 1;
-  actions(pane, button('nextLevelWord', finished ? '채광 시작' : '다음 단어', () => {
-    if (state.levelLesson !== lesson || lesson.index !== index) return;
-    stopPronunciation();
-    if (!finished) {
-      lesson.index++;
-      save();
-      renderLevelLesson();
-      return;
-    }
-    state.preparedLevel = lesson.level;
-    state.levelLesson = null;
-    nextQuestion();
-  }, true));
+function openToneSamples() {
+  stopPronunciation();
+  const pane = showModal('curriculum-tones', '여섯 성조 듣기');
+  pane.append(newElement('p', course.pronunciation.region + ' · 같은 음절의 성조를 비교해 보세요.', 'support'));
+  const samples = newElement('div', null, 'tone-samples');
+  for (const { id, syllable, tone } of course.pronunciation.toneSamples) {
+    const sample = button(id, '', () => speakWord({ id, word: syllable }));
+    sample.lang = 'vi';
+    sample.disabled = !course.recordedWords.has(id);
+    sample.append(newElement('strong', syllable), newElement('small', tone));
+    samples.append(sample);
+  }
+  pane.append(samples);
+  actions(pane, button('closeToneSamples', '단어장으로 돌아가기', openCurriculum, true));
 }
 
 function openJournal(page = 0) {
   if (dialogView === 'curriculum' || dialogView === 'journal') stopPronunciation();
-  const pane = showModal('journal', '단어장');
-  actions(pane, button('openCurriculum', '전체 교육과정', openCurriculum));
-  const top = state.earnedLevel - (Number.isInteger(page) ? page * 10 : 0);
+  const pane = showModal('journal', course.id === 'vi' ? '베트남어 단어장' : '단어장');
+  actions(pane, button('openCurriculum', '열린 교육과정', openCurriculum));
+  const top = playerLevel(state.earnedLevel) - (Number.isInteger(page) ? page * 10 : 0);
   const bottom = Math.max(1, top - 9);
   if (!top) pane.append(newElement('p', '광맥을 캐면 학습한 단어가 여기에 쌓입니다.', 'support'));
   for (let level = top; level >= bottom; level--) {
@@ -1887,6 +2174,22 @@ function openJournal(page = 0) {
         card.append(newElement('p', '정답률 ' + Math.round(100 * stats.correct / stats.attempted) +
           '% (' + stats.correct + ' / ' + stats.attempted + ')', 'word-source'));
       }
+      if (course.id === 'vi') {
+        const byMode = state.modeStats?.[word.id];
+        const results = [
+          ['뜻', sumModeStats(byMode, ['meaning', 'word', 'listening'])],
+          ['성조 표기', byMode?.['tone-mark']],
+          ['성조 듣기', byMode?.['tone-listening']],
+          ['모음·자음', byMode?.['sound-listening']],
+          ['받아쓰기', byMode?.spelling],
+          ['문장 조립', byMode?.['word-order']],
+          ['상황 표현', byMode?.situation],
+        ].filter(([, result]) => result?.attempted);
+        if (results.length) {
+          card.append(newElement('p', results.map(([label, result]) =>
+            label + ' ' + result.correct + ' / ' + result.attempted).join(' · '), 'word-source'));
+        }
+      }
       const checkpoint = state.reviewCheckpoints[word.id];
       if (checkpoint) card.append(newElement('p', '간격 복습 ' + checkpoint.stage + ' / 3회', 'word-source'));
       if (state.misses[word.id]) card.append(newElement('small', '복습 우선', 'word-source'));
@@ -1902,29 +2205,56 @@ function openJournal(page = 0) {
   actions(pane, ...navigation, button('closeJournal', '닫기', hideModal, true));
 }
 
+function sumModeStats(stats, modes) {
+  return modes.reduce((total, mode) => {
+    const scores = stats?.[mode];
+    if (scores) {
+      total.correct += scores.correct;
+      total.attempted += scores.attempted;
+    }
+    return total;
+  }, { correct: 0, attempted: 0 });
+}
+
 function pronunciationButton(word, allowBrowserSpeech) {
   const listen = button('pronounce-' + word.id, '발음 듣기', () => speakWord(word));
   listen.setAttribute('aria-label', word.word + ' 발음 듣기');
-  listen.disabled = !allowBrowserSpeech && !recordedWords.has(word.id);
+  listen.disabled = !course.recordedWords.has(word.id) && !(course.id === 'en' && allowBrowserSpeech);
   return listen;
+}
+
+function appendVietnameseFrequency(card, wordId) {
+  const counts = vietnameseFrequency?.counts[wordId];
+  if (!counts) return;
+  const { subtitles, news } = vietnameseFrequency.sources;
+  const perMillion = (count, tokens) => (count / tokens * 1000000).toLocaleString('ko-KR', {
+    maximumFractionDigits: 2,
+  });
+  const detail = newElement('details', null, 'word-source word-frequency');
+  detail.append(newElement('summary', '말뭉치 사용 빈도'),
+    newElement('p', '백만 토큰당 자막 ' + perMillion(counts[0], subtitles.tokens) +
+      '회 · 뉴스 ' + perMillion(counts[1], news.tokens) + '회'));
+  card.append(detail);
 }
 
 function openCurriculum() {
   stopPronunciation();
-  const pane = showModal('curriculum', '교육과정 단어장');
+  const vietnamese = course.id === 'vi';
+  const pane = showModal('curriculum', '열린 ' + course.name + ' 단어장');
+  const highest = playerLevel(state.earnedLevel);
   const nav = newElement('form', null, 'curriculum-nav');
   const field = newElement('input');
   field.id = 'curriculumLevel';
   field.type = 'number';
   field.min = 1;
-  field.max = curriculumLevels;
+  field.max = highest;
   field.required = true;
   const label = newElement('label', '레벨');
   label.htmlFor = field.id;
   const go = newElement('button', '이동');
   const previous = button('previousCurriculum', '이전', () => changeLevel(curriculumLevel - 1));
   const next = button('nextCurriculum', '다음', () => changeLevel(curriculumLevel + 1));
-  nav.append(label, field, newElement('span', '/ ' + curriculumLevels), go, previous, next);
+  nav.append(label, field, newElement('span', '/ ' + highest), go, previous, next);
   nav.onsubmit = event => {
     event.preventDefault();
     changeLevel(field.valueAsNumber);
@@ -1933,31 +2263,35 @@ function openCurriculum() {
   tiers.setAttribute('aria-live', 'polite');
   const cards = newElement('div', null, 'cards');
   pane.append(nav, tiers, cards);
-  actions(pane, button('backToJournal', '내 단어장', openJournal), button('closeCurriculum', '닫기', hideModal, true));
+  actions(pane, ...toneSampleButton(), button('backToJournal', '내 단어장', openJournal),
+    button('closeCurriculum', '닫기', hideModal, true));
   const source = newElement('a', '교육과정 어휘 출처', 'curriculum-source');
-  source.href = window.wordMinerCurriculum.source.pdfUrl + '#page=3';
+  source.href = vietnamese ? course.curriculum.source.url : course.curriculum.source.pdfUrl + '#page=3';
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
   pane.append(source);
-  changeLevel(curriculumLevel);
+  changeLevel(Math.min(curriculumLevel, highest));
 
   function changeLevel(level) {
-    if (!Number.isInteger(level) || level < 1 || level > curriculumLevels) return;
+    if (!Number.isInteger(level) || level < 1 || level > highest) return;
     stopPronunciation();
     curriculumLevel = level;
     field.value = level;
     previous.disabled = level === 1;
-    next.disabled = level === curriculumLevels;
+    next.disabled = level === highest;
     const start = (level - 1) * 3;
-    const entries = curriculumEntries.slice(start, start + 3);
-    tiers.textContent = [...new Set(entries.map(entry => curriculumTierNames[entry.tier]))].join(', ');
+    const entries = course.curriculum.entries.slice(start, start + 3);
+    const topic = vietnamese && vietnameseUnits[Math.floor((level - 1) / LEVELS_PER_MINE)].topic;
+    tiers.textContent = vietnamese ? [topic, course.pronunciation?.region].filter(Boolean).join(' · ') :
+      [...new Set(entries.map(entry => curriculumTierNames[entry.tier]))].join(', ');
     cards.replaceChildren(...entries.map(entry => {
-      const card = newElement('article', null, 'card');
+      const word = vietnamese ? entry : byId(entry.headword);
+      const card = vocabularyCard(word);
       const heading = newElement('div', null, 'journal-word-heading');
-      const word = { id: entry.headword, word: entry.headword };
-      heading.append(newElement('h3', entry.headword), pronunciationButton(word, false));
-      card.append(heading);
-      if (entry.variants?.length) {
+      heading.append(card.firstElementChild || newElement('h3', word.word), pronunciationButton(word, false));
+      card.prepend(heading);
+      if (vietnamese) appendVietnameseFrequency(card, word.id);
+      else if (entry.variants?.length) {
         card.append(newElement('p', entry.variants.join(', '), 'support curriculum-variants'));
       }
       return card;
@@ -1979,42 +2313,120 @@ function choiceTimeLimit(mode, prompt, options = []) {
   const base = mode === 'listening' ? LISTENING_TIME_MS : MEANING_TIME_MS;
   const length = options.reduce((total, option) => total + option.length, prompt.replaceAll('**', '').length);
   const extraSeconds = Math.min(5, Math.ceil(Math.max(0, length - 48) / 12));
-  return base + extraSeconds * 1000;
+  return base + extraSeconds * 2000;
 }
 
-function questionFor(word, turn, quiz) {
-  const rotation = (quiz.veinOrdinal + quiz.score) % 3;
-  const familiar = isStrong(state.wordStats[word.id]);
-  const firstVein = quiz.kind === 'base' && quiz.veinOrdinal === 0 && word.level === quiz.studyLevel;
-  let mode = firstVein ? 'meaning' :
-    (familiar ? ['spelling', 'word', 'listening'] : ['meaning', 'word', 'listening'])[rotation];
-  if (!recordedWords.has(word.id) && (mode === 'listening' || mode === 'spelling')) mode = 'meaning';
-  if (mode === 'spelling') {
-    const variants = interchangeableSpellings.has(word.id) ? word.variants : [];
+function isListeningMode(mode) {
+  return ['listening', 'tone-listening', 'sound-listening', 'spelling'].includes(mode);
+}
+
+function vietnameseQuestionMode(word, turn, quiz) {
+  const rotation = ['tone-mark', 'listening', 'tone-listening', 'word'];
+  const basic = rotation[(quiz.veinOrdinal + quiz.score + 3) % rotation.length];
+  if (quiz.studyLevel < 6 || quiz.score % 2 === 0) return basic;
+
+  const candidates = [];
+  if (soundChoices(word).length) candidates.push('sound-listening');
+  if (vietnameseSituations.has(word.id)) candidates.push('situation');
+  if (quiz.studyLevel >= 11 && sentenceParts(word).length) candidates.push('word-order');
+  if (quiz.studyLevel >= 16 && (word.level < quiz.studyLevel || isStrong(state.wordStats[word.id]))) {
+    candidates.push('spelling');
+  }
+  const stats = state.modeStats?.[word.id];
+  if (turn % 3 === 0) {
+    const weakest = [basic, ...candidates]
+      .filter(mode => stats?.[mode]?.attempted >= 2)
+      .sort((a, b) => stats[a].correct / stats[a].attempted - stats[b].correct / stats[b].attempted)[0];
+    if (weakest && stats[weakest].correct / stats[weakest].attempted < 0.65) return weakest;
+  }
+  return candidates.length ? candidates[(turn + quiz.veinOrdinal) % candidates.length] : basic;
+}
+
+function makeVietnameseSpecialQuestion(word, mode, turn) {
+  if (mode === 'tone-mark' || mode === 'tone-listening') return makeToneQuestion(word, mode, turn);
+  if (mode === 'sound-listening') {
+    const options = soundChoices(word);
+    return options.length ? {
+      id: word.id, mode, prompt: '비슷한 소리 중 들은 단어를 고르세요.',
+      correct: word.word, options: shuffle(options, turn),
+    } : null;
+  }
+  if (mode === 'situation') {
+    const situations = vietnameseSituations.get(word.id);
+    if (!situations?.length) return null;
+    const { prompt, options, explanation } = situations[turn % situations.length];
+    return { id: word.id, mode, prompt, correct: word.word, options: shuffle(options, turn), explanation };
+  }
+  if (mode === 'word-order') {
+    const parts = sentenceParts(word);
+    if (!parts.length) return null;
+    const correct = parts.join(' ');
+    const tokens = shuffle(parts, turn);
+    if (tokens.join(' ') === correct) tokens.push(tokens.shift());
     return {
-      id: word.id, mode, prompt: '발음을 듣고 영어 단어의 철자를 입력하세요.', correct: word.word,
+      id: word.id, mode, prompt: '학습 카드의 예문 순서대로 배열하세요. **' + word.translation + '**',
+      correct, accepted: [normalizeSpelling(correct)], tokens,
+    };
+  }
+  return null;
+}
+
+function koreanTerms(text) {
+  return text?.match(/[가-힣]+/gu) || [];
+}
+
+function questionFor(word, turn, quiz, forcedMode) {
+  const rotation = (quiz.veinOrdinal + quiz.score) % 3;
+  const firstVein = quiz.kind === 'base' && quiz.veinOrdinal === 0 && word.level === quiz.studyLevel;
+  const englishModes = isStrong(state.wordStats[word.id]) ? ['spelling', 'word', 'listening'] : ['meaning', 'word', 'listening'];
+  const vietnamese = course.id === 'vi';
+  let mode = forcedMode || (firstVein ? 'meaning' :
+    vietnamese ? vietnameseQuestionMode(word, turn, quiz) : englishModes[rotation]);
+  if (!course.recordedWords.has(word.id) && isListeningMode(mode)) mode = 'meaning';
+  if (vietnamese && ['tone-mark', 'tone-listening', 'sound-listening', 'situation', 'word-order'].includes(mode)) {
+    const special = makeVietnameseSpecialQuestion(word, mode, turn);
+    if (special) {
+      const timeLimit = mode === 'word-order' ? 40000 : mode === 'situation' ? 32000 : 20000;
+      return { ...special, timeLimit, deadline: isListeningMode(mode) ? null : Date.now() + timeLimit };
+    }
+    mode = isListeningMode(mode) ? 'listening' : 'meaning';
+  }
+  if (mode === 'spelling') {
+    const variants = !vietnamese && interchangeableSpellings.has(word.id) ? word.variants : [];
+    const timeLimit = vietnamese ? 40000 : SPELLING_TIME_MS;
+    return {
+      id: word.id, mode, prompt: vietnamese ? '발음을 듣고 성조 부호까지 입력하세요.' :
+        '발음을 듣고 영어 단어의 철자를 입력하세요.', correct: word.word,
       accepted: [word.word, ...variants].map(normalizeSpelling),
-      timeLimit: SPELLING_TIME_MS, deadline: Date.now() + SPELLING_TIME_MS,
+      timeLimit, deadline: null,
     };
   }
   const parts = word.gloss.match(/[가-힣]{2,}/g) || [];
-  const others = shuffle(WORDS.filter(other => other.id !== word.id &&
-    other.gloss !== word.gloss && !parts.some(part => other.gloss.includes(part))), turn);
+  const glossTerms = vietnamese ? koreanTerms(word.gloss) : [];
+  const commonMeanings = new Set([...glossTerms, ...koreanTerms(word.usage)]);
+  const others = shuffle(course.words.filter(other => {
+    if (other.id === word.id || other.word === word.word || other.gloss === word.gloss) return false;
+    if (!vietnamese) return !parts.some(part => other.gloss.includes(part));
+    const otherMeanings = new Set(koreanTerms(other.gloss + ' ' + (other.usage || '')));
+    return !glossTerms.some(term => otherMeanings.has(term)) &&
+      !koreanTerms(other.gloss).some(term => commonMeanings.has(term));
+  }), turn);
   const matching = others.filter(other => other.pos === word.pos);
   const choices = [...new Set([...matching, ...others].map(other => mode === 'word' ? other.word : other.gloss))].slice(0, 3);
   const correct = mode === 'word' ? word.word : word.gloss;
-  const prompt = mode === 'word' ? '**' + word.gloss + '**에 맞는 영어 단어는?' :
+  const prompt = mode === 'word' ? '**' + word.gloss + '**에 맞는 ' + course.name + ' 단어는?' :
     mode === 'listening' ? '발음을 듣고 맞는 뜻을 고르세요.' : '**' + word.word + '**의 뜻은?';
   const options = shuffle([correct, ...choices], turn + 9);
   const timeLimit = choiceTimeLimit(mode, prompt, options);
   return {
     id: word.id, mode, prompt, correct, options,
-    timeLimit, deadline: Date.now() + timeLimit,
+    timeLimit, deadline: mode === 'listening' ? null : Date.now() + timeLimit,
   };
 }
 
 function normalizeSpelling(text) {
-  return text.trim().toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
+  const spelling = text.normalize('NFC').trim().toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
+  return course.id === 'vi' ? spelling.replace(/[‐‑]/g, '-') : spelling;
 }
 
 function nextQuestion() {
@@ -2033,6 +2445,8 @@ function target() {
 
 function stopPronunciation() {
   pronunciationPlayback++;
+  pronunciationAudio.onended = null;
+  pronunciationAudio.onerror = null;
   pronunciationAudio.pause();
   if (supportsSpeech) window.speechSynthesis.cancel();
 }
@@ -2040,22 +2454,49 @@ function stopPronunciation() {
 function speakWithBrowser(word) {
   if (!supportsSpeech) return;
   const speech = new SpeechSynthesisUtterance(word.word);
-  speech.lang = 'en-US';
+  speech.lang = course.lang;
   speech.rate = 0.9;
   window.speechSynthesis.speak(speech);
 }
 
-function speakWord(word) {
+function speakExample(word) {
   stopPronunciation();
-  if (!recordedWords.has(word.id)) {
-    speakWithBrowser(word);
+  const clip = course.exampleAudio?.[word.id];
+  if (!clip) {
+    speakWithBrowser({ word: word.study });
+    return;
+  }
+  pronunciationAudio.src = 'assets/audio/pronunciation/examples/' +
+    encodeURIComponent(course.pronunciation.voice) + '/' + encodeURIComponent(clip) + '.mp3';
+  const playback = pronunciationPlayback;
+  pronunciationAudio.play().catch(() => {
+    if (pronunciationPlayback === playback) speakWithBrowser({ word: word.study });
+  });
+}
+
+function speakWord(word, onComplete) {
+  stopPronunciation();
+  const allowBrowserSpeech = course.id === 'en';
+  if (!course.recordedWords.has(word.id)) {
+    if (allowBrowserSpeech) speakWithBrowser(word);
+    onComplete?.('unavailable');
     return;
   }
   const playback = pronunciationPlayback;
+  const finish = result => {
+    if (playback !== pronunciationPlayback) return;
+    pronunciationAudio.onended = null;
+    pronunciationAudio.onerror = null;
+    onComplete?.(result);
+  };
+  pronunciationAudio.onended = () => finish('ended');
+  pronunciationAudio.onerror = () => finish('unavailable');
   pronunciationAudio.src = 'assets/audio/pronunciation/' +
-    encodeURIComponent(pronunciation.voice) + '/' + encodeURIComponent(word.id) + '.mp3';
-  pronunciationAudio.play().catch(() => {
-    if (pronunciationPlayback === playback) speakWithBrowser(word);
+    encodeURIComponent(course.pronunciation.voice) + '/' + encodeURIComponent(word.id) + '.mp3';
+  pronunciationAudio.play().catch(error => {
+    if (pronunciationPlayback !== playback) return;
+    if (allowBrowserSpeech) speakWithBrowser(word);
+    finish(error.name === 'NotAllowedError' ? 'blocked' : 'unavailable');
   });
 }
 
@@ -2067,19 +2508,27 @@ function resetMiningScore(quiz) {
 function answer(choice, question) {
   const quiz = state.quiz;
   if (quiz?.phase !== 'question' || quiz.question !== question) return;
+  if (question.deadline === null && isListeningMode(question.mode)) return;
   const timedOut = question.deadline != null && Date.now() >= question.deadline;
-  const spelling = question.mode === 'spelling';
-  if (!timedOut && (spelling ? typeof choice !== 'string' || !choice.trim() : !question.options.includes(choice))) return;
-  if (spokenQuestion === question) stopPronunciation();
+  const composed = question.mode === 'spelling' || question.mode === 'word-order';
+  if (!timedOut && (composed ? typeof choice !== 'string' || !choice.trim() : !question.options.includes(choice))) return;
+  if (spokenQuestion === question || isListeningMode(question.mode)) stopPronunciation();
   const word = question.id;
-  const correct = !timedOut && (spelling ? question.accepted.includes(normalizeSpelling(choice)) : choice === question.correct);
+  const correct = !timedOut && (composed ? question.accepted.includes(normalizeSpelling(choice)) : choice === question.correct);
+  playFeedback(correct ? 'correct' : 'wrong');
   state.lastPracticed[word] = state.turn;
   const stats = state.wordStats[word] ||= { attempted: 0, correct: 0 };
   stats.attempted++;
+  if (course.id === 'vi') {
+    const wordModes = ((state.modeStats ||= {})[word] ||= {});
+    const mode = wordModes[question.mode] ||= { attempted: 0, correct: 0 };
+    mode.attempted++;
+    if (correct) mode.correct++;
+  }
 
   if (!correct) {
     state.misses[word] = (state.misses[word] || 0) + 1;
-    failMining(quiz, timedOut);
+    failMining(quiz, timedOut, choice);
     return;
   }
 
@@ -2099,6 +2548,7 @@ function answer(choice, question) {
   const previousLevel = playerLevel(state.earnedLevel);
   const ore = quiz.ore;
   state.bag[ore]++;
+  setTimeout(() => playFeedback('pickup'), 185);
   if (quiz.kind === 'base') {
     const phase = veinPhase(cfg(), minedVeins());
     quiz.veinsCleared = phase.cleared + 1;
@@ -2120,7 +2570,10 @@ function answer(choice, question) {
   const currentLevel = playerLevel(state.earnedLevel);
   let completion = '';
   if (quiz.kind === 'base' && quiz.levelCompleted) {
-    completion = currentLevel > previousLevel ? levelUpMessage(currentLevel) : lessonCompleteMessage(quiz.studyLevel);
+    if (currentLevel > previousLevel) {
+      quiz.promotion = { level: currentLevel, index: 0 };
+      completion = levelUpMessage(currentLevel);
+    } else completion = lessonCompleteMessage(quiz.studyLevel);
   }
   finishMiningResult(quiz, completion);
   if (quiz.kind === 'base') {
@@ -2143,14 +2596,72 @@ function celebrateMining(message) {
 }
 
 function renderBonusOffer(quiz) {
-  const pane = showModal('bonus-offer', '추가 채광에 도전할까요?');
-  pane.append(newElement('p', state.status), newElement('p', '성공하면 광석을 1개 더 얻어요.', 'support'));
-  actions(pane, button('skipBonus', '건너뛰기', () => chooseBonus(quiz, false)),
-    button('startBonus', '도전', () => chooseBonus(quiz, true), true));
+  const pane = showModal('bonus-offer', '광석 획득');
+  pane.append(newElement('p', state.status), newElement('p', $('xpLabel').textContent, 'support'),
+    newElement('p', '추가 문제를 풀면 같은 광석을 하나 더 얻어요.', 'support'));
+  actions(pane, button('skipBonus', '광산으로 돌아가기', () => chooseBonus(quiz, false)),
+    button('startBonus', '추가 채광', () => chooseBonus(quiz, true), true));
+}
+
+function renderPromotion(quiz, celebrate = false) {
+  const { level, index } = quiz.promotion;
+  const words = lessonWords(level);
+  const word = words[index];
+  if (level !== playerLevel(state.earnedLevel) || !word) return finishPromotion(quiz);
+  const pane = showModal('promotion', '레벨 ' + level + ' 달성!');
+  $('modalTitle').classList.add('level-up-heading');
+  if (index === 0) pane.append(newElement('p', state.status, 'support'));
+  const card = vocabularyCard(word);
+  card.classList.add('level-word');
+  const heading = newElement('div', null, 'journal-word-heading');
+  heading.append(card.firstElementChild, pronunciationButton(word, supportsSpeech));
+  card.prepend(heading);
+  pane.append(newElement('p', '새 단어 ' + (index + 1) + ' / ' + words.length, 'support'), card);
+  const last = index === words.length - 1;
+  function advance(next) {
+    if (state.quiz !== quiz || quiz.promotion?.index !== index) return;
+    stopPronunciation();
+    quiz.promotion.index = next;
+    save();
+    renderPromotion(quiz);
+  }
+  actions(pane, ...(index > 0 ? [button('previousPromotionWord', '이전 단어', () => advance(index - 1))] : []),
+    button('skipPromotion', '건너뛰기', () => finishPromotion(quiz)),
+    button('nextPromotionWord', last ? '새 단어 학습 완료' : '다음 단어',
+      () => last ? finishPromotion(quiz) : advance(index + 1), true));
+  if (celebrate) showLevelConfetti(pane);
+}
+
+function showLevelConfetti(pane) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#f5c86e', '#d6e8a3', '#86cdef', '#f48e85', '#cfafe8'];
+  const layer = newElement('div', null, 'level-confetti');
+  layer.setAttribute('aria-hidden', 'true');
+  for (let index = 0; index < 28; index++) {
+    const piece = newElement('i');
+    const angle = (index / 28) * 2 * Math.PI;
+    const radius = 20 + (index % 5) * 2.5;
+    piece.style.setProperty('--x', (Math.cos(angle) * radius) + 'vmin');
+    piece.style.setProperty('--y', (Math.sin(angle) * radius + 12) + 'vmin');
+    piece.style.setProperty('--spin', ((index % 2 ? 1 : -1) * (180 + index * 19)) + 'deg');
+    piece.style.setProperty('--delay', ((index % 3) * 35) + 'ms');
+    piece.style.setProperty('--color', colors[index % colors.length]);
+    layer.append(piece);
+  }
+  pane.append(layer);
+  setTimeout(() => layer.remove(), 1200);
+}
+
+function finishPromotion(quiz) {
+  if (state.quiz !== quiz || !quiz?.promotion) return;
+  stopPronunciation();
+  delete quiz.promotion;
+  save();
+  renderBonusOffer(quiz);
 }
 
 function chooseBonus(quiz, accepted) {
-  if (state.quiz !== quiz || quiz?.phase !== 'bonusOffer') return;
+  if (state.quiz !== quiz || quiz?.phase !== 'bonusOffer' || quiz.promotion) return;
   if (!accepted) {
     state.quiz = null;
     returnToMine(state.status);
@@ -2182,22 +2693,54 @@ function finishMiningResult(quiz, completion = '') {
   let remaining = '남은 광맥 ' + remainingOres(state.map) + '곳.';
   if (mineCleared()) {
     remaining = isFinalMine()
-      ? '캠페인 완주! 교육과정 단어 ' + WORDS.length.toLocaleString() + '개를 배웠어요.'
+      ? '캠페인 완주! ' + (course.id === 'vi' ? '베트남어 항목 ' : '교육과정 단어 ') +
+        course.words.length.toLocaleString() + '개를 배웠어요.'
       : '광석을 모두 캤어요. 사다리로 나가 보세요.';
   }
   quiz.phase = 'bonusOffer';
   quiz.question = null;
   clearTimeout(quizTimer);
   commit(progress + ' ' + ore + ' 광석 1개를 얻었어요. ' + remaining);
-  renderBonusOffer(quiz);
+  if (quiz.promotion) renderPromotion(quiz, true);
+  else renderBonusOffer(quiz);
 }
 
-function failMining(quiz, timedOut) {
+function failMining(quiz, timedOut, choice) {
+  const question = quiz.question;
   const challenge = quiz.kind === 'bonus' ? '추가 채광' : '채광';
   const reason = timedOut
     ? '시간 초과로 ' + challenge + '에 실패했어요.'
-    : '오답으로 ' + challenge + '에 실패했어요. 정답은 ' + quiz.question.correct + '입니다.';
+    : '오답으로 ' + challenge + '에 실패했어요.' + (question ? ' 정답은 ' + question.correct + '입니다.' : '');
   endMiningAttempt(quiz, reason);
+  if (question) showMiningFeedback(question, choice, timedOut, quiz.kind === 'base' ? quiz : null);
+}
+
+function showMiningFeedback(question, choice, timedOut, retry) {
+  const word = byId(question.id);
+  const pane = showModal('feedback', timedOut ? '채광 실패 · 시간 초과' : '채광 실패 · 오답');
+  pane.append(newElement('p', retry ? '광석을 얻으려면 모든 문제를 맞혀야 해요.' : '기본 광석은 이미 인벤토리에 있어요.', 'support'));
+  if (choice && !timedOut) pane.append(newElement('p', '내 답: ' + choice, 'support'));
+  pane.append(newElement('p', '정답: ' + question.correct));
+  if (question.explanation) pane.append(newElement('p', question.explanation, 'support'));
+  const card = vocabularyCard(word);
+  const heading = newElement('div', null, 'journal-word-heading');
+  heading.append(card.firstElementChild, pronunciationButton(word, supportsSpeech));
+  card.prepend(heading);
+  const controls = [];
+  const selected = course.words.find(entry =>
+    (question.mode === 'meaning' || question.mode === 'listening' ? entry.gloss : entry.word) === choice);
+  if (selected && course.recordedWords.has(selected.id)) {
+    controls.push(button('listenWrongAnswer', '선택한 답 듣기', () => speakWord(selected)));
+  }
+  if (retry) controls.push(button('retryVein', '같은 광맥 다시 도전', () => {
+    hideModal();
+    if (state.view === 'mine' && state.veins[retry.tile] === retry && state.map[retry.tile] === retry.ore) {
+      mineTile(retry.tile, retry.ore);
+    }
+  }, true));
+  controls.push(button('closeFeedback', '광산으로 돌아가기', hideModal, !retry));
+  actions(pane, ...controls);
+  pane.append(card);
 }
 
 function abandonMining() {
@@ -2215,7 +2758,6 @@ function endMiningAttempt(quiz, message) {
     state.veins[quiz.tile] = quiz;
   }
   state.quiz = null;
-  state.levelLesson = null;
   const next = quiz.kind === 'bonus'
     ? '기본 광석은 인벤토리에 있어요.'
     : '광맥을 다시 캐면 0점부터 시작해요.';
@@ -2236,6 +2778,147 @@ function updateQuizTimer(question, timer, label) {
   if (label.textContent !== text) label.textContent = text;
   timer.classList.toggle('urgent', seconds <= 2);
   quizTimer = setTimeout(() => updateQuizTimer(question, timer, label), Math.min(remaining, 25));
+}
+
+function vietnameseKeyboard(field) {
+  const keyboard = newElement('div', null, 'vietnamese-keyboard');
+  const letters = newElement('div', null, 'vietnamese-keys');
+  letters.setAttribute('aria-label', '베트남어 글자');
+  for (const letter of 'ăâđêôơư') {
+    const key = button('insert-' + letter, letter, () => {
+      field.setRangeText(letter, field.selectionStart, field.selectionEnd, 'end');
+      field.focus({ preventScroll: true });
+    });
+    key.lang = 'vi';
+    letters.append(key);
+  }
+  const tones = newElement('div', null, 'vietnamese-keys');
+  tones.setAttribute('aria-label', '성조 부호');
+  for (const [tone, mark] of [
+    ['ngang', '–'], ['huyền', '◌̀'], ['sắc', '◌́'], ['hỏi', '◌̉'], ['ngã', '◌̃'], ['nặng', '◌̣'],
+  ]) {
+    const key = button('mark-' + tone, mark, () => {
+      const caret = field.selectionStart;
+      const preceding = field.value.slice(0, caret).match(/\p{L}\p{M}*$/u)?.[0];
+      const marked = preceding && changeVowelTone(preceding, tone);
+      if (marked) field.setRangeText(marked, caret - preceding.length, caret, 'end');
+      field.focus({ preventScroll: true });
+    });
+    key.setAttribute('aria-label', tone + ' 성조');
+    tones.append(key);
+  }
+  keyboard.append(newElement('p', '성조 버튼은 커서 바로 앞 모음에 부호를 붙여요.', 'support'), letters, tones);
+  return keyboard;
+}
+
+function renderSpellingQuestion(pane, item, awaitingAudio) {
+  const form = newElement('form', null, 'spelling-form');
+  const field = newElement('input');
+  field.setAttribute('aria-label', course.name + ' 단어');
+  field.lang = course.lang;
+  field.inputMode = 'text';
+  field.autocomplete = 'off';
+  field.autocapitalize = 'none';
+  field.spellcheck = false;
+  field.required = true;
+  field.maxLength = 80;
+  field.placeholder = course.name + ' 단어';
+  const submit = newElement('button', '정답 제출', 'primary');
+  submit.dataset.quizSubmit = '';
+  form.append(field, submit);
+  if (course.id === 'vi') form.append(vietnameseKeyboard(field));
+  form.onsubmit = event => {
+    event.preventDefault();
+    answer(field.value, item);
+  };
+  pane.append(form);
+  if (!awaitingAudio) field.focus({ preventScroll: true });
+  updateMiningViewport();
+}
+
+function renderSentenceQuestion(pane, item) {
+  const selected = [];
+  const response = newElement('div', null, 'sentence-answer');
+  response.setAttribute('aria-label', '고른 순서');
+  const options = newElement('div', null, 'sentence-options');
+  options.setAttribute('aria-label', '배열할 표현');
+  const submit = button('submitSentence', '정답 제출',
+    () => answer(selected.map(index => item.tokens[index]).join(' '), item), true);
+  submit.dataset.quizSubmit = '';
+  const tokens = item.tokens.map((text, index) => {
+    const token = button('sentence-token-' + index, text, () => {
+      if (selected.includes(index)) return;
+      selected.push(index);
+      redraw();
+      (tokens.find(option => !option.disabled) || submit).focus({ preventScroll: true });
+    });
+    token.lang = 'vi';
+    return token;
+  });
+  options.append(...tokens);
+  pane.append(response, options);
+  actions(pane, submit);
+  redraw();
+
+  function redraw() {
+    for (const [index, token] of tokens.entries()) token.disabled = selected.includes(index);
+    submit.disabled = selected.length !== tokens.length;
+    const chips = selected.map((index, position) => {
+      const chip = button('selected-token-' + index, item.tokens[index], () => {
+        selected.splice(position, 1);
+        redraw();
+        tokens[index].focus({ preventScroll: true });
+      });
+      chip.lang = 'vi';
+      return chip;
+    });
+    response.replaceChildren(...(chips.length ? chips : [newElement('p', '표현을 순서대로 누르세요.', 'support')]));
+  }
+}
+
+function prepareListening(quiz, item, word, replay, timer, label) {
+  const controls = [...modalBody.querySelectorAll('.choices button, .spelling-form input, .spelling-form button')];
+  for (const control of controls) control.disabled = true;
+  timer.hidden = true;
+  const status = newElement('p', null, 'support');
+  status.setAttribute('role', 'status');
+  replay.after(status);
+  replay.onclick = start;
+  start();
+
+  function start() {
+    replay.disabled = true;
+    status.textContent = '발음을 재생하고 있어요.';
+    quizTimer = setTimeout(() => finish('unavailable'), 12000);
+    speakWord(word, finish);
+  }
+
+  function finish(result) {
+    if (state.quiz !== quiz || quiz.question !== item) return;
+    clearTimeout(quizTimer);
+    replay.disabled = false;
+    if (result === 'blocked') {
+      status.textContent = '발음 듣기를 눌러 문제를 시작하세요.';
+      replay.textContent = '발음 듣기';
+      return;
+    }
+    if (result === 'unavailable') {
+      stopPronunciation();
+      quiz.question = questionFor(word, state.turn, quiz, 'meaning');
+      quiz.question.audioUnavailable = true;
+      save();
+      renderQuiz();
+      return;
+    }
+    status.remove();
+    timer.hidden = false;
+    for (const control of controls) control.disabled = false;
+    replay.textContent = '다시 듣기';
+    replay.onclick = () => speakWord(word);
+    item.deadline = Date.now() + item.timeLimit;
+    save();
+    updateQuizTimer(item, timer, label);
+  }
 }
 
 function renderQuiz() {
@@ -2261,42 +2944,38 @@ function renderQuiz() {
   progress.setAttribute('aria-label', '채광 점수');
   pane.append(progress);
 
+  if (item.audioUnavailable) {
+    pane.append(newElement('p', '발음을 재생할 수 없어 뜻 고르기로 바꿨어요.', 'support'));
+  }
   pane.append(marked(item.prompt));
-  if (item.mode === 'listening' || item.mode === 'spelling') {
-    pane.append(button('replayQuestion', '다시 듣기', () => speakWord(word)));
-  }
-  if (item.mode === 'spelling') {
-    const form = newElement('form', null, 'spelling-form');
-    const field = newElement('input');
-    field.setAttribute('aria-label', '영어 단어');
-    field.lang = 'en';
-    field.inputMode = 'text';
-    field.autocomplete = 'off';
-    field.autocapitalize = 'none';
-    field.spellcheck = false;
-    field.required = true;
-    field.maxLength = 80;
-    field.placeholder = '영어 단어';
-    form.append(field, newElement('button', '정답 제출', 'primary'));
-    form.onsubmit = event => {
-      event.preventDefault();
-      answer(field.value, item);
-    };
-    pane.append(form);
-    field.focus({ preventScroll: true });
-    updateMiningViewport();
-  } else {
-    const choices = newElement('div', null, 'choices');
-    choices.append(...item.options.map((option, index) => button('choice-' + index, option, () => answer(option, item))));
-    pane.append(choices);
-  }
   if (item.deadline === undefined) {
     // Add the deadline once for a question saved before the timer existed.
-    item.timeLimit ??= item.mode === 'spelling' ? SPELLING_TIME_MS : choiceTimeLimit(item.mode, item.prompt, item.options);
-    item.deadline = item.prompt.startsWith('뜻에 맞는 단어:') ? null : Date.now() + item.timeLimit;
+    item.timeLimit ??= item.mode === 'spelling' ? (course.id === 'vi' ? 40000 : SPELLING_TIME_MS) :
+      choiceTimeLimit(item.mode, item.prompt, item.options);
+    item.deadline = isListeningMode(item.mode) ? null : Date.now() + item.timeLimit;
     save();
   }
-  if (item.deadline != null) {
+  const awaitingAudio = isListeningMode(item.mode) && item.deadline === null;
+  let replay;
+  if (isListeningMode(item.mode)) {
+    replay = button('replayQuestion', awaitingAudio ? '발음 듣기' : '다시 듣기', () => speakWord(word));
+    pane.append(replay);
+  }
+  if (item.mode === 'spelling') renderSpellingQuestion(pane, item, awaitingAudio);
+  else if (item.mode === 'word-order') renderSentenceQuestion(pane, item);
+  else {
+    const choices = newElement('div', null, 'choices');
+    choices.append(...item.options.map((option, index) => {
+      const choice = button('choice-' + index, option, () => answer(option, item));
+      choice.dataset.quizSubmit = '';
+      if (['word', 'tone-mark', 'tone-listening', 'sound-listening', 'situation'].includes(item.mode)) {
+        choice.lang = course.lang;
+      }
+      return choice;
+    }));
+    pane.append(choices);
+  }
+  if (item.deadline != null || awaitingAudio) {
     const timer = newElement('span', null, 'quiz-timer');
     timer.setAttribute('role', 'timer');
     timer.setAttribute('aria-label', '남은 시간');
@@ -2306,8 +2985,12 @@ function renderQuiz() {
     const label = newElement('span');
     timer.append(clock, label);
     meta.append(timer);
+    if (awaitingAudio) {
+      prepareListening(quiz, item, word, replay, timer, label);
+      return;
+    }
     updateQuizTimer(item, timer, label);
-    if (item.mode !== 'word' && state.quiz?.question === item && spokenQuestion !== item) {
+    if (isListeningMode(item.mode) && state.quiz?.question === item && spokenQuestion !== item) {
       spokenQuestion = item;
       speakWord(word);
     }
@@ -2328,6 +3011,7 @@ function repeatMovement() {
 
 function requestPanel(open) {
   if (modal.open) return;
+  tapWalk = queuedTap = null;
   if (fallbackMoving || mineScene?.busy) pendingPanel = open;
   else open();
 }
@@ -2337,10 +3021,32 @@ $('equipment').onclick = () => requestPanel(openEquipment);
 $('journal').onclick = () => requestPanel(openJournal);
 $('shopShortcut').onclick = () => requestPanel(useShopShortcut);
 $('worldMap').onclick = () => requestPanel(openWorldMap);
+$('coursePicker').onclick = () => requestPanel(openCoursePicker);
+$('mineStage').addEventListener('click', event => {
+  if (event.target.closest('button') || modal.open) return;
+  const inside = element => {
+    const bounds = element.getBoundingClientRect();
+    return event.clientX >= bounds.left && event.clientX < bounds.right &&
+      event.clientY >= bounds.top && event.clientY < bounds.bottom;
+  };
+  if (inside($('gameHud')) || inside($('gameDialogue'))) return;
+  const stage = $('mineStage').getBoundingClientRect();
+  const scroll = worldScroll();
+  tapWorld({
+    x: Math.floor(((event.clientX - stage.left) * cameraSize.width / stage.width + scroll.x) / CELL_SIZE),
+    y: Math.floor(((event.clientY - stage.top) * cameraSize.height / stage.height + scroll.y) / CELL_SIZE),
+  });
+});
+document.addEventListener('click', event => {
+  const control = event.target.closest?.('button:not(.tile):not([data-quiz-submit])');
+  if (control && !control.disabled) playFeedback('click');
+}, { capture: true });
 modal.addEventListener('cancel', event => {
   event.preventDefault();
-  if (dialogView === 'quiz' || dialogView === 'level-up') abandonMining();
+  if (dialogView === 'quiz') abandonMining();
+  else if (dialogView === 'promotion') finishPromotion(state.quiz);
   else if (dialogView === 'bonus-offer') chooseBonus(state.quiz, false);
+  else if (dialogView === 'curriculum-tones') openCurriculum();
   else hideModal();
 });
 document.addEventListener('keydown', event => {
@@ -2350,12 +3056,14 @@ document.addEventListener('keydown', event => {
   if (direction) {
     event.preventDefault();
     if (event.repeat) return;
+    tapWalk = queuedTap = null;
     heldKeys.set(event.code, direction);
     repeatMovement();
     return;
   }
   if (event.code !== 'Space' || event.repeat || event.target.closest?.('button:not(.tile), a')) return;
   event.preventDefault();
+  tapWalk = queuedTap = null;
   if (worldCell(state.position)?.tile === 'H') openShop();
   else useTile(directionTarget(facing), 'swing');
 });
@@ -2370,14 +3078,19 @@ if (typeof ResizeObserver === 'function') {
   const cameraLayoutObserver = new ResizeObserver(updateCameraLayout);
   for (const id of ['mineStage', 'gameHud', 'gameDialogue']) cameraLayoutObserver.observe($(id));
 }
-if (state.view === 'mine' && state.levelLesson) {
-  renderLevelLesson();
-} else if (state.view === 'mine' && state.quiz) {
+resumeMining();
+
+function resumeMining() {
+  if (state.view !== 'mine') return;
+  if (!state.quiz) return;
   // Older saves may have stopped on a mining result screen.
   if (state.quiz.saved?.timedOut) failMining(state.quiz, true);
   else if (['feedback', 'bonusLost'].includes(state.quiz.phase)) failMining(state.quiz, false);
   else if (['baseDone', 'bonusWon'].includes(state.quiz.phase)) finishMiningResult(state.quiz);
-  else if (state.quiz.phase === 'bonusOffer') renderBonusOffer(state.quiz);
+  else if (state.quiz.phase === 'bonusOffer') {
+    if (state.quiz.promotion) renderPromotion(state.quiz);
+    else renderBonusOffer(state.quiz);
+  }
   else if (!state.quiz.question) nextQuestion();
   else renderQuiz();
 }
