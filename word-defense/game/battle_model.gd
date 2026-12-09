@@ -2,8 +2,10 @@ class_name DefenseBattle
 extends RefCounted
 ## Deterministic single-lane simulation. Cadence and flight use the real-time clock.
 
-const STAGE_WAVES: Array[int] = [5, 5, 5, 7, 7, 7, 10, 10, 10, 10]
-const MAX_WAVES := 76
+const Course = preload("res://game/course.gd")
+const INTRO_WAVES: Array[int] = [5, 5, 5, 7, 7, 7, 10, 10, 10, 10]
+const INTRO_TOTAL := 76
+const EXTENDED_STAGE_WAVES := 5
 const MAX_TRAPS_PER_WAVE := 2
 const REPAIR_BETWEEN_WAVES := 2
 const SPAWN_REACH := 1.02
@@ -22,32 +24,42 @@ const RANGED_WEAPONS := ["crossbow", "bow", "sling"]
 const TRAP_RADIUS := 0.13
 const TRAP_SPEED_MULTIPLIER := 0.50
 const WEAPON_SPECS := {
-	"bow": {"damage": 1.15, "power_step": 0.30, "reach": 0.52, "range_step": 0.025, "flight": 0.12, "cadence": 1.24, "reload": 4, "capacity_step": 4},
-	"sling": {"damage": 0.68, "power_step": 0.25, "reach": 0.38, "range_step": 0.025, "flight": 0.10, "cadence": 1.11, "reload": 4, "capacity_step": 4},
-	"crossbow": {"damage": 3.05, "power_step": 0.36, "reach": 0.68, "range_step": 0.028, "flight": 0.16, "cadence": 1.78, "reload": 2, "capacity_step": 2, "unlock_cost": 24},
+	"bow": {"damage": 1.15, "power_step": 0.30, "reach": 0.52, "range_step": 0.025, "flight": 0.55, "cadence": 1.24, "reload": 4, "capacity_step": 4},
+	"sling": {"damage": 0.68, "power_step": 0.25, "reach": 0.38, "range_step": 0.025, "flight": 0.48, "cadence": 1.11, "reload": 4, "capacity_step": 4},
+	"crossbow": {"damage": 3.05, "power_step": 0.36, "reach": 0.68, "range_step": 0.028, "flight": 0.66, "cadence": 1.78, "reload": 2, "capacity_step": 2, "unlock_cost": 24},
 	"trap": {"damage": 3.0, "power_step": 0.0, "reach": 0.35, "range_step": 0.0},
 }
+const BOSS_ROTATION := ["boss", "banshee", "matriarch", "warden", "staglord"]
 const ENEMY_SPECS := {
-	"walker": {"speed": 0.029, "loot": 3, "breach": 1},
-	"runner": {"speed": 0.042, "loot": 5, "breach": 1},
-	"armor": {"speed": 0.023, "loot": 7, "breach": 2},
-	"dog": {"speed": 0.055, "loot": 3, "breach": 1},
-	"shield": {"speed": 0.021, "loot": 8, "breach": 2},
-	"bear": {"speed": 0.033, "loot": 12, "breach": 4},
-	"boss": {"speed": 0.017, "loot": 30, "breach": 6},
+	"walker": {"name": "일반 좀비", "speed": 0.029, "loot": 3, "breach": 1},
+	"runner": {"name": "질주 좀비", "speed": 0.042, "loot": 5, "breach": 1},
+	"armor": {"name": "철갑병", "speed": 0.023, "loot": 7, "breach": 2},
+	"dog": {"name": "개 좀비", "speed": 0.055, "loot": 3, "breach": 1},
+	"shield": {"name": "나무 방패병", "speed": 0.021, "loot": 8, "breach": 2},
+	"bear": {"name": "곰 좀비", "speed": 0.033, "loot": 12, "breach": 4},
+	"courier": {"name": "전령", "speed": 0.045, "loot": 5, "breach": 1},
+	"herbalist": {"name": "약초꾼", "speed": 0.028, "loot": 3, "breach": 1},
+	"smith": {"name": "대장장이", "speed": 0.024, "loot": 7, "breach": 2},
+	"ferryman": {"name": "늪지 뱃사공", "speed": 0.030, "loot": 5, "breach": 2},
+	"pilgrim": {"name": "순례자", "speed": 0.026, "loot": 4, "breach": 1},
+	"boss": {"name": "보스 좀비", "speed": 0.017, "loot": 30, "breach": 6, "hp_scale": 1.0, "light_damage": 0.63},
+	"banshee": {"name": "종지기", "speed": 0.022, "loot": 30, "breach": 7, "hp_scale": 1.08, "light_damage": 0.66},
+	"matriarch": {"name": "포자 여왕", "speed": 0.016, "loot": 30, "breach": 8, "hp_scale": 1.18, "light_damage": 0.68},
+	"warden": {"name": "철문 간수장", "speed": 0.014, "loot": 30, "breach": 9, "hp_scale": 1.25, "light_damage": 0.58},
+	"staglord": {"name": "녹각 군주", "speed": 0.020, "loot": 30, "breach": 10, "hp_scale": 1.42, "light_damage": 0.64},
 }
-# Entries are [wave time, kind, HP]. Only the first enemy starts in bow range.
+# Entries are [wave time, kind, HP]. Only the first enemy spawns closer to the wall.
 const WAVE_SCHEDULES := [
 	[
 		[0.0, "walker", 2],
 		[6.5, "walker", 2],
-		[12.0, "walker", 2],
+		[12.0, "herbalist", 2],
 		[17.0, "runner", 2],
 		[22.0, "walker", 2],
 		[23.3, "walker", 2],
 		[28.0, "walker", 2],
 		[29.4, "walker", 2],
-		[31.0, "runner", 2],
+		[31.0, "courier", 2],
 		[36.0, "walker", 2],
 		[37.4, "walker", 2],
 		[38.8, "walker", 2],
@@ -58,13 +70,15 @@ const WAVE_SCHEDULES := [
 		[7.0, "runner", 2],
 		[11.0, "walker", 3],
 		[11.8, "walker", 3],
+		[12.2, "walker", 3],
 		[12.6, "walker", 3],
 		[13.4, "walker", 3],
-		[17.5, "armor", 5],
+		[17.5, "smith", 5],
 		[21.5, "runner", 2],
 		[23.0, "dog", 1],
+		[23.4, "dog", 1],
 		[28.0, "walker", 3],
-		[29.0, "walker", 3],
+		[29.0, "pilgrim", 3],
 		[30.0, "walker", 3],
 		[33.5, "armor", 5],
 		[37.0, "runner", 2],
@@ -82,15 +96,18 @@ const WAVE_SCHEDULES := [
 		[13.2, "walker", 4],
 		[13.8, "walker", 4],
 		[14.4, "walker", 4],
+		[14.8, "dog", 1],
 		[20.0, "armor", 7],
-		[21.3, "runner", 3],
+		[21.3, "courier", 3],
 		[24.0, "runner", 3],
-		[25.0, "walker", 4],
+		[25.0, "ferryman", 4],
 		[29.0, "walker", 4],
 		[29.5, "walker", 4],
+		[29.75, "dog", 1],
 		[30.0, "walker", 4],
 		[30.5, "walker", 4],
 		[31.0, "walker", 4],
+		[31.4, "walker", 4],
 		[37.0, "armor", 8],
 		[38.4, "shield", 7],
 		[43.0, "runner", 4],
@@ -99,13 +116,15 @@ const WAVE_SCHEDULES := [
 		[51.0, "armor", 8],
 	],
 ]
-const LATE_WAVE_COUNTS := [24, 24, 24, 24, 26, 26, 27, 28, 28, 28, 30, 30]
+const LATE_BASE_COUNTS := [24, 24, 24, 24, 26, 26, 27, 28, 28, 28, 30, 30]
+const HORDE_GROUP_SIZE := 6
+const HORDE_SPACING := 0.72
 const LATE_GROUPS := [
-	["walker", "dog", "walker", "walker", "shield", "walker"],
-	["runner", "walker", "bear", "walker", "armor", "dog"],
-	["walker", "shield", "walker", "runner", "walker", "walker"],
-	["armor", "dog", "runner", "walker", "bear", "walker"],
-	["walker", "runner", "shield", "walker", "dog", "walker"],
+	["walker", "dog", "herbalist", "walker", "shield", "pilgrim"],
+	["runner", "pilgrim", "bear", "walker", "smith", "dog"],
+	["herbalist", "shield", "walker", "courier", "ferryman", "walker"],
+	["armor", "dog", "runner", "herbalist", "bear", "walker"],
+	["walker", "courier", "shield", "pilgrim", "dog", "ferryman"],
 ]
 const WAVE_CLEAR_COINS := [26, 30, 36, 40, 50, 42, 44, 46, 48, 60, 52, 54, 56, 58, 72]
 
@@ -137,10 +156,11 @@ var _next_shot_id: int = 1
 var _events: Array[Dictionary] = []
 var _projectiles: Array[Dictionary] = []
 var _cooldowns: Dictionary = {}
+var _cooldown_lengths: Dictionary = {}
 
 
 func begin_next_wave() -> bool:
-	if phase not in ["ready", "intermission"] or wave >= MAX_WAVES:
+	if phase not in ["ready", "intermission"] or wave >= total_waves():
 		return false
 	wave += 1
 	phase = "wave"
@@ -151,41 +171,86 @@ func begin_next_wave() -> bool:
 	trap_uses.clear()
 	_projectiles.clear()
 	_cooldowns.clear()
+	_cooldown_lengths.clear()
 	_events.append({"type": "wave_start", "wave": wave, "stage": stage_number(), "stage_wave": stage_wave()})
 	_spawn_due()
 	return true
 
 
 func begin_next_stage() -> bool:
-	if phase != "stage_clear" or wave >= MAX_WAVES:
+	if phase != "stage_clear" or wave >= total_waves():
 		return false
 	phase = "intermission"
 	return begin_next_wave()
 
 
+static func stage_count() -> int:
+	return Course.data["stages"].size()
+
+
+static func waves_in_stage(stage: int) -> int:
+	return INTRO_WAVES[stage - 1] if stage <= INTRO_WAVES.size() else EXTENDED_STAGE_WAVES
+
+
+static func total_waves() -> int:
+	if stage_count() >= INTRO_WAVES.size():
+		return INTRO_TOTAL + (stage_count() - INTRO_WAVES.size()) * EXTENDED_STAGE_WAVES
+	var total := 0
+	for index in stage_count():
+		total += INTRO_WAVES[index]
+	return total
+
+
 static func stage_for_wave(global_wave: int) -> int:
-	var remaining := clampi(global_wave, 1, MAX_WAVES)
-	for index in STAGE_WAVES.size():
-		if remaining <= STAGE_WAVES[index]:
+	var remaining := clampi(global_wave, 1, total_waves())
+	if remaining > INTRO_TOTAL:
+		return INTRO_WAVES.size() + ceili(float(remaining - INTRO_TOTAL) / EXTENDED_STAGE_WAVES)
+	for index in INTRO_WAVES.size():
+		if remaining <= INTRO_WAVES[index]:
 			return index + 1
-		remaining -= STAGE_WAVES[index]
-	return STAGE_WAVES.size()
+		remaining -= INTRO_WAVES[index]
+	return stage_count()
 
 
 static func stage_wave_for_wave(global_wave: int) -> int:
-	if global_wave <= 0:
-		return 0
-	var remaining := mini(global_wave, MAX_WAVES)
-	for count in STAGE_WAVES:
+	var remaining := clampi(global_wave, 0, total_waves())
+	if remaining > INTRO_TOTAL:
+		return 1 + (remaining - INTRO_TOTAL - 1) % EXTENDED_STAGE_WAVES
+	for count in INTRO_WAVES:
 		if remaining <= count:
 			return remaining
 		remaining -= count
-	return STAGE_WAVES[-1]
+	return 0
 
 
 static func is_boss_wave(global_wave: int) -> bool:
 	var local := stage_wave_for_wave(global_wave)
 	return local > 0 and local % 5 == 0
+
+
+static func is_boss_kind(kind: String) -> bool:
+	return boss_tier(kind) > 0
+
+
+## The renderer uses the same tier as the campaign's encounter order.
+static func boss_tier(kind: String) -> int:
+	return BOSS_ROTATION.find(kind) + 1
+
+
+static func enemy_name(kind: String) -> String:
+	return str(ENEMY_SPECS[kind]["name"]) if ENEMY_SPECS.has(kind) else kind
+
+
+## Use stage-local fifths so resuming a checkpoint yields the same boss.
+static func boss_kind_for_wave(global_wave: int) -> String:
+	if not is_boss_wave(global_wave) or global_wave > total_waves():
+		return ""
+	var encounter := floori(stage_wave_for_wave(global_wave) / 5.0)
+	var previous := stage_for_wave(global_wave) - 1
+	for stage_index in mini(previous, INTRO_WAVES.size()):
+		encounter += floori(INTRO_WAVES[stage_index] / 5.0)
+	encounter += maxi(0, previous - INTRO_WAVES.size())
+	return BOSS_ROTATION[(encounter - 1) % BOSS_ROTATION.size()]
 
 
 func stage_number() -> int:
@@ -197,14 +262,14 @@ func stage_wave() -> int:
 
 
 func stage_limit() -> int:
-	return STAGE_WAVES[stage_number() - 1]
+	return waves_in_stage(stage_number())
 
 
 static func _difficulty_rank(global_wave: int) -> int:
 	if global_wave <= 5:
 		return maxi(1, global_wave)
 	# Preserve the tutorial and stretch the difficulty ramp over the campaign.
-	return 5 + floori(float(global_wave - 5) * 10.0 / float(MAX_WAVES - 5))
+	return 5 + floori(float(mini(global_wave, INTRO_TOTAL) - 5) * 10.0 / float(INTRO_TOTAL - 5))
 
 
 func step(dt: float, projectile_dt: float = -1.0) -> void:
@@ -236,6 +301,21 @@ func remaining_enemies() -> int:
 	if phase != "wave":
 		return 0
 	return enemies.size() + (_schedule().size() - _spawn_index)
+
+
+## All kinds scheduled in this wave, including later groups yet to spawn.
+func wave_enemy_kinds() -> Array[String]:
+	var kinds: Array[String] = []
+	for entry: Array in _active_schedule:
+		var kind: String = entry[1]
+		if kind not in kinds:
+			kinds.append(kind)
+	return kinds
+
+
+## The battlefield reads the timing of active shots. It does not modify these records.
+func projectiles_in_flight() -> Array[Dictionary]:
+	return _projectiles
 
 
 func get_cost(weapon: String) -> int:
@@ -338,6 +418,17 @@ func next_weapon_damage(weapon: String) -> float:
 	if not weapons.has(weapon):
 		return 0.0
 	return _damage_at_rank(weapon, int(weapons[weapon]["power"]) + 1)
+
+
+## Fill fraction for an acquired weapon's current firing interval, regardless of ammo.
+func weapon_cooldown_progress(weapon: String) -> float:
+	if weapon not in RANGED_WEAPONS or int(weapons[weapon]["level"]) <= 0:
+		return 0.0
+	var remaining := float(_cooldowns.get(weapon, 0.0))
+	if phase != "wave" or remaining <= 0.00001:
+		return 1.0
+	var duration := float(_cooldown_lengths[weapon])
+	return clampf(1.0 - remaining / duration, 0.0, 1.0)
 
 
 ## Magazine-size addition for the next successful capacity upgrade, not an ammo grant.
@@ -445,7 +536,10 @@ func _fire_ready_weapons(dt: float) -> void:
 		if primary.is_empty():
 			continue
 		state["ammo"] = int(state["ammo"]) - 1
-		_cooldowns[weapon] = float(WEAPON_SPECS[weapon]["cadence"]) * pow(RATE_MULTIPLIER_PER_RANK, float(state["rate"]))
+		var interval := float(WEAPON_SPECS[weapon]["cadence"]) * pow(RATE_MULTIPLIER_PER_RANK, float(state["rate"]))
+		_cooldowns[weapon] = interval
+		# Keep the interval that actually began if a rate upgrade occurs mid-cycle.
+		_cooldown_lengths[weapon] = interval
 		var salvo_size: int = 1 + int(state["projectiles"])
 		var selected: Dictionary = {}
 		for index in range(salvo_size):
@@ -486,9 +580,9 @@ func _preferred_target(weapon: String, excluded: Dictionary = {}) -> Dictionary:
 			closest = enemy
 		if weapon != "crossbow":
 			continue
-		if enemy["kind"] == "boss" and (best_boss.is_empty() or x < float(best_boss["x"])):
+		if is_boss_kind(enemy["kind"]) and (best_boss.is_empty() or x < float(best_boss["x"])):
 			best_boss = enemy
-		if enemy["kind"] in ["armor", "shield"] and (best_armored.is_empty() or x < float(best_armored["x"])):
+		if enemy["kind"] in ["armor", "shield", "smith"] and (best_armored.is_empty() or x < float(best_armored["x"])):
 			best_armored = enemy
 	if not best_boss.is_empty():
 		return best_boss
@@ -512,23 +606,42 @@ func _schedule() -> Array:
 
 func _build_late_schedule(wave_number: int) -> Array:
 	var rank := _difficulty_rank(wave_number)
-	var count: int = int(LATE_WAVE_COUNTS[rank - WAVE_SCHEDULES.size() - 1])
+	var count: int = LATE_BASE_COUNTS[rank - WAVE_SCHEDULES.size() - 1]
+	var boss_kind := boss_kind_for_wave(wave_number)
 	var schedule: Array = []
 	var group_interval: float = 14.5 - (rank - 4) * 0.15
 	for index in range(count):
-		var group: int = floori(float(index) / 6.0)
-		var slot: int = index % 6
+		var group := floori(float(index) / HORDE_GROUP_SIZE)
+		var slot := index % HORDE_GROUP_SIZE
 		var pattern: Array = LATE_GROUPS[(group + wave_number - 4) % LATE_GROUPS.size()]
 		var kind: String = "walker" if index == 0 else str(pattern[slot])
-		var time: float = group * group_interval + slot * 0.72
-		if is_boss_wave(wave_number) and index == count - 1:
-			kind = "boss"
+		var time: float = group * group_interval + slot * HORDE_SPACING
+		if not boss_kind.is_empty() and index == count - 1:
+			kind = boss_kind
 			# Give a distinct beat between the escorts and the boss entering.
 			time = maxf(time, float(schedule.back()[0]) + 4.5)
 		var hp := _late_enemy_hp(kind, rank)
-		if kind == "boss":
-			hp = 32 + (stage_for_wave(wave_number) - 1) * 5 + (10 if stage_wave_for_wave(wave_number) == 10 else 0)
+		if kind == boss_kind:
+			var base_hp := 32 + (mini(stage_for_wave(wave_number), 15) - 1) * 5 + (10 if stage_wave_for_wave(wave_number) == 10 else 0)
+			hp = roundi(base_hp * float(ENEMY_SPECS[kind]["hp_scale"]))
 		schedule.append([time, kind, hp])
+	# Fill gaps between existing escorts without delaying the last spawn or the boss beat.
+	var extras := 3 if count == 24 else (5 if count >= 30 else 4)
+	var groups := ceili(float(count) / HORDE_GROUP_SIZE)
+	var escorts := count - (0 if boss_kind.is_empty() else 1)
+	for group in range(groups - 1, -1, -1):
+		var start := group * HORDE_GROUP_SIZE
+		var slots := mini(escorts - start, HORDE_GROUP_SIZE)
+		if slots < 2:
+			continue
+		var anchor := start + mini((wave_number + group) % 3, slots - 2)
+		var next_kind: String = schedule[anchor + 1][1]
+		var kind := "walker" if (group + wave_number) % 3 == 0 and next_kind in ["walker", "armor", "shield"] else "dog"
+		var time: float = float(schedule[anchor][0]) + HORDE_SPACING * 0.5
+		schedule.insert(anchor + 1, [time, kind, _late_enemy_hp(kind, rank)])
+		extras -= 1
+		if extras == 0:
+			break
 	return schedule
 
 
@@ -536,11 +649,11 @@ func _late_enemy_hp(kind: String, wave_number: int) -> int:
 	match kind:
 		"dog":
 			return 1 if wave_number < 7 else 2
-		"runner":
+		"runner", "courier":
 			return 3 + floori((wave_number - 4) / 3.0)
 		"armor":
 			return 8 + wave_number - 4
-		"shield":
+		"shield", "smith":
 			return 6 + floori((wave_number - 4) / 2.0)
 		"bear":
 			return 11 + wave_number - 4
@@ -617,7 +730,7 @@ func _move_through_barricade(enemy: Dictionary, x: float, speed: float, travel_t
 		if not bool(enemy.get("barricade_crossed", false)):
 			enemy["barricade_crossed"] = true
 			if barricade_hp > 0:
-				_damage_barricade(int(ENEMY_SPECS[str(enemy["kind"])]["breach"]))
+				_damage_barricade(int(ENEMY_SPECS[str(enemy["kind"])]["breach"]), int(enemy["id"]))
 	if barricade_hp > 0 and x <= BARRICADE_X and x > BARRICADE_SLOW_END:
 		var slow_speed: float = speed * BARRICADE_SLOW_MULTIPLIER
 		var slowed_time: float = minf(travel_time, (x - BARRICADE_SLOW_END) / slow_speed)
@@ -626,12 +739,12 @@ func _move_through_barricade(enemy: Dictionary, x: float, speed: float, travel_t
 	return x - speed * travel_time
 
 
-func _damage_barricade(damage: int) -> void:
+func _damage_barricade(damage: int, enemy_id: int = -1) -> void:
 	var applied: int = mini(barricade_hp, damage)
 	barricade_hp -= applied
 	_events.append({
 		"type": "barricade_hit", "x": BARRICADE_X, "hp": barricade_hp,
-		"max_hp": BARRICADE_MAX_HP, "damage": applied,
+		"max_hp": BARRICADE_MAX_HP, "damage": applied, "enemy_id": enemy_id,
 	})
 	if barricade_hp <= 0:
 		_events.append({"type": "barricade_broken", "x": BARRICADE_X, "hp": barricade_hp})
@@ -674,15 +787,17 @@ func _trigger_trap(lane: int, x: float) -> void:
 
 func _damage_for(kind: String, weapon: String, raw_damage: float) -> float:
 	var damage: float = raw_damage
-	if kind in ["runner", "dog"] and weapon == "sling":
+	if kind in ["runner", "dog", "courier"] and weapon == "sling":
 		damage *= 1.24
 	if weapon in ["bow", "sling"]:
 		if kind == "armor":
 			damage *= 0.72 if wave < 3 else 0.62
 		elif kind == "shield":
 			damage *= 0.66 if wave < 7 else 0.56
-		elif kind == "boss":
-			damage *= 0.63
+		elif kind == "smith":
+			damage *= 0.79
+		elif is_boss_kind(kind):
+			damage *= float(ENEMY_SPECS[kind]["light_damage"])
 	return damage
 
 
@@ -695,10 +810,10 @@ func _apply_hit(enemy: Dictionary, weapon: String, raw_damage: float, shot: Dict
 	enemy["hp"] = 0.0 if lethal else after
 	if weapon == "sling":
 		# A short impact flinch must not keep the target pinned through every shot.
-		var linger: float = 0.12 if kind == "boss" else (0.24 if kind == "bear" else 0.48)
+		var linger: float = 0.12 if is_boss_kind(kind) else (0.24 if kind == "bear" else 0.48)
 		enemy["stun"] = maxf(float(enemy["stun"]), linger)
 	elif weapon == "trap":
-		var linger: float = 0.85 if kind == "boss" else (1.65 if kind == "bear" else 3.6)
+		var linger: float = 0.85 if is_boss_kind(kind) else (1.65 if kind == "bear" else 3.6)
 		enemy["trap_slow"] = maxf(float(enemy.get("trap_slow", 0.0)), linger)
 	var hit: Dictionary = {
 		"type": "hit", "weapon": weapon, "lane": int(enemy["lane"]), "x": float(enemy["x"]),
@@ -746,7 +861,7 @@ func _finish_wave() -> void:
 	var payout: int = int(WAVE_CLEAR_COINS[_difficulty_rank(wave) - 1])
 	coins += payout
 	var cleared := stage_wave() == stage_limit()
-	phase = "won" if wave == MAX_WAVES else ("stage_clear" if cleared else "intermission")
+	phase = "won" if wave == total_waves() else ("stage_clear" if cleared else "intermission")
 	var repaired: int = 0
 	if phase != "won":
 		repaired = mini(max_wall_hp - wall_hp, REPAIR_BETWEEN_WAVES)

@@ -323,12 +323,13 @@ def generate_curriculum(args, output, plan, database, month, on_saved):
     pending = deque()
     token = None
     refresh_at = 0
-    next_request_at = 0
+    next_request_at = getattr(args, "next_request_at", 0)
     failure = None
 
     def save_next():
         file_id, request_id, future = pending.popleft()
-        save_audio(database, output, file_id, request_id, future.result(), require_audible=args.vietnamese or args.examples)
+        save_audio(database, output, file_id, request_id, future.result(),
+                   require_audible=args.vietnamese or args.examples or getattr(args, "require_audible", False))
         on_saved(file_id)
 
     with ThreadPoolExecutor(max_workers=BULK_WORKERS) as workers:
@@ -344,6 +345,7 @@ def generate_curriculum(args, output, plan, database, month, on_saved):
                 future = workers.submit(request_audio, text, args.voice, args.project, token)
                 pending.append((file_id, request_id, future))
                 next_request_at = time.monotonic() + 60 / BULK_REQUESTS_PER_MINUTE
+                args.next_request_at = next_request_at
         except (Exception, SystemExit, KeyboardInterrupt) as error:
             failure = error
 

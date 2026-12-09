@@ -32,6 +32,7 @@ internal class NativeUi(private val activity: Activity) {
     var onButtonPressed: (() -> Unit)? = null
 
     fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density + 0.5f).toInt()
+    fun readableTextSize(baseSp: Int): Float = baseSp * 1.5f
 
     fun shape(color: Int, border: Int? = null, radius: Int = 10) = GradientDrawable().apply {
         setColor(color)
@@ -49,7 +50,7 @@ internal class NativeUi(private val activity: Activity) {
     fun label(value: String, size: Int = 16, color: Int = text, bold: Boolean = false) =
         TextView(activity).apply {
             this.text = value
-            textSize = size.toFloat()
+            textSize = readableTextSize(size)
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
@@ -58,7 +59,7 @@ internal class NativeUi(private val activity: Activity) {
         Button(activity).apply {
             text = title
             isAllCaps = false
-            textSize = 14f
+            textSize = readableTextSize(14)
             val enabledText = if (primary) this@NativeUi.background else this@NativeUi.text
             val disabled = intArrayOf(-android.R.attr.state_enabled)
             setTextColor(ColorStateList(arrayOf(disabled, intArrayOf()), intArrayOf(muted, enabledText)))
@@ -103,9 +104,14 @@ internal class NativeUi(private val activity: Activity) {
         val frame = column().apply {
             background = shape(this@NativeUi.background, outline, 18)
             setPadding(dp(16), dp(14), dp(16), dp(16))
-            add(this, label(title, 21, gold, true).apply {
+            val header = row()
+            addWeighted(header, label(title, 21, gold, true).apply {
                 if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             })
+            header.addView(button("×", action = onCancel).apply {
+                contentDescription = "창 닫기"
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+            add(this, header)
             addView(scroll, LinearLayout.LayoutParams(-1, -2, 1f).apply { topMargin = dp(12) })
         }
         val content = if (celebrate) FrameLayout(activity).apply {

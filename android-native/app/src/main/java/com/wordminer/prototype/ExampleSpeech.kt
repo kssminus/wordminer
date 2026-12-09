@@ -14,7 +14,7 @@ internal class ExampleSpeech(
     private val context: Context,
     private val attributes: AudioAttributes,
 ) : AutoCloseable {
-    private data class Request(val id: String, val text: String, val locale: Locale, val result: (Boolean) -> Unit)
+    private data class Request(val id: String, val text: String, val locale: Locale, val rate: Float, val result: (Boolean) -> Unit)
 
     private val handler = Handler(Looper.getMainLooper())
     private var engine: TextToSpeech? = null
@@ -22,9 +22,9 @@ internal class ExampleSpeech(
     private var generation = 0
     private var request: Request? = null
 
-    fun speak(text: String, locale: Locale, result: (Boolean) -> Unit) {
+    fun speak(text: String, locale: Locale, rate: Float, result: (Boolean) -> Unit) {
         stop()
-        request = Request("example-${++generation}", text, locale, result)
+        request = Request("example-${++generation}", text, locale, rate, result)
         val current = engine
         if (current == null) {
             // Some engines report initialization failure synchronously in the constructor.
@@ -65,6 +65,7 @@ internal class ExampleSpeech(
         }.maxWithOrNull(compareBy<Voice> { it.locale.country == active.locale.country }.thenBy { it.quality })
         val supported = if (localVoice != null) current.setVoice(localVoice) == TextToSpeech.SUCCESS
         else current.setLanguage(active.locale) >= TextToSpeech.LANG_AVAILABLE
+        if (supported) current.setSpeechRate(active.rate)
         if (!supported || current.speak(active.text, TextToSpeech.QUEUE_FLUSH, null, active.id) != TextToSpeech.SUCCESS) {
             finish(active.id, false)
         }

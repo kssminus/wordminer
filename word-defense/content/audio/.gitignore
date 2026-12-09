@@ -1,0 +1,4 @@
+# Additional editor audio comes from tools/export-vi.cjs. The original
+# introductory recordings already tracked in Git remain available on checkout.
+*.mp3
+*.mp3.import

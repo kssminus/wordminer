@@ -31,3 +31,30 @@
 내장 이미지 생성 모델에 기존 적 PNG를 각각 캐릭터 참고 이미지로 제공했다. 최종 공통 프롬프트는 같은 캐릭터와 의상·색·화풍, 왼쪽을 향한 같은 시점, 배경과 텍스트가 없는 투명 PNG, 정확히 3열×2행의 여섯 전신 자세, 일관된 크기와 발바닥 기준선, 두 쪽 발의 뻗기·착지·밀기·엇갈리기 순환, 몸 전체가 위아래로 이동하지 않도록 강조하는 내용이었다. 일반 좀비의 끌리는 걸음, 붉은 후드와 개의 달리기, 갑옷과 방패병의 걸음, 곰의 네 발 보행, 보스의 묵직한 걸음을 각각 지정했다.
 
 `tools/slice_gait_sheet.py`로 같은 배율과 바닥선을 써서 `assets/arena/walk/`에 1×6 PNG로 정리했다. 곰의 셀 경계를 몇 픽셀 옮겼고, 개의 시트는 반투명한 배경 안개를 약하게 정리했다. 실제 게임은 시간 대신 모델의 전진 거리로 프레임을 선택한다.
+
+## 2026-12-09 일반 적 5종과 보스 4종
+
+Codex 내장 ImageGen으로 캐릭터마다 전신 원화를 별도로 생성했다. [원화 폴더](../assets/arena/roster/)의 PNG는 생성된 알파와 가로세로 비율을 유지한다. 모든 캐릭터의 캔버스는 256×288이며 발바닥 기준선은 y=277이다.
+
+공통 프롬프트는 중세 판타지 횡스크롤 게임에 쓰는 손으로 그린 듯한 전신 초상, 화면 왼쪽을 보는 ¾ 측면, 두 발이 구분되는 작은 보폭, 배경과 접지 그림자가 없는 투명 알파, 왼쪽 위 호박색 조명과 오른쪽 보랏빛 테두리, 낡은 직물과 금속의 질감이었다.
+
+| 캐릭터 | 개별 프롬프트에 지정한 외형 |
+| --- | --- |
+| [전령](../assets/arena/roster/courier.png) | 땋아 올린 머리, 바람에 날리는 붉은 목도리, 청록색 겉옷, 둥근 가죽 우편 가방을 멘 날렵한 여성 |
+| [약초꾼](../assets/arena/roster/herbalist.png) | 올리브색 머릿수건과 라벤더 약초 바구니, 무게를 지탱하느라 앞으로 숙인 노년 여성 |
+| [대장장이](../assets/arena/roster/smith.png) | 짧게 민 옆머리와 상투, 그을린 가죽 앞치마와 짧은 망치, 다부진 체격의 여성 |
+| [뱃사공](../assets/arena/roster/ferryman.png) | 해진 밀짚모자와 청록색 목도리, 등에 짧은 노를 멘 늙은 뱃사공 |
+| [순례자](../assets/arena/roster/pilgrim.png) | 황토색 뾰족 후드와 붉은 망토, 조가비 표식과 작은 가방을 지닌 중성적인 순례자 |
+| [종지기](../assets/arena/roster/banshee.png) | 종탑을 닮은 청동 투구, 은백색 머리, 남보라색 망토와 커다란 손종을 든 여성 보스 |
+| [포자 여왕](../assets/arena/roster/matriarch.png) | 산호색과 황토색 버섯 왕관, 수피처럼 갈라진 갑옷, 창백한 녹색 주름살을 지닌 노년 여왕 |
+| [철문 간수장](../assets/arena/roster/warden.png) | 철창 투구와 육중한 어깨 장갑, 철문 모양 흉갑, 허리에 커다란 열쇠 꾸러미 |
+| [녹각 군주](../assets/arena/roster/staglord.png) | 사슴 두개골과 호박색 뿔, 짙은 녹색 망토, 나무껍질 견갑과 두 발굽을 지닌 군주 |
+
+
+## Word Zombie Defence 앱 아이콘
+
+내장 ImageGen 도구로 생성한 새 원화는 `assets/icon.png`다. Android 일반 아이콘과 적응형 아이콘은 작은 화면에서 눈과 성벽 투구가 보이도록 별도 크기로 내보냈다.
+
+**생성 프롬프트**
+
+> Use case: logo-brand. Design a premium square mobile game launcher icon for Word Zombie Defence. A single striking undead sentry face with glowing amber eyes in a weathered teal iron helmet shaped like the three crenellations of a medieval castle. Chunky graphic silhouette, hand-painted dark-fantasy game key art with warm torchlight, expressive and playfully menacing. Deep midnight indigo full-bleed backdrop. Frame the helmet and face front and center within the middle 65 percent, with simple shapes and readable 48px contrast. Clean square image to the edges, no text, letters, border, pre-rounded corners, blood or gore.

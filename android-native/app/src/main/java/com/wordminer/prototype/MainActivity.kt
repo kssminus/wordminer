@@ -1,5 +1,6 @@
 package com.wordminer.prototype
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
 import android.content.res.Configuration
@@ -8,25 +9,32 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
-import android.util.AtomicFile
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import java.io.File
+import java.io.IOException
 
 class MainActivity : Activity() {
     private lateinit var content: Content
-    private lateinit var game: Game
+    private var session: LocalSession? = null
+    private val game: Game get() = checkNotNull(session).game
+    private lateinit var profiles: LocalProfileRepository
     private lateinit var ui: NativeUi
     private lateinit var audio: GameAudio
+    private lateinit var localMenuUi: LocalMenuUi
+    private var localMenuRoot: FrameLayout? = null
+    private var unregisterGameBack: (() -> Unit)? = null
     private lateinit var world: LinearLayout
     private lateinit var hud: LinearLayout
     private lateinit var menu: LinearLayout
@@ -39,8 +47,11 @@ class MainActivity : Activity() {
     private lateinit var experience: TextView
     private lateinit var experienceBar: ProgressBar
     private lateinit var equipment: TextView
+    private val equipmentArt by lazy { EquipmentArt(this) }
+    private val leaderboardDelegate = lazy { LeaderboardUi(this, ui) }
+    private val leaderboard by leaderboardDelegate
+    private lateinit var menuButtons: List<View>
     private lateinit var status: TextView
-    private lateinit var courseButton: TextView
     private var dialog: Dialog? = null
     private var quiz: QuizScreen? = null
     private val walkHandler = Handler(Looper.getMainLooper())
@@ -62,30 +73,133 @@ class MainActivity : Activity() {
             })
             return
         }
-        audio = GameAudio(this)
+        audio = GameAudio(this).apply { setEffectsEnabled(preferences.getBoolean(EFFECTS_ENABLED, true)) }
         ui.onButtonPressed = audio::button
-        val course = Course.entries.firstOrNull { it.key == preferences.getString("course", null) }
-            ?: Course.VIETNAMESE
-        game = restore(course)
-        createWorld()
-        refresh()
+        localMenuUi = LocalMenuUi(this, ui)
+        profiles = LocalProfileRepository(filesDir, content, reportError = { message, error -> Log.w(TAG, message, error) })
+        profiles.migrateLegacy()
+        showMainMenu()
     }
 
-    private fun createWorld() {
-        world = ui.column().apply {
-            setBackgroundColor(ui.background)
-            setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
-        }
+    private fun setScreen(root: View, padding: Int, vertical: Int) {
+        root.setBackgroundColor(ui.background)
+        root.setPadding(ui.dp(padding), ui.dp(vertical), ui.dp(padding), ui.dp(vertical))
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            world.setOnApplyWindowInsetsListener { view, insets ->
+            root.setOnApplyWindowInsetsListener { view, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                view.setPadding(bars.left + ui.dp(12), bars.top + ui.dp(8), bars.right + ui.dp(12), bars.bottom + ui.dp(8))
+                view.setPadding(bars.left + ui.dp(padding), bars.top + ui.dp(vertical), bars.right + ui.dp(padding), bars.bottom + ui.dp(vertical))
                 insets
             }
         }
+        setContentView(root)
+        root.requestApplyInsets()
+    }
+
+    private fun showMainMenu() {
+        val root = localMenuUi.main(profiles.list(), ::showNewGame, ::showOptions, ::resumeProfile)
+        localMenuRoot = root
+        setScreen(root, padding = 20, vertical = 16)
+    }
+
+    private fun showNewGame(): Unit = present("새 게임 · 언어 선택") { body ->
+        localMenuUi.courses(body, content.availableCourses, ::showNewProfile)
+    }
+
+    private fun showNewProfile(course: Course): Unit = present("새 게임 · ${course.label}", ::showNewGame) { body ->
+        localMenuUi.nickname(body, course) { nickname ->
+            try {
+                enterGame(profiles.create(course, nickname))
+                null
+            } catch (error: ProfileNameException) {
+                error.message
+            } catch (error: IOException) {
+                Log.w(TAG, "New local profile could not be saved", error)
+                SAVE_ERROR
+            }
+        }
+    }
+
+    private fun resumeProfile(id: String) {
+        val restored = profiles.resume(id)
+        if (restored == null) {
+            Toast.makeText(this, "이 게임의 저장 데이터를 읽을 수 없어요.", Toast.LENGTH_LONG).show()
+            showMainMenu()
+        } else enterGame(restored)
+    }
+
+    private fun showOptions(): Unit = present("옵션") { body ->
+        val enabled = preferences.getBoolean(EFFECTS_ENABLED, true)
+        localMenuUi.options(body, enabled, profiles.list(), { next ->
+            preferences.edit().putBoolean(EFFECTS_ENABLED, next).apply()
+            audio.setEffectsEnabled(next)
+        }, ::confirmReset)
+    }
+
+    private fun confirmReset(profile: LocalProfile): Unit = present("진행 초기화 확인", ::showOptions) { body ->
+        localMenuUi.reset(body, profile, onConfirm = {
+            try {
+                profiles.reset(profile.id)
+                showMainMenu()
+                showOptions()
+                Toast.makeText(this, "${profile.name}의 진행을 초기화했어요.", Toast.LENGTH_SHORT).show()
+            } catch (error: IOException) {
+                Log.w(TAG, "Local profile could not be reset", error)
+                Toast.makeText(this, SAVE_ERROR, Toast.LENGTH_LONG).show()
+            }
+        }, onCancel = ::showOptions)
+    }
+
+    private fun enterGame(selected: LocalSession) {
+        closeDialog()
+        localMenuRoot = null
+        session = selected
+        if (Build.VERSION.SDK_INT >= 33) {
+            val dispatcher = onBackInvokedDispatcher
+            val callback = OnBackInvokedCallback(::backFromGame)
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            unregisterGameBack = { dispatcher.unregisterOnBackInvokedCallback(callback) }
+        }
+        createWorld()
+        refresh()
+    }
+
+    private fun backFromGame() {
+        when {
+            dialog?.isShowing == true -> dialog?.cancel()
+            leaderboardDelegate.isInitialized() && leaderboard.isShowing -> leaderboard.dismiss()
+            else -> leaveGame()
+        }
+    }
+
+    @SuppressLint("GestureBackNavigation") // Legacy Back fallback; API 33+ also registers the platform callback above.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (session != null) backFromGame() else super.onBackPressed()
+    }
+
+    private fun leaveGame() {
+        if (session == null) return
+        stopWalking()
+        if (!persist()) {
+            Toast.makeText(this, SAVE_ERROR, Toast.LENGTH_LONG).show()
+            return
+        }
+        closeDialog()
+        audio.pause()
+        if (leaderboardDelegate.isInitialized()) leaderboard.dismiss()
+        unregisterGameBack?.invoke()
+        unregisterGameBack = null
+        board.game = null
+        board.onTileTap = null
+        session = null
+        showMainMenu()
+    }
+
+    private fun createWorld() {
+        world = ui.column()
         hud = ui.column()
         val header = ui.row()
         val headings = ui.column()
@@ -94,8 +208,8 @@ class MainActivity : Activity() {
         ui.add(headings, location)
         ui.add(headings, progress)
         ui.addWeighted(header, headings)
-        courseButton = ui.button("과정") { showCourses() }
-        header.addView(courseButton, LinearLayout.LayoutParams(ui.dp(100), -2))
+        val homeButton = ui.button("메인 메뉴", action = ::leaveGame)
+        header.addView(homeButton, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(6) })
         ui.add(hud, header)
 
         experience = ui.label("", 13, ui.muted)
@@ -107,11 +221,13 @@ class MainActivity : Activity() {
 
         equipment = ui.label("", 13, ui.text, true)
         ui.add(hud, equipment, 6)
-        menu = ui.row().apply {
-            addView(ui.button("광산 지도") { showMap() })
-            addView(ui.button("가방") { showBag() })
-            addView(ui.button("단어장") { showJournal() })
-        }
+        menu = ui.column()
+        menuButtons = listOf(
+            ui.button("광산 지도") { showMap() },
+            ui.button("가방") { showBag() },
+            ui.button("상태") { showStatus() },
+            ui.button("단어장") { showJournal() },
+        )
         ui.add(hud, menu, 6)
 
         board = MineView(this).apply {
@@ -122,7 +238,7 @@ class MainActivity : Activity() {
         }
         feedback = ui.column()
         status = ui.label("", 13, ui.text).apply {
-            minLines = 2
+            minLines = 1
             gravity = Gravity.CENTER_VERTICAL
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -132,23 +248,23 @@ class MainActivity : Activity() {
         railContent = ui.column()
         rail = ScrollView(this).apply { addView(railContent) }
         arrangeWorld(resources.configuration)
-        setContentView(world)
-        world.requestApplyInsets()
+        setScreen(world, padding = 12, vertical = 8)
     }
 
     private fun arrangeWorld(configuration: Configuration) {
         val wide = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        location.textSize = ui.readableTextSize(if (wide) 18 else 24)
+        updateHudLabels(configuration)
         (hud.parent as? ViewGroup)?.removeView(hud)
         (feedback.parent as? ViewGroup)?.removeView(feedback)
         world.removeAllViews()
         world.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        menu.orientation = if (wide) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        for (index in 0 until menu.childCount) {
-            menu.getChildAt(index).layoutParams = if (wide) {
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (index == 0) 0 else ui.dp(6) }
-            } else {
-                LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = if (index == 0) 0 else ui.dp(6) }
-            }
+        menuButtons.forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        menu.removeAllViews()
+        menuButtons.chunked(if (wide) 2 else 4).forEachIndexed { index, group ->
+            val row = ui.row()
+            group.forEachIndexed { column, button -> ui.addWeighted(row, button, if (column == 0) 0 else 6) }
+            ui.add(menu, row, if (index == 0) 0 else 6)
         }
         if (wide) {
             world.addView(board, LinearLayout.LayoutParams(0, -1, 1f))
@@ -165,16 +281,21 @@ class MainActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (::world.isInitialized) {
+        if (session != null) {
             arrangeWorld(newConfig)
             world.requestApplyInsets()
         }
+        localMenuRoot?.let {
+            localMenuUi.fit(it, newConfig)
+            it.requestApplyInsets()
+        }
         dialog?.let { ui.fitDialog(it, newConfig) }
         quiz?.layoutChoices(newConfig)
+        if (leaderboardDelegate.isInitialized()) leaderboard.onConfigurationChanged(newConfig)
     }
 
     private fun walkTo(target: Cell) {
-        if (dialog?.isShowing == true) return
+        if (session == null || dialog?.isShowing == true) return
         stopWalking()
         val route = game.routeTo(target)
         if (route == null) {
@@ -189,7 +310,7 @@ class MainActivity : Activity() {
 
     private fun advanceWalk() {
         val target = pendingSteps.removeFirstOrNull()
-        if (target == null || dialog?.isShowing == true) {
+        if (session == null || target == null || dialog?.isShowing == true) {
             stopWalking()
             return
         }
@@ -212,7 +333,7 @@ class MainActivity : Activity() {
     private fun act(target: Cell): Action {
         val action = game.tap(target)
         when (action) {
-            Action.NONE -> Unit
+            Action.NONE, Action.BAG_FULL -> Unit
             Action.MOVED -> {
                 walkHandler.removeCallbacks(savePosition)
                 walkHandler.postDelayed(savePosition, 350)
@@ -224,6 +345,7 @@ class MainActivity : Activity() {
         when (action) {
             Action.SHOP -> showShop()
             Action.QUIZ -> showQuestion()
+            Action.BAG_FULL -> showBagWarning()
             else -> Unit
         }
         return action
@@ -231,56 +353,36 @@ class MainActivity : Activity() {
 
     private fun refresh(action: Action = Action.NONE, target: Cell? = null, notice: String? = null) {
         location.text = game.locationName
-        progress.text = if (game.complete) "${game.levelCount}개 레벨 완료" else "레벨 ${game.studyLevel} / ${game.levelCount}"
+        val level = if (game.complete) "${game.levelCount}개 레벨 완료" else "레벨 ${game.studyLevel} / ${game.levelCount}"
+        progress.text = "${game.course.label} · $level"
         val xp = game.levelProgress
         experience.text = experienceLabel(xp)
         experienceBar.max = xp.required
         experienceBar.progress = xp.earned
-        courseButton.text = "${game.course.label} ▾"
-        equipment.text = "${game.coins} G   ·   곡괭이 ${game.toolGrade}   ·   부츠 ${game.bootGrade}" +
-            (game.mineIndex?.let { "   ·   광맥 ${game.remainingOres}" } ?: "")
+        updateHudLabels(resources.configuration)
         status.text = notice ?: game.message
         board.update(action, target)
     }
 
+    private fun updateHudLabels(configuration: Configuration) {
+        val compact = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.screenHeightDp < 420
+        equipment.text = "${game.coins} G   ·   가방 ${game.bagCount}/${game.bagGear.capacity}" +
+            (if (game.bagFull && !compact) " (가득 참)" else "") +
+            (if (!compact && game.mineIndex != null) "   ·   광맥 ${game.remainingOres}" else "")
+        equipment.setTextColor(if (game.bagFull) ui.gold else ui.text)
+    }
+
     private fun experienceLabel(xp: LevelProgress = game.levelProgress) = "경험치 ${xp.earned} / ${xp.required} XP"
 
-    private fun saveFile(course: Course): AtomicFile = AtomicFile(File(filesDir, "campaign-${course.key}.json"))
-
-    private fun restore(course: Course): Game {
-        val saved = runCatching { saveFile(course).readFully().toString(Charsets.UTF_8) }.getOrNull()
-        return Game(content, course, saved)
-    }
-
-    private fun persist() {
+    private fun persist(): Boolean {
         walkHandler.removeCallbacks(savePosition)
-        val file = saveFile(game.course)
-        val data = game.save().toByteArray(Charsets.UTF_8)
-        var stream: java.io.FileOutputStream? = null
-        try {
-            stream = file.startWrite()
-            stream.write(data)
-            file.finishWrite(stream)
-        } catch (error: java.io.IOException) {
-            stream?.let(file::failWrite)
-            Log.w(TAG, "Campaign could not be saved", error)
-        }
-    }
-
-    private fun selectCourse(course: Course) {
-        closeDialog()
-        if (game.course == course) return
-        persist()
-        preferences.edit().putString("course", course.key).apply()
-        game = restore(course)
-        board.game = game
-        refresh()
-    }
-
-    private fun showCourses() = present("학습 과정") { body ->
-        for (course in Course.entries) {
-            val suffix = if (course == game.course) "  ·  학습 중" else ""
-            ui.add(body, ui.button(course.label + suffix, course == game.course) { selectCourse(course) }, 6)
+        val active = session ?: return true
+        return try {
+            profiles.save(active)
+            true
+        } catch (error: IOException) {
+            Log.w(TAG, "Local campaign could not be saved", error)
+            false
         }
     }
 
@@ -297,7 +399,7 @@ class MainActivity : Activity() {
             }
             ui.add(card, ui.label("${index + 1}  ${mine.name} · $label", 16, if (state == MineStatus.LOCKED) ui.muted else ui.gold, true))
             val first = game.firstLevelInMine(index)
-            val topic = if (game.course == Course.VIETNAMESE) "  ·  ${mine.vietnameseTopic}" else ""
+            val topic = mine.topics[game.course]?.takeIf(String::isNotBlank)?.let { "  ·  $it" }.orEmpty()
             ui.add(card, ui.label("레벨 $first–${first + mine.veinTargets.size - 1}$topic", 14, ui.muted), 3)
             ui.add(body, card, 6)
         }
@@ -320,6 +422,7 @@ class MainActivity : Activity() {
     }
 
     private fun showBag() = present("가방") { body ->
+        ui.add(body, gearPanel(GearType.BAG, game.bagGrade))
         bagContents(body)
         val shop = if (game.mineIndex == null) listOf(
             game.position,
@@ -336,47 +439,135 @@ class MainActivity : Activity() {
         ui.add(body, ui.button("닫기") { closeDialog() }, 12)
     }
 
+    private fun showBagWarning() = present("가방이 가득 찼어요") { body ->
+        ui.add(body, ui.label(game.bagFullHint, 16, ui.gold, true))
+        ui.add(body, ui.label("이 광맥은 그대로예요. 공간을 비우면 다시 채굴할 수 있어요.", 14, ui.muted), 8)
+        ui.add(body, ui.button("가방 보기", true) { showBag() }, 12)
+        ui.add(body, ui.button("광산으로 돌아가기") { closeDialog() }, 6)
+    }
+
     private fun bagContents(body: LinearLayout) {
-        val held = game.bag.filterValues { it > 0 }
-        if (held.isEmpty()) ui.add(body, ui.label("가방에 광석이 없어요.", 14, ui.muted))
-        for ((tile, count) in held) {
-            val ore = content.ores.getValue(tile)
-            ui.add(body, ui.label("${ore.name} × $count  ·  ${ore.value * count} G"), 5)
+        val bag = game.bag
+        val held = content.ores.entries.filter { (tile, _) -> bag.getValue(tile) > 0 }.sortedBy { it.value.frame }
+        ui.add(body, ui.label("광석  ${game.bagCount} / ${game.bagGear.capacity}개", 17, ui.gold, true), 10)
+        val meter = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = game.bagGear.capacity
+            progress = game.bagCount.coerceAtMost(max)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        ui.add(body, meter, 3)
+        if (game.bagFull) ui.add(body, ui.label(game.bagFullHint, 14, ui.gold), 6)
+        if (held.isEmpty()) ui.add(body, ui.label("아직 담긴 광석이 없어요.", 14, ui.muted), 6)
+
+        val totalSlots = ((held.size.coerceAtLeast(1) + 2) / 3) * 3
+        for (index in 0 until totalSlots step 3) {
+            val row = ui.row()
+            for (column in 0..2) {
+                val item = held.getOrNull(index + column)
+                val cell = ui.column().apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    background = ui.shape(ui.panel, ui.outline, 8)
+                    setPadding(ui.dp(4), ui.dp(7), ui.dp(4), ui.dp(7))
+                    minimumHeight = ui.dp(104)
+                }
+                if (item == null) {
+                    val empty = ui.label("—", 22, ui.muted).apply { gravity = Gravity.CENTER }
+                    cell.addView(empty, LinearLayout.LayoutParams(-1, ui.dp(44)))
+                    ui.add(cell, ui.label("빈 칸", 12, ui.muted).apply { gravity = Gravity.CENTER })
+                } else {
+                    val count = bag.getValue(item.key)
+                    cell.addView(equipmentArt.ore(item.value), LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)))
+                    ui.add(cell, ui.label("${item.value.name} × $count", 13, ui.text, true).apply { gravity = Gravity.CENTER })
+                    ui.add(cell, ui.label("${item.value.value * count} G", 12, ui.gold).apply { gravity = Gravity.CENTER })
+                }
+                ui.addWeighted(row, cell, if (column == 0) 0 else 6)
+            }
+            ui.add(body, row, 6)
+        }
+    }
+
+    private fun showStatus() = present("장비 상태") { body ->
+        ui.add(body, ui.label("${checkNotNull(session).profile.name} · ${game.course.label}", 15, ui.gold, true))
+        ui.add(body, ui.label("레벨 ${game.studyLevel}  ·  ${experienceLabel()}  ·  ${game.coins} G", 15, ui.muted), 4)
+        ui.add(body, ui.button("프로필·공개 순위") {
+            closeDialog()
+            leaderboard.show(game.course.key)
+        }, 8)
+        ui.add(body, gearPanel(GearType.PICKAXE, game.toolGrade), 10)
+        ui.add(body, gearPanel(GearType.BOOTS, game.bootGrade), 8)
+        ui.add(body, gearPanel(GearType.BAG, game.bagGrade), 8)
+        ui.add(body, ui.button("닫기") { closeDialog() }, 12)
     }
 
     private fun showShop() = present("마을 상점") { body ->
         ui.add(body, ui.label("보유 골드   ${game.coins} G", 18, ui.gold, true))
         val oreCard = ui.card()
         bagContents(oreCard)
-        val canSell = game.bag.values.any { it > 0 }
-        val sell = ui.button("광석 모두 판매", canSell) { shopTransaction { game.sellOre() } }
-        sell.isEnabled = canSell
-        ui.add(oreCard, sell, 8)
+        val canSell = game.bagCount > 0
+        ui.add(oreCard, ui.button("광석 모두 판매", canSell) { shopTransaction(game::sellOre) }.apply {
+            isEnabled = canSell
+        }, 8)
         ui.add(body, oreCard, 8)
-        gearCard(body, "곡괭이", content.pickaxes, game.toolGrade, game.canUpgradePickaxe(), game::upgradePickaxe)
-        gearCard(body, "부츠", content.boots, game.bootGrade, game.canUpgradeBoot(), game::upgradeBoot)
+        gearOffer(body, GearType.PICKAXE, game.toolGrade, game.canUpgradePickaxe(), game::upgradePickaxe)
+        gearOffer(body, GearType.BOOTS, game.bootGrade, game.canUpgradeBoot(), game::upgradeBoot)
+        gearOffer(body, GearType.BAG, game.bagGrade, game.canUpgradeBag(), game::upgradeBag)
         ui.add(body, ui.button("상점 나가기") { closeDialog() }, 10)
     }
 
-    private fun gearCard(
-        body: LinearLayout,
-        title: String,
-        items: List<Gear>,
-        grade: Int,
-        canBuy: Boolean,
-        buy: () -> Boolean,
-    ) {
-        val card = ui.card()
-        ui.add(card, ui.label("$title · ${items[grade - 1].name}", 16, ui.text, true))
-        val next = items.getOrNull(grade)
-        if (next != null) {
-            val requirement = if (next.requiresTool > game.toolGrade) "곡괭이 ${next.requiresTool}단계 필요" else ""
-            if (requirement.isNotEmpty()) ui.add(card, ui.label(requirement, 13, ui.muted), 4)
-            ui.add(card, ui.button("${next.name} 구매 · ${next.price} G", canBuy) {
+    private fun gearName(type: GearType, grade: Int): String = when (type) {
+        GearType.PICKAXE -> content.pickaxes[grade - 1].name
+        GearType.BOOTS -> content.boots[grade - 1].name
+        GearType.BAG -> bagCatalog[grade - 1].name
+    }
+
+    private fun gearPerformance(type: GearType, grade: Int): String = when (type) {
+        GearType.PICKAXE -> "채굴 등급 $grade"
+        GearType.BOOTS -> "이동 속도 ${content.boots[grade - 1].speed} · 한 칸 ${game.stepMillisFor(grade)} ms"
+        GearType.BAG -> "광석 ${bagCatalog[grade - 1].capacity}개 보관"
+    }
+
+    private fun gearDescription(type: GearType, grade: Int): String = when (type) {
+        GearType.PICKAXE -> "채굴 가능: " + content.ores.values.filter { it.hardness <= grade }
+            .sortedBy { it.hardness }.joinToString(", ") { it.name }
+        GearType.BOOTS -> "광산과 마을에서 이동을 빠르게 해 줘요."
+        GearType.BAG -> bagCatalog[grade - 1].description
+    }
+
+    private fun gearPanel(type: GearType, grade: Int, next: Boolean = false): LinearLayout = ui.card().apply {
+        val card = this
+        val row = ui.row()
+        row.addView(equipmentArt.gear(type, grade), LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
+        val copy = ui.column()
+        ui.add(copy, ui.label(if (next) "다음 ${type.label}" else "${type.label} · 장착 중", 12, ui.muted))
+        ui.add(copy, ui.label(gearName(type, grade), 17, ui.text, true))
+        ui.add(copy, ui.label(gearPerformance(type, grade), 14, ui.gold), 3)
+        ui.add(copy, ui.label(gearDescription(type, grade), 13, ui.muted), 2)
+        ui.addWeighted(row, copy, 10)
+        ui.add(card, row)
+    }
+
+    private fun gearOffer(body: LinearLayout, type: GearType, grade: Int, canBuy: Boolean, buy: () -> Boolean) {
+        val next = grade + 1
+        val nextItem = when (type) {
+            GearType.PICKAXE -> content.pickaxes.getOrNull(grade)
+            GearType.BOOTS -> content.boots.getOrNull(grade)
+            GearType.BAG -> bagCatalog.getOrNull(grade)?.let { Gear(it.name, it.price) }
+        }
+        val card = gearPanel(type, if (nextItem == null) grade else next, nextItem != null)
+        if (nextItem == null) {
+            ui.add(card, ui.label("최고 단계", 14, ui.muted), 5)
+        } else {
+            ui.add(card, ui.label("현재 ${gearName(type, grade)} · ${gearPerformance(type, grade)}", 13, ui.muted), 6)
+            if (nextItem.requiresTool > game.toolGrade) {
+                ui.add(card, ui.label("곡괭이 ${nextItem.requiresTool}단계 필요", 13, ui.muted), 3)
+            }
+            ui.add(card, ui.button("구매 후 장착 · ${nextItem.price} G", canBuy) {
                 shopTransaction(buy)
-            }.apply { isEnabled = canBuy }, 7)
-        } else ui.add(card, ui.label("최고 단계", 14, ui.muted), 4)
+            }.apply {
+                isEnabled = canBuy
+                contentDescription = "${nextItem.name}, 구매 후 장착, ${nextItem.price} 골드"
+            }, 8)
+        }
         ui.add(body, card, 8)
     }
 
@@ -402,6 +593,7 @@ class MainActivity : Activity() {
                 hint = "레벨 번호"
                 inputType = InputType.TYPE_CLASS_NUMBER
                 setSingleLine(true)
+                textSize = ui.readableTextSize(16)
                 setTextColor(ui.text)
                 setHintTextColor(ui.muted)
             }
@@ -444,6 +636,10 @@ class MainActivity : Activity() {
         ui.add(card, top)
         val meaning = if (word.pos.isBlank()) word.meaning else "${word.pos}  ·  ${word.meaning}"
         ui.add(card, ui.label(meaning, 17, ui.text, true), 4)
+        if (word.reading.isNotBlank() && word.reading != word.text) {
+            val label = if (game.course == Course.JAPANESE) "읽기" else "음절별 병음"
+            ui.add(card, ui.label("$label  ${word.reading}", 14, ui.gold), 5)
+        }
         if (word.toneLabels.isNotEmpty()) {
             ui.add(card, ui.label(word.toneLabels.joinToString("   ") { "${it.syllable}  ${it.name}" }, 14, ui.gold), 5)
         }
@@ -454,7 +650,7 @@ class MainActivity : Activity() {
                 val course = game.course
                 val recorded = word.exampleAudioPath
                 if (recorded != null) {
-                    audio.speak(recorded) { played ->
+                    audio.speak(recorded, course) { played ->
                         if (!played) Toast.makeText(this, "예문을 재생할 수 없어요.", Toast.LENGTH_SHORT).show()
                     }
                 } else {
@@ -470,7 +666,7 @@ class MainActivity : Activity() {
         return card
     }
 
-    private fun playWord(word: Word) = audio.speak(word.audioPath) { played ->
+    private fun playWord(word: Word) = audio.speak(word.audioPath, game.course) { played ->
         if (!played) Toast.makeText(this, "발음을 재생할 수 없어요.", Toast.LENGTH_SHORT).show()
     }
 
@@ -479,14 +675,11 @@ class MainActivity : Activity() {
         val index = game.questionIndex
         val word = round.plan[index]
         val question = QuizFactory.create(content, game.course, word, round.level, round.ordinal, index, kotlin.random.Random.nextInt())
-        val title = if (round.bonus) "추가 채광" else "광맥 채광"
         var screen: QuizScreen? = null
-        present("$title · ${index + 1}/${round.plan.size}", ::cancelRound) { body ->
-            if (index == 0 && !round.bonus) {
-                ui.add(body, ui.label("${round.plan.size}문제를 모두 맞히면 광석을 얻어요.", 13, ui.muted), 0)
-            }
+        present(round.questionTitle(index), ::cancelRound) { body ->
+            val intro = "${round.plan.size}문제를 모두 맞히면 광석을 얻어요.".takeIf { index == 0 && !round.bonus }
             screen = QuizScreen(this, ui, audio, game.course, question, { dialog?.cancel() }, ::resolveQuestion)
-                .also { it.build(body) }
+                .also { it.build(body, intro) }
         }
         quiz = checkNotNull(screen)
         quiz?.resume()
@@ -507,7 +700,10 @@ class MainActivity : Activity() {
                 if (game.studyLevel > previousLevel) showLevelUp(game.studyLevel, 0, celebrate = true)
                 else showBonus()
             }
-            AnswerResult.FINISHED -> completeIfReady()
+            AnswerResult.FINISHED -> {
+                if (game.bagFull) Toast.makeText(this, game.bagFullHint, Toast.LENGTH_LONG).show()
+                completeIfReady()
+            }
         }
     }
 
@@ -530,7 +726,10 @@ class MainActivity : Activity() {
     private fun showLevelUp(level: Int, index: Int, celebrate: Boolean = false) {
         val words = game.unlockedLesson(level)
         present("레벨 $level 달성!", ::showBonus, celebrate = celebrate) { body ->
-            if (index == 0) ui.add(body, ui.label(game.message, 14, ui.muted))
+            if (index == 0) {
+                ui.add(body, ui.label(game.message, 14, ui.muted))
+                if (game.bagFull) ui.add(body, ui.label(game.bagFullHint, 14, ui.gold), 6)
+            }
             ui.add(body, ui.label("새 단어 ${index + 1} / ${words.size}", 15, ui.gold, true), 6)
             ui.add(body, wordCard(words[index]), 7)
             val last = index == words.lastIndex
@@ -547,10 +746,14 @@ class MainActivity : Activity() {
     private fun showBonus() = present("광석 획득", ::declineBonus) { body ->
         ui.add(body, ui.label(game.message))
         ui.add(body, ui.label(experienceLabel(), 14, ui.muted), 6)
-        ui.add(body, ui.label("추가 문제를 풀면 같은 광석을 하나 더 얻어요.", 14, ui.muted), 6)
-        ui.add(body, ui.button("추가 채광", true) {
-            if (game.beginBonus()) showQuestion()
-        }, 12)
+        if (game.bagFull) {
+            ui.add(body, ui.label(game.bagFullHint, 14, ui.gold, true), 6)
+        } else {
+            ui.add(body, ui.label("추가 문제를 풀면 같은 광석을 하나 더 얻어요.", 14, ui.muted), 6)
+            ui.add(body, ui.button("추가 채광", true) {
+                if (game.beginBonus()) showQuestion()
+            }, 12)
+        }
         ui.add(body, ui.button("광산으로 돌아가기") { closeDialog(); declineBonus() }, 6)
     }
 
@@ -598,7 +801,7 @@ class MainActivity : Activity() {
         stopWalking()
         quiz?.pause()
         if (::audio.isInitialized) audio.pause()
-        if (::game.isInitialized) persist()
+        if (session != null) persist()
         super.onPause()
     }
 
@@ -609,12 +812,18 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopWalking()
+        walkHandler.removeCallbacks(savePosition)
         closeDialog()
+        unregisterGameBack?.invoke()
+        unregisterGameBack = null
+        if (leaderboardDelegate.isInitialized()) leaderboard.close()
         if (::audio.isInitialized) audio.close()
         super.onDestroy()
     }
 
     private companion object {
         const val TAG = "WordMinerNative"
+        const val EFFECTS_ENABLED = "effects_enabled"
+        const val SAVE_ERROR = "저장하지 못했어요. 잠시 후 다시 시도해 주세요."
     }
 }

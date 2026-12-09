@@ -12,6 +12,10 @@ const PROGRESS_FIELDS := [
 	"barricade_hp", "kills", "study_level", "xp", "upgrade_points", "saved_at",
 ]
 const QUIZ_FIELDS := ["issued", "last_turn", "answered_turn", "streak", "due"]
+const Course = preload("res://game/course.gd")
+const VI_050_FINAL_STAGE := 64
+const VI_050_FINAL_WAVE := 346
+const VI_050_WORD_COUNT := 810
 
 var _path: String
 
@@ -33,10 +37,31 @@ func load_progress() -> Dictionary:
 	var document: Dictionary = decoder.data
 	if not _integer(document.get("version"), SAVE_FORMAT, SAVE_FORMAT):
 		return empty
+	var checkpoint: Variant = document.get("checkpoint")
+	if checkpoint is Dictionary and _previous_victory(checkpoint):
+		checkpoint["phase"] = "stage_clear"
 	return {
-		"checkpoint": _checked_checkpoint(document.get("checkpoint")),
+		"checkpoint": _checked_checkpoint(checkpoint),
 		"last_clear": _checked_clear(document.get("last_clear")),
 	}
+
+
+## Only shipped campaign endings can change from a terminal victory to a resumable clear.
+## The usual checkpoint validation still verifies stage-local counters, stats and equipment.
+static func _previous_victory(state: Dictionary) -> bool:
+	if state.get("phase") != "won" or state.get("wave") == DefenseBattle.total_waves():
+		return false
+	if state.get("stage") == 10 and state.get("wave") == DefenseBattle.INTRO_TOTAL:
+		return DefenseBattle.stage_count() > 10
+	if not Course.is_vietnamese() or DefenseBattle.stage_count() <= VI_050_FINAL_STAGE:
+		return false
+	if state.get("stage") != VI_050_FINAL_STAGE or state.get("wave") != VI_050_FINAL_WAVE:
+		return false
+	var source: Variant = state.get("source")
+	var quiz: Variant = state.get("quiz")
+	if not source is Dictionary or not source.get("entries") is Array or not quiz is Dictionary:
+		return false
+	return not source.entries.is_empty() or quiz.get("unlocked_count") == VI_050_WORD_COUNT
 
 
 func save_checkpoint(battle: DefenseBattle, bank: DefenseQuizBank, source: Dictionary) -> bool:
@@ -288,9 +313,11 @@ static func _last_question_id(stats: Dictionary) -> String:
 static func _matches_stage(state: Dictionary) -> bool:
 	var wave: int = state["wave"]
 	var stage: int = state["stage"]
-	if wave < 1 or wave > DefenseBattle.MAX_WAVES or stage < 1 or stage > DefenseBattle.STAGE_WAVES.size():
+	if wave < 1 or wave > DefenseBattle.total_waves() or stage < 1 or stage > DefenseBattle.stage_count():
 		return false
-	return stage == DefenseBattle.stage_for_wave(wave) 		and state["stage_wave"] == DefenseBattle.stage_wave_for_wave(wave) 		and state["wave_count"] == DefenseBattle.STAGE_WAVES[stage - 1]
+	return (stage == DefenseBattle.stage_for_wave(wave)
+		and state["stage_wave"] == DefenseBattle.stage_wave_for_wave(wave)
+		and state["wave_count"] == DefenseBattle.waves_in_stage(stage))
 
 
 static func _valid_phase(state: Dictionary, phase: String) -> bool:
@@ -298,9 +325,9 @@ static func _valid_phase(state: Dictionary, phase: String) -> bool:
 		"intermission":
 			return state["stage_wave"] < state["wave_count"]
 		"stage_clear":
-			return state["wave"] < DefenseBattle.MAX_WAVES and state["stage_wave"] == state["wave_count"]
+			return state["wave"] < DefenseBattle.total_waves() and state["stage_wave"] == state["wave_count"]
 		"won":
-			return state["wave"] == DefenseBattle.MAX_WAVES and state["stage_wave"] == state["wave_count"]
+			return state["wave"] == DefenseBattle.total_waves() and state["stage_wave"] == state["wave_count"]
 		_:
 			return false
 

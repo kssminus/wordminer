@@ -4,6 +4,7 @@ extends SceneTree
 const Save := preload("res://game/stage_save.gd")
 const Battle := preload("res://game/battle_model.gd")
 const Quiz := preload("res://game/quiz_bank.gd")
+const Course := preload("res://game/course.gd")
 const BASIC := {"id": "vi-default", "name": "기본 베트남어", "entries": []}
 const CUSTOM := {
 	"id": "lesson",
@@ -30,6 +31,8 @@ func _initialize() -> void:
 	_test_wave_checkpoint()
 	_test_custom_source_and_fallback_stats()
 	_test_stage_boundaries_and_restarts()
+	if Course.is_vietnamese() and Battle.stage_count() > 64:
+		_test_vietnamese_expansion()
 	_test_invalid_saves()
 	for path: String in _paths:
 		if FileAccess.file_exists(path):
@@ -151,15 +154,79 @@ func _test_stage_boundaries_and_restarts() -> void:
 	_check(result["last_clear"] == clear and result["checkpoint"].get("wave") == 1,
 		"new unfinished game never erases the last clear")
 
-	var final := _battle_at("won", 76)
+	var old_clear := _battle_at("stage_clear", Battle.INTRO_TOTAL)
+	_check(persistence.save_checkpoint(old_clear, bank, BASIC), "the former ending is now a stage clear")
+	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	document.checkpoint.phase = "won"
+	_write(path, JSON.stringify(document))
+	var legacy := Battle.new()
+	var migrated := persistence.load_progress()
+	_check(persistence.restore(migrated.checkpoint, legacy, Quiz.new(1)) and legacy.begin_next_stage()
+		and legacy.stage_number() == 11 and legacy.wave == 77 and migrated.last_clear.stage == 10,
+		"a saved 0.4.7 victory resumes at stage eleven without losing the record")
+
+	var final := _battle_at("won", Battle.total_waves())
 	final.kills = 2000
 	_check(persistence.save_checkpoint(final, bank, BASIC), "final victory is persistable")
 	result = persistence.load_progress()
-	_check(result["last_clear"].get("stage") == 10 and result["last_clear"].get("wave") == 76
-		and result["last_clear"].get("stage_wave") == 10 and result["checkpoint"].get("phase") == "won",
-		"the last stage is recorded as completion at global wave 76")
+	_check(result["last_clear"].get("stage") == Battle.stage_count() and result["last_clear"].get("wave") == Battle.total_waves()
+		and result["last_clear"].get("stage_wave") == Battle.waves_in_stage(Battle.stage_count()) and result["checkpoint"].get("phase") == "won",
+		"the last stage is recorded as completion at the last wave of this language")
 	_check(not persistence.restore(result["checkpoint"], Battle.new(), Quiz.new(11)),
 		"final victory is never reopened as a resumable intermission")
+
+
+func _test_vietnamese_expansion() -> void:
+	var path := _test_path("vietnamese-810")
+	var store := Save.new(path)
+	var bank := Quiz.new(67)
+	bank.unlock_more(810 - bank.unlocked_count)
+	bank.record(bank.make_question("tone"), true)
+	var previous := _battle_at("stage_clear", 346)
+	previous.kills = 1560
+	previous.coins = 127
+	previous.award_study_xp(10)
+	previous.upgrade_weapon("bow", "capacity")
+	_check(store.save_checkpoint(previous, bank, BASIC), "the preserved stage 64 review is a milestone")
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	doc.checkpoint.phase = "won"
+	_write(path, JSON.stringify(doc))
+	var loaded := store.load_progress()
+	var next := Battle.new()
+	var restored := Quiz.new(68)
+	_check(store.restore(loaded.checkpoint, next, restored) and next.phase == "stage_clear"
+		and loaded.last_clear.stage == 64 and loaded.last_clear.wave == 346, "a 0.5.0 victory resumes at its own clear screen")
+	_check(next.weapons == previous.weapons and next.xp == previous.xp and next.coins == previous.coins
+		and next.kills == previous.kills and next.upgrade_points == previous.upgrade_points
+		and restored.stats == bank.stats and restored.unlocked_count == 810, "the old victory retains equipment, XP, coins and vocabulary history")
+	_check(next.begin_next_stage() and next.stage_number() == 65 and next.wave == 347, "the next Vietnamese chapter starts at wave 347")
+	var stage: Dictionary = Course.data.stages[64]
+	restored.apply_campaign_stage(stage, next.stage_wave(), next.stage_limit())
+	var unlocked := 810 + ceili(float(stage.words.size()) / next.stage_limit())
+	_check(restored.unlocked_count == unlocked and unlocked < int(stage.unlockThrough),
+		"the first wave of the new chapter unlocks only its first batch")
+	for invalid: Dictionary in [{"stage": 63}, {"wave": 345}, {"stage_wave": 4}]:
+		var broken := doc.duplicate(true)
+		broken.checkpoint.merge(invalid, true)
+		_write(path, JSON.stringify(broken))
+		_check(store.load_progress().checkpoint.is_empty(), "mismatched 0.5.0 victory counters cannot be migrated")
+	doc.checkpoint.quiz.unlocked_count = 811
+	_write(path, JSON.stringify(doc))
+	_check(store.load_progress().checkpoint.is_empty(), "a default-deck victory cannot claim a word absent in 0.5.0")
+	var custom := Quiz.new(69)
+	custom.set_custom_words(CUSTOM.entries)
+	_check(store.save_checkpoint(previous, custom, CUSTOM), "a custom wordbook can clear the same stage")
+	doc = JSON.parse_string(FileAccess.get_file_as_string(path))
+	doc.checkpoint.phase = "won"
+	_write(path, JSON.stringify(doc))
+	var custom_restored := Quiz.new(70)
+	custom_restored.set_custom_words(CUSTOM.entries)
+	_check(store.restore(store.load_progress().checkpoint, Battle.new(), custom_restored)
+		and custom_restored.unlocked_count == custom.unlocked_count, "a 0.5.0 custom wordbook victory preserves its own vocabulary count")
+	doc.checkpoint.wave = 341
+	doc.checkpoint.stage = 63
+	_write(path, JSON.stringify(doc))
+	_check(store.load_progress().checkpoint.is_empty(), "an ordinary stage boundary cannot masquerade as a former ending")
 
 
 func _test_invalid_saves() -> void:

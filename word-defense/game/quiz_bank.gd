@@ -1,7 +1,7 @@
 class_name DefenseQuizBank
 extends RefCounted
 
-const SOURCE := "res://content/vi_words.json"
+const Course = preload("res://game/course.gd")
 const INITIAL_WORDS := 8
 const MIN_CUSTOM_CHOICES := 4
 const STAGE_FOCUS_BONUS := 45.0
@@ -9,7 +9,7 @@ const MODE_NAMES := {
 	"meaning": "뜻 고르기",
 	"listening": "듣고 단어 고르기",
 	"cloze": "예문 빈칸 채우기",
-	"reverse": "베트남어 단어 고르기",
+	"reverse": "단어 고르기",
 	"tone": "듣고 성조 고르기",
 }
 # Columns are ngang, huyền, sắc, hỏi, ngã, nặng. Column zero keeps the
@@ -28,7 +28,10 @@ const CHECKED_TONES := [2, 5]
 const CHECKED_ENDINGS := ["p", "t", "c", "ch"]
 const SYLLABLE_POSITIONS := ["첫 번째", "두 번째", "세 번째", "네 번째"]
 
-var entries: Array[Dictionary] = []
+var entries: Array[Dictionary] = []:
+	set(value):
+		entries = value
+		_cached_tone_limit = -1
 var unlocked_count := 0
 var turn := 0
 var stats: Dictionary = {}
@@ -40,6 +43,8 @@ var _is_custom := false
 var _fallback_entries: Array[Dictionary] = []
 var _bundled_audio: Dictionary = {}
 var _stage_focus: Dictionary = {}
+var _cached_tones: Dictionary = {}
+var _cached_tone_limit := -1
 
 
 func _init(seed_value: int = -1) -> void:
@@ -48,15 +53,11 @@ func _init(seed_value: int = -1) -> void:
 	else:
 		_rng.seed = seed_value
 	_initial_seed = _rng.seed
-	var document: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
-	if document is Dictionary:
-		var source: Variant = document.get("entries", [])
-		if source is Array:
-			for item: Variant in source:
-				if item is Dictionary and _valid_entry(item):
-					entries.append(item)
+	for item: Dictionary in Course.data["entries"]:
+		if _valid_entry(item):
+			entries.append(item)
 	if entries.size() < INITIAL_WORDS:
-		push_error("Vietnamese content pack is missing or incomplete: " + SOURCE)
+		push_error("Course has too few valid entries: " + Course.PATH)
 	for entry in entries:
 		if ResourceLoader.exists(entry.audio, "AudioStream"):
 			_bundled_audio[wordbook_word_key(entry.word)] = entry.audio
@@ -72,7 +73,10 @@ static func clean_wordbook_text(text: String) -> String:
 
 
 static func wordbook_word_key(word: String) -> String:
-	var syllables := clean_wordbook_text(word).to_lower().split(" ", false)
+	var clean := clean_wordbook_text(word).to_lower()
+	if not Course.is_vietnamese():
+		return clean
+	var syllables := clean.split(" ", false)
 	for index in syllables.size():
 		var profile := _tone_profile(syllables[index])
 		if not profile.is_empty():
@@ -120,6 +124,7 @@ func set_custom_words(rows: Array) -> bool:
 	_ensure_distinct_early_meanings(custom_entries)
 	entries = custom_entries
 	_is_custom = true
+	_cached_tone_limit = -1
 	stats = {}
 	turn = 0
 	_last_id = ""
@@ -130,12 +135,28 @@ func set_custom_words(rows: Array) -> bool:
 
 
 func set_stage_focus(ids: Array) -> void:
-	_stage_focus.clear()
+	var focused := {}
 	for id: Variant in ids:
 		if id is String or id is StringName:
 			var key := String(id)
 			if not key.is_empty():
-				_stage_focus[key] = true
+				focused[key] = true
+	if focused != _stage_focus:
+		_stage_focus = focused
+		_cached_tone_limit = -1
+
+
+## Introduce a stage's cards in small batches. Experience can open a card early.
+func apply_campaign_stage(stage: Dictionary, local_wave: int, waves: int) -> void:
+	if _is_custom:
+		set_stage_focus([])
+		return
+	set_stage_focus(stage["words"])
+	if stage.has("unlockThrough"):
+		var end := mini(entries.size(), int(stage.unlockThrough))
+		var count: int = stage.words.size()
+		var reached := end - count + ceili(float(count * clampi(local_wave, 1, waves)) / waves)
+		unlock_more(reached - unlocked_count)
 
 
 static func _ensure_distinct_early_meanings(pool: Array[Dictionary]) -> void:
@@ -174,7 +195,9 @@ func unlock_more(amount: int = 2) -> Array[Dictionary]:
 func make_question(mode: String) -> Dictionary:
 	var active_mode := mode if MODE_NAMES.has(mode) else "meaning"
 	if active_mode == "tone":
-		return _make_tone_question()
+		if Course.is_vietnamese():
+			return _make_tone_question()
+		active_mode = "listening"
 	var fallback := _is_custom and active_mode in ["listening", "cloze"]
 	var source := _fallback_entries if fallback else entries
 	var limit := source.size() if fallback else unlocked_count
@@ -183,11 +206,14 @@ func make_question(mode: String) -> Dictionary:
 	turn += 1
 	var indexes: Array[int] = []
 	for index in limit:
-		indexes.append(index)
-	var target := source[_pick_target(indexes, source, active_mode in ["meaning", "reverse"])]
+		if active_mode != "cloze" or not String(source[index].get("cloze", "")).is_empty():
+			indexes.append(index)
+	if indexes.is_empty():
+		return make_question("meaning")
+	var target := source[_pick_target(indexes, source, not fallback)]
 	var answer := _choice_text(target, active_mode)
 	var options: Array[String] = [answer]
-	var compare_meanings := _is_custom and not fallback
+	var compare_meanings := active_mode in ["meaning", "reverse"]
 	var target_meaning := String(target.meaning).to_lower()
 	var same_group: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
@@ -195,7 +221,7 @@ func make_question(mode: String) -> Dictionary:
 		var candidate := source[index]
 		if candidate.id == target.id:
 			continue
-		if compare_meanings and active_mode == "reverse" and String(candidate.meaning).to_lower() == target_meaning:
+		if active_mode == "reverse" and String(candidate.meaning).to_lower() == target_meaning:
 			continue
 		if active_mode == "cloze" and target.contrast != "" and target.contrast == candidate.contrast:
 			same_group.append(candidate)
@@ -220,15 +246,17 @@ func make_question(mode: String) -> Dictionary:
 	var clip := ""
 	match active_mode:
 		"meaning":
-			prompt = "‘%s’의 뜻은?" % target.word
+			prompt = ("What does ‘%s’ mean?" if Course.english_interface() else "‘%s’의 뜻은?") % target.word
 		"listening":
-			prompt = "들은 베트남어를 고르세요."
+			prompt = ("Choose the %s word you heard." if Course.english_interface() else "들은 %s 단어를 고르세요.") % Course.label()
 			clip = target.audio
 		"cloze":
 			prompt = target.cloze
 			context = target.translation
+			if context.is_empty():
+				context = ("Meaning: %s" if Course.english_interface() else "단어 뜻 · %s") % target.meaning
 		_: # reverse
-			prompt = "‘%s’를 베트남어로?" % target.meaning
+			prompt = ("How do you say ‘%s’ in %s?" if Course.english_interface() else "‘%s’를 %s로?") % [target.meaning, Course.label()]
 
 	return _finish_question(target, active_mode, prompt, context, options, answer, clip)
 
@@ -242,7 +270,7 @@ func _finish_question(target: Dictionary, mode: String, prompt: String, context:
 	var question := {
 		"id": target.id,
 		"mode": mode,
-		"mode_name": MODE_NAMES[mode],
+		"mode_name": _mode_name(mode),
 		"prompt": prompt,
 		"context": context,
 		"options": options,
@@ -257,6 +285,13 @@ func _finish_question(target: Dictionary, mode: String, prompt: String, context:
 	if _is_custom:
 		question["source"] = "builtin" if String(target.id).begins_with("builtin:") else "custom"
 	return question
+
+
+static func _mode_name(mode: String) -> String:
+	if Course.english_interface():
+		return {"meaning": "Choose the meaning", "listening": "Listen and choose", "cloze": "Fill in the blank",
+			"reverse": "Choose the Korean word"}.get(mode, mode)
+	return Course.label() + " 단어 고르기" if mode == "reverse" else MODE_NAMES[mode]
 
 
 func voice_for_choice(question: Dictionary, index: int) -> String:
@@ -307,9 +342,11 @@ func _tone_candidates() -> Dictionary:
 	var multi_parts: Dictionary = {}
 	var source := _fallback_entries if _is_custom else entries
 	var limit := source.size() if _is_custom else unlocked_count
+	if _cached_tone_limit == limit:
+		return _cached_tones
 	for index in limit:
 		var word := String(source[index].word)
-		if not ResourceLoader.exists(String(source[index].audio)):
+		if String(source[index].audio).is_empty():
 			continue
 		var syllables := _syllable_parts(word)
 		if syllables.size() == 1:
@@ -319,18 +356,23 @@ func _tone_candidates() -> Dictionary:
 				single_coverage[profile.tone] = true
 		elif syllables.size() > 1:
 			multi_parts[index] = syllables
-	# A phrase is only a fallback for tones not present among unlocked single
-	# words. Its full audio plays, but the prompt identifies one syllable only.
+	# Practice all eligible syllables of a current stage phrase. Outside that stage,
+	# a phrase fills gaps in the tone coverage of unlocked single-syllable words.
 	for index: int in multi_parts.keys():
+		var focused := not _is_custom and _stage_focus.has(source[index].id)
+		if not focused and single_coverage.size() == 6:
+			continue
 		var syllables: Array[Dictionary] = multi_parts[index]
 		var profiles: Array[Dictionary] = []
 		for syllable in syllables.size():
 			var profile := _target_profile(syllables, syllable)
-			if profile.is_empty() or single_coverage.has(profile.tone):
+			if profile.is_empty() or (not focused and single_coverage.has(profile.tone)):
 				continue
 			profiles.append(profile)
 		if not profiles.is_empty():
 			candidates[index] = profiles
+	_cached_tone_limit = limit
+	_cached_tones = candidates
 	return candidates
 
 
@@ -492,13 +534,13 @@ func _pick_target(indexes: Array[int], source: Array[Dictionary], use_focus: boo
 		var entry := source[index]
 		if entry.id == _last_id and indexes.size() > 1:
 			continue
-		var progress := _stat(entry.id)
+		var progress: Dictionary = stats.get(entry.id, {})
 		var priority: float
-		if int(progress.issued) == 0:
+		if progress.is_empty() or int(progress.issued) == 0:
 			# Once at least two words are in play, fresh material gets about one
 			# opening in three. Other slots are available for spaced retrieval.
 			priority = 52.0 if turn <= 2 or turn % 3 == 1 else -36.0
-			priority -= float(index) * 0.05
+			priority -= minf(float(index) * 0.05, 1.5)
 		else:
 			priority = minf(float(turn - int(progress.last_turn)), 24.0)
 			if int(progress.due) <= turn:
@@ -533,7 +575,8 @@ func _shuffle(items: Array) -> void:
 
 
 func _valid_entry(item: Dictionary) -> bool:
-	for key in ["id", "word", "meaning", "audio", "cloze", "translation"]:
+	for key in ["id", "word", "meaning", "audio"]:
 		if not (item.get(key) is String) or String(item[key]).is_empty():
 			return false
-	return item.has("contrast") and String(item.cloze).count("_____") == 1
+	return (item.get("contrast") is String and item.get("translation") is String and item.get("cloze") is String
+		and (String(item.cloze).is_empty() or String(item.cloze).count("_____") == 1))

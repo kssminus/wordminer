@@ -1,0 +1,16 @@
+project_id = "wordminer-leaderboard"
+
+[api]
+enabled = true
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[functions.wordminer]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/wordminer/index.ts"

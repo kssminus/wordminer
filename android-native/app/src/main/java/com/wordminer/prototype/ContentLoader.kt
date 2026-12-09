@@ -24,25 +24,35 @@ object ContentLoader {
                         val mine = getJSONObject(site)
                         Mine(
                             name = mine.getString("name"),
-                            vietnameseTopic = mine.getString("vietnameseTopic"),
+                            topics = mine.optJSONObject("topics")?.let { topics ->
+                                Course.entries.associateWith { topics.optString(it.key) }
+                            }.orEmpty(),
                             rows = mine.getJSONArray("rows").read { getString(it) },
                             veinTargets = mine.getJSONArray("veinTargets").read { getInt(it) },
+                            pacedRows = mine.getJSONArray("pacedRows").read { getString(it) },
+                            pacedVeinTargets = mine.getJSONArray("pacedVeinTargets").read { getInt(it) },
                         )
                     },
                 )
             },
             ores = ores.keys().asSequence().associate { tile ->
                 val ore = ores.getJSONObject(tile)
+                val quizMin = ore.getInt("quizMin")
+                val quizMax = ore.getInt("quizMax")
+                require(quizMin > 0 && quizMax >= quizMin)
                 tile.single() to Ore(
                     name = ore.getString("name"),
                     value = ore.getInt("value"),
                     hardness = ore.getInt("hardness"),
                     frame = ore.getInt("frame"),
+                    quizMin = quizMin,
+                    quizMax = quizMax,
                 )
             },
             pickaxes = readGear(json.getJSONArray("pickaxes")),
             boots = readGear(json.getJSONArray("boots")),
-            curriculum = Course.values().associateWith { readWords(curriculum.getJSONArray(it.key)) },
+            curriculum = Course.entries.filter { curriculum.has(it.key) }
+                .associateWith { readWords(curriculum.getJSONArray(it.key)) },
             toneSamples = readWords(json.getJSONArray("toneSamples")),
         )
     }
@@ -68,6 +78,8 @@ object ContentLoader {
             example = word.getString("example"),
             translation = word.optString("translation"),
             usage = word.optString("usage"),
+            reading = word.optString("reading"),
+            tones = word.optJSONArray("tones")?.read { getInt(it) }.orEmpty(),
             variants = word.optJSONArray("variants")?.read { getString(it) }.orEmpty(),
             soundOptions = word.optJSONArray("soundOptions")?.read { getString(it) }.orEmpty(),
             toneLabels = word.optJSONArray("toneLabels")?.read { toneIndex ->

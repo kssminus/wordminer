@@ -1,5 +1,8 @@
 .godot/
 build/
+# The editor's Vietnamese recordings are materialized from the shared course.
+content/audio/*.mp3
+content/audio/*.mp3.import
 *.apk
 *.aab
 .DS_Store

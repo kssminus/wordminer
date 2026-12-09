@@ -1,14 +1,22 @@
 (() => {
   const oreTypes = {
-    C: { name: '구리', price: 4, hardness: 1, frame: 0, color: '#ed9b5c' },
-    I: { name: '철', price: 6, hardness: 2, frame: 1, color: '#b6d6e1' },
-    A: { name: '은', price: 10, hardness: 3, frame: 2, color: '#e0e4f1' },
-    G: { name: '금', price: 14, hardness: 4, frame: 3, color: '#ffd467' },
-    X: { name: '수정', price: 20, hardness: 5, frame: 4, color: '#bfa4fc' },
-    U: { name: '흑요석', price: 28, hardness: 6, frame: 5, color: '#a38fcf' },
-    E: { name: '에메랄드', price: 36, hardness: 7, frame: 6, color: '#75f5a6' },
-    D: { name: '다이아몬드', price: 48, hardness: 8, frame: 7, color: '#a8efff' },
+    C: { name: '구리', price: 4, hardness: 1, frame: 0, color: '#ed9b5c', quizMin: 3, quizMax: 3 },
+    I: { name: '철', price: 6, hardness: 2, frame: 1, color: '#b6d6e1', quizMin: 4, quizMax: 4 },
+    A: { name: '은', price: 10, hardness: 3, frame: 2, color: '#e0e4f1', quizMin: 4, quizMax: 5 },
+    G: { name: '금', price: 14, hardness: 4, frame: 3, color: '#ffd467', quizMin: 5, quizMax: 5 },
+    X: { name: '수정', price: 20, hardness: 5, frame: 4, color: '#bfa4fc', quizMin: 5, quizMax: 6 },
+    U: { name: '흑요석', price: 28, hardness: 6, frame: 5, color: '#a38fcf', quizMin: 6, quizMax: 6 },
+    E: { name: '에메랄드', price: 36, hardness: 7, frame: 6, color: '#75f5a6', quizMin: 6, quizMax: 7 },
+    D: { name: '다이아몬드', price: 48, hardness: 8, frame: 7, color: '#a8efff', quizMin: 7, quizMax: 7 },
   };
+
+  function miningQuestionCount(ore, mineNumber, tileIndex) {
+    const { quizMin, quizMax } = oreTypes[ore];
+    // A vein's difficulty varies by location, but retrying or reloading cannot reroll it.
+    const hash = Math.imul(mineNumber, 73856093) ^ Math.imul(tileIndex, 19349663);
+    const spread = quizMax - quizMin + 1;
+    return quizMin + (((hash ^ (hash >>> 16)) >>> 1) % spread);
+  }
 
   const pickaxes = {
     1: { name: '기본 곡괭이', price: 0, outline: '#4b372c', metal: '#ab7850', light: '#e2af75', handle: '#ae7442' },
@@ -320,6 +328,26 @@
       baseTarget + Number(index >= lessonsPerMine - largerTargets));
   }
 
+  // Grow early like compound interest, then approach a ceiling instead of
+  // compounding through all 1,000 levels. One successfully mined vein is one XP.
+  const xpGrowthEnd = 28;
+  const xpMaximum = 14;
+  const xpEarlyTarget = level => 4 * 1.03 ** (level - 1);
+  function xpTargetForLevel(level) {
+    const target = level <= xpGrowthEnd ? xpEarlyTarget(level) :
+      xpMaximum - (xpMaximum - xpEarlyTarget(xpGrowthEnd)) * Math.exp(-(level - xpGrowthEnd) / 80);
+    return Math.round(target);
+  }
+
+  function pacedTargetsForMine(mineNumber) {
+    const firstLevel = (mineNumber - 1) * lessonsPerMine + 1;
+    return Array.from({ length: lessonsPerMine }, (_, index) => xpTargetForLevel(firstLevel + index));
+  }
+
+  function totalVeins(targets) {
+    return targets.reduce((sum, count) => sum + count, 0);
+  }
+
   function addVeins(previousMap, legacyMap, mineNumber, totalVeins) {
     const map = previousMap.map(row => [...row]);
     const legacyStart = map.length - legacyMap.length;
@@ -348,6 +376,34 @@
       const [[x, y]] = candidates.splice(seed % candidates.length, 1);
       const oreIndex = Math.floor((index + 0.5) * previousOres.length / additions);
       map[y][x] = previousOres[oreIndex];
+    }
+    return map.map(row => row.join(''));
+  }
+
+  function addPacedVeins(mine, mineNumber, additions) {
+    const map = mine.map.map(row => [...row]);
+    const entranceX = map.at(-1).indexOf('S');
+    const floorOrDirt = tile => tile === '.' || tile === 'd';
+    const existing = map.flat().filter(tile => Object.hasOwn(oreTypes, tile))
+      .sort((first, second) => oreTypes[first].hardness - oreTypes[second].hardness);
+    const candidates = [];
+    const choose = mineRandom(mineNumber);
+    for (let y = 1; y < map.length - 1; y += 1) {
+      for (let x = 1; x < map[y].length - 1; x += 1) {
+        const tile = map[y][x];
+        if (!floorOrDirt(tile) || Math.abs(x - entranceX) + map.length - 1 - y <= 2) continue;
+        const neighbors = [map[y - 1][x], map[y + 1][x], map[y][x - 1], map[y][x + 1]];
+        if (!neighbors.some(floorOrDirt)) continue;
+        // Prefer open floor, then soft rock. Favor cells with other ways around.
+        const priority = Number(tile === '.') * 20 + neighbors.filter(floorOrDirt).length * 3 +
+          Number((x + y + mineNumber) % 2 === 0) * 2;
+        candidates.push({ x, y, priority, tie: choose(2147483647) });
+      }
+    }
+    if (candidates.length < additions) throw new Error(`Not enough vein sites in mine ${mineNumber}`);
+    candidates.sort((first, second) => second.priority - first.priority || first.tie - second.tie);
+    for (const [index, { x, y }] of candidates.slice(0, additions).entries()) {
+      map[y][x] = existing[Math.floor((index + 0.5) * existing.length / additions)];
     }
     return map.map(row => row.join(''));
   }
@@ -450,16 +506,16 @@
     for (const [index, { x, y }] of sites.entries()) map[y][x] = ores[index];
   }
 
-  function createDeepMine(name, mineNumber) {
+  function createDeepMine(name, mineNumber, targets) {
     const progress = (mineNumber - originalMineCount - 1) / (deeperMineCount - 1);
     const width = 20 + Math.floor(progress * 14);
     const height = 17 + Math.floor(progress * 13);
-    const veinCount = 61 + Math.floor(progress * 59);
+    const veinCount = targets ? totalVeins(targets) : 61 + Math.floor(progress * 59);
     const entranceX = 4;
     const choose = mineRandom(mineNumber);
     const map = carveDeepMine(width, height, entranceX, mineNumber, choose);
     fillDeepMine(map, entranceX, progress, veinCount, choose);
-    return { name, map: map.map(row => row.join('')), veinTargets: targetsForVeins(veinCount) };
+    return { name, map: map.map(row => row.join('')), veinTargets: targets || targetsForVeins(veinCount) };
   }
 
   const originalVillages = regions.map(([name, mineNames], villageIndex) => ({
@@ -506,5 +562,18 @@
   }));
   const villages = originalVillages.concat(deeperVillages);
 
-  window.wordMinerCampaign = { villages, oreTypes, pickaxes, boots };
+  // Keep previous map tiles and targets available for already visited saves.
+  const pacedVillages = villages.map((village, villageIndex) => ({
+    ...village,
+    mines: village.mines.map((mine, index) => {
+      const mineNumber = villageIndex * 5 + index + 1;
+      const veinTargets = pacedTargetsForMine(mineNumber);
+      if (mineNumber > originalMineCount) return createDeepMine(mine.name, mineNumber, veinTargets);
+      const additions = totalVeins(veinTargets) - totalVeins(mine.veinTargets);
+      const map = addPacedVeins(mine, mineNumber, additions);
+      return { ...mine, map, veinTargets };
+    }),
+  }));
+
+  window.wordMinerCampaign = { villages, pacedVillages, oreTypes, pickaxes, boots, miningQuestionCount };
 })();

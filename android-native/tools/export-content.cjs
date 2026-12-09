@@ -32,6 +32,7 @@ function readSources() {
     ...vietnameseBatches.map(range => `data/vietnamese-units-${range}.js`),
     `${pronunciationRoot}/manifest.js`, `${pronunciationRoot}/vietnamese-manifest.js`,
     `${pronunciationRoot}/examples-manifest.js`,
+    'data/ja-curriculum.js', 'data/zh-curriculum.js', `${pronunciationRoot}/east-asian-manifest.js`,
   ]) {
     const source = fs.readFileSync(path.join(project, filename), 'utf8');
     vm.runInContext(source, context, { filename });
@@ -121,6 +122,44 @@ function exportContent(output) {
   const vietnameseAudio = recordedAudio(vietnameseManifest);
   const english = exportEnglish(data, englishAudio);
   const vietnamese = exportVietnamese(data, vietnameseUnits, vietnameseAudio);
+  const eastUnits = { ja: data.wordMinerJaUnits, zh: data.wordMinerZhUnits };
+  const east = {};
+  for (const [key, units] of Object.entries(eastUnits)) {
+    if (![20, 67].includes(units.length)) continue;
+    const manifest = data.wordMinerEastAsianPronunciation[key];
+    const expectedLocale = key === 'ja' ? 'ja-JP' : 'cmn-CN';
+    if (manifest && !new RegExp('^' + expectedLocale + '-Chirp3-HD-[A-Za-z]+$').test(manifest.voice)) {
+      throw new Error(`Invalid voice for ${key}`);
+    }
+    function clip(id, raw, mapping) {
+      const digest = createHash('sha256').update(raw.trim().normalize('NFC')).digest('hex');
+      if (mapping?.[id] !== digest) return null;
+      const name = `east-asian/${manifest.voice}/${digest}.mp3`;
+      const output = `audio/${name}`;
+      files.set(output, `${pronunciationRoot}/${name}`);
+      return output;
+    }
+    east[key] = units.flatMap((unit, mine) => {
+      if (unit.entries.length !== wordsPerLevel * levelsPerMine || !unit.topic) throw new Error(`Invalid ${key} unit ${mine + 1}`);
+      return unit.entries.map((entry, index) => {
+        const { id, word, reading, pos, gloss, study, translation, tones = [] } = entry;
+        const expectedId = `${key}-${String(mine * wordsPerLevel * levelsPerMine + index + 1).padStart(3, '0')}`;
+        if (id !== expectedId || !reading || !translation ||
+            (key === 'zh' && (tones.length !== reading.split(' ').length || tones.some(tone => ![0, 1, 2, 3, 4].includes(tone)))) ||
+            (key === 'ja' && !/^[ぁ-ゖー ]+$/u.test(reading))) {
+          throw new Error(`Invalid reading or translation for ${id}.`);
+        }
+        return { id, text: word, reading, tones, pos, meaning: gloss, example: study, translation,
+          level: mine * levelsPerMine + Math.floor(index / wordsPerLevel) + 1,
+          audioPath: clip(id, entry.speech ?? word, manifest?.wordFiles),
+          exampleAudioPath: clip(id, entry.exampleSpeech ?? study, manifest?.examples),
+        };
+      });
+    });
+    validateCourse(key, east[key], units.length * levelsPerMine);
+    if (new Set(east[key].map(word => normalize(word.text))).size !== east[key].length) throw new Error(`Duplicate ${key} headword`);
+    if (manifest && east[key].some(word => !word.audioPath || !word.exampleAudioPath)) throw new Error(`Incomplete ${key} audio manifest`);
+  }
   for (const [course, words, voice] of [
     ['en', english, data.wordMinerPronunciation.voice],
     ['vi', vietnamese, vietnameseManifest.voice],
@@ -146,28 +185,57 @@ function exportContent(output) {
     throw new Error('The Vietnamese manifest needs six distinct tone samples.');
   }
 
-  const villages = campaign.villages.map((village, villageIndex) => ({
-    name: village.name,
-    mines: village.mines.map(({ name, map, veinTargets }, index) => {
-      const tiles = [...map.join('')];
-      const oreCount = tiles.filter(tile => Object.hasOwn(campaign.oreTypes, tile)).length;
-      if (veinTargets.length !== levelsPerMine || veinTargets.reduce((sum, target) => sum + target, 0) !== oreCount ||
-          map.some(row => row.length !== map[0].length) || tiles.filter(tile => tile === 'S').length !== 1) {
-        throw new Error(`${name} has inconsistent map tiles or vein targets.`);
-      }
-      const topic = vietnameseUnits[villageIndex * minesPerVillage + index]?.topic ?? '';
-      return { name, vietnameseTopic: topic, rows: map, veinTargets };
-    }),
-  }));
+  function validateMine({ name, map, veinTargets }) {
+    const tiles = [...map.join('')];
+    const oreCount = tiles.filter(tile => Object.hasOwn(campaign.oreTypes, tile)).length;
+    if (veinTargets.length !== levelsPerMine || veinTargets.some(target => !Number.isInteger(target) || target < 1) ||
+        veinTargets.reduce((sum, target) => sum + target, 0) !== oreCount ||
+        map.some(row => row.length !== map[0].length) || tiles.filter(tile => tile === 'S').length !== 1) {
+      throw new Error(`${name} has inconsistent map tiles or vein targets.`);
+    }
+  }
+
+  if (campaign.villages.length !== campaign.pacedVillages.length) throw new Error('Paced campaign village count changed.');
+  const villages = campaign.villages.map((village, villageIndex) => {
+    const pacedVillage = campaign.pacedVillages[villageIndex];
+    if (pacedVillage.name !== village.name || pacedVillage.mines.length !== village.mines.length) {
+      throw new Error(`${village.name} has a different paced campaign layout.`);
+    }
+    return {
+      name: village.name,
+      mines: village.mines.map((mine, index) => {
+        const { name, map, veinTargets } = mine;
+        const pacedMine = pacedVillage.mines[index];
+        const { map: pacedRows, veinTargets: pacedVeinTargets } = pacedMine;
+        validateMine(mine);
+        validateMine(pacedMine);
+        if (pacedMine.name !== name || pacedRows.length !== map.length || pacedRows[0].length !== map[0].length ||
+            pacedRows.join('').indexOf('S') !== map.join('').indexOf('S')) {
+          throw new Error(`${name} has a different paced layout size or entrance.`);
+        }
+        const mineIndex = villageIndex * minesPerVillage + index;
+        const topic = vietnameseUnits[mineIndex]?.topic ?? '';
+        const topics = { vi: topic, ...Object.fromEntries(Object.entries(eastUnits)
+          .filter(([key, units]) => east[key] && units[mineIndex])
+          .map(([key, units]) => [key, units[mineIndex].topic])) };
+        return { name, topics, rows: map, veinTargets, pacedRows, pacedVeinTargets };
+      }),
+    };
+  });
   const ores = Object.fromEntries(Object.entries(campaign.oreTypes)
-    .map(([tile, { name, price, hardness, frame }]) => [tile, { name, value: price, hardness, frame }]));
+    .map(([tile, { name, price, hardness, frame, quizMin, quizMax }]) => {
+      if (!Number.isInteger(quizMin) || !Number.isInteger(quizMax) || quizMin < 1 || quizMin > quizMax) {
+        throw new Error(`${name} has an invalid quiz question range.`);
+      }
+      return [tile, { name, value: price, hardness, frame, quizMin, quizMax }];
+    }));
   const pickaxes = Object.values(campaign.pickaxes).map(({ name, price }) => ({ name, price }));
   const boots = Object.values(campaign.boots).map(({ name, price, requiresTool, speed }) => ({
     name, price, requiresTool, speed: Math.round(speed),
   }));
   const content = {
     villages, ores, pickaxes, boots,
-    curriculum: { en: english, vi: vietnamese }, toneSamples,
+    curriculum: { en: english, vi: vietnamese, ...east }, toneSamples,
   };
 
   for (const name of spriteSheets) files.set(`art/${name}`, `assets/${name}`);
@@ -183,6 +251,7 @@ function exportContent(output) {
   }
   fs.writeFileSync(path.join(output, 'content.json'), `${JSON.stringify(content, null, 2)}\n`);
   console.log(`Exported ${mineCount} mines, ${english.length} English words, ${vietnamese.length} Vietnamese words, ` +
+    Object.entries(east).map(([course, words]) => `${words.length} ${course} words, `).join('') +
     `${toneSamples.length} tone samples, and ${files.size} media files.`);
 }
 

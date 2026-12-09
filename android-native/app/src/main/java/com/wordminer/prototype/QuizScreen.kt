@@ -50,6 +50,9 @@ internal class QuizScreen(
     private var submitOrder: View? = null
     private var choices: LinearLayout? = null
     private var choiceButtons: List<View> = emptyList()
+    private var intro: View? = null
+    private lateinit var prompt: View
+    private lateinit var quit: View
 
     private val tick = object : Runnable {
         override fun run() {
@@ -60,7 +63,8 @@ internal class QuizScreen(
         }
     }
 
-    fun build(body: LinearLayout) {
+    fun build(body: LinearLayout, introText: String? = null) {
+        intro = introText?.let { ui.label(it, 13, ui.muted).also { label -> ui.add(body, label) } }
         timer = ui.label("", 14, ui.gold, true)
         gauge = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = duration.toInt()
@@ -68,7 +72,8 @@ internal class QuizScreen(
         }
         ui.add(body, timer)
         ui.add(body, gauge, 2)
-        ui.add(body, ui.label(question.prompt, 19, ui.text, true), 12)
+        prompt = ui.label(question.prompt, 19, ui.text, true)
+        ui.add(body, prompt, 12)
         if (question.playsAudio) {
             audioStatus = ui.label("발음 재생을 준비하고 있어요.", 14, ui.muted).also { ui.add(body, it, 7) }
             replay = ui.button("발음 다시 듣기") { readWord() }.also { ui.add(body, it, 7) }
@@ -81,23 +86,33 @@ internal class QuizScreen(
                 choiceButtons = question.options.map { option ->
                     ui.button(option, pressSound = false) { submit(option) }.also(controls::add)
                 }
-                layoutChoices(activity.resources.configuration)
             }
         }
-        ui.add(body, ui.button("채광 그만두기") { onCancel() }, 12)
+        quit = ui.button("채광 그만두기") { onCancel() }
+        ui.add(body, quit, 12)
+        layoutChoices(activity.resources.configuration)
         renderTime()
         enableAnswers()
     }
 
     fun layoutChoices(configuration: Configuration) {
+        val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val compact = landscape && configuration.screenHeightDp < 420
+        intro?.visibility = if (compact) View.GONE else View.VISIBLE
+        quit.visibility = if (compact) View.GONE else View.VISIBLE // The dialog header always has a close button.
+        (prompt.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+            params.topMargin = ui.dp(if (compact) 5 else 12)
+            prompt.layoutParams = params
+        }
         val panel = choices ?: return
         choiceButtons.forEach { (it.parent as? ViewGroup)?.removeView(it) }
         panel.removeAllViews()
-        if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            choiceButtons.chunked(2).forEachIndexed { rowIndex, buttons ->
+        if (landscape) {
+            val columns = if (compact && choiceButtons.size == 5 && configuration.screenWidthDp >= 520) 3 else 2
+            choiceButtons.chunked(columns).forEachIndexed { rowIndex, buttons ->
                 val row = ui.row()
                 buttons.forEachIndexed { index, button -> ui.addWeighted(row, button, if (index == 0) 0 else 6) }
-                ui.add(panel, row, if (rowIndex == 0) 0 else 7)
+                ui.add(panel, row, if (rowIndex == 0) 0 else if (compact) 4 else 7)
             }
         } else {
             choiceButtons.forEachIndexed { index, button -> ui.add(panel, button, if (index == 0) 0 else 7) }
@@ -109,7 +124,7 @@ internal class QuizScreen(
             hint = if (course == Course.VIETNAMESE) "베트남어 입력" else "영어 입력"
             setTextColor(ui.text)
             setHintTextColor(ui.muted)
-            textSize = 20f
+            textSize = ui.readableTextSize(20)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_DONE
@@ -252,7 +267,7 @@ internal class QuizScreen(
             finishReading(version, false)
         }
         handler.postDelayed(timeout, 8_000L)
-        audio.speak(question.word.audioPath) { played ->
+        audio.speak(question.word.audioPath, course) { played ->
             handler.removeCallbacks(timeout)
             finishReading(version, played)
         }

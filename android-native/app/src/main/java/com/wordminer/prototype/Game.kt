@@ -33,6 +33,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         var coins = 0
         var toolGrade = 1
         var bootGrade = 1
+        var bagGrade = 1
         var completedLevels = 0
         var turn = 0
         val mines = capacities.map(::MineProgress)
@@ -46,7 +47,20 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     private val words = content.words(course)
     private val wordsById = words.associateBy { it.id }
     private val lessons = words.groupBy { it.level }
-    val villages = content.villagesFor(course)
+    private val baseVillages = content.villagesFor(course)
+    private val savedJson = if (saved.isNullOrBlank()) null else try {
+        JSONObject(saved)
+    } catch (_: JSONException) {
+        null
+    }
+    private val legacyMineCount = if (saved.isNullOrBlank()) 0
+        else savedJson?.let { savedLegacyMineCount(it, baseVillages.sumOf { village -> village.mines.size }) }
+    val villages = buildList {
+        var mineIndex = 0
+        for (village in baseVillages) add(village.copy(mines = village.mines.map { mine ->
+            if (mineIndex++ < (legacyMineCount ?: 0)) mine else mine.withPacing()
+        }))
+    }
     val mines = villages.flatMap(Village::mines)
     private val villageStarts = villages.runningFold(0) { index, village -> index + village.mines.size }
     private val mineMaps = mines.map { it.rows.joinToString("") }
@@ -62,7 +76,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     var message: String = "1번 광산 입구를 눌러 첫 광맥을 캐 보세요."
         private set
 
-    private val progress = load(saved)
+    private val progress = if (saved.isNullOrBlank()) newProgress() else load(savedJson)
     // Challenges live on screen. The save records completed rewards, so restoring never reopens an offer.
     private var activeVein: Vein? = null
     private var offeredBonus: Vein? = null
@@ -81,8 +95,14 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     val coins: Int get() = progress.coins
     val toolGrade: Int get() = progress.toolGrade
     val bootGrade: Int get() = progress.bootGrade
+    val bagGrade: Int get() = progress.bagGrade
+    val bagGear: BagGear get() = bagCatalog[bagGrade - 1]
+    val bagCount: Int get() = progress.bag.values.sum()
+    val bagFull: Boolean get() = bagCount >= bagGear.capacity
+    val bagFullHint: String get() = "가방이 가득 찼어요 ($bagCount / ${bagGear.capacity}). 마을 상점에서 광석을 팔거나 더 큰 가방을 사세요."
     val stepMillis: Long
-        get() = (10_500L / content.boots[bootGrade - 1].speed.coerceAtLeast(1)).coerceIn(90L, 210L)
+        get() = stepMillisFor(bootGrade)
+    fun stepMillisFor(grade: Int) = (10_500L / content.boots[grade - 1].speed.coerceAtLeast(1)).coerceIn(90L, 210L)
     val completedLevels: Int get() = progress.completedLevels
     val studyLevel: Int get() = (completedLevels + 1).coerceAtMost(levelCount)
     val levelProgress: LevelProgress
@@ -199,10 +219,14 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
             if (tile == 'S') return exitMine(index)
             val offset = cell.y * width + cell.x
             content.ores[tile]?.let { ore ->
+                if (bagFull) {
+                    message = bagFullHint
+                    return Action.BAG_FULL
+                }
                 if (!hasTool(ore.name + " 광맥", ore.hardness)) return Action.NONE
                 val phase = checkNotNull(phase(index))
                 val vein = Vein(offset, tile, phase.level, phase.cleared)
-                startRound(vein, makePlan(phase, ore.hardness), bonus = false)
+                startRound(vein, makePlan(phase, ore.questionCount(index + 1, offset)), bonus = false)
                 message = "${ore.name} 광맥을 발견했어요."
                 return Action.QUIZ
             }
@@ -278,8 +302,13 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     fun beginBonus(): Boolean {
         val vein = offeredBonus ?: return false
         offeredBonus = null
+        if (bagFull) {
+            message = bagFullHint
+            return false
+        }
         val ore = content.ores.getValue(vein.ore)
-        startRound(vein.copy(ordinal = 2), makeBonusPlan(vein.level, ore.hardness), bonus = true)
+        val questionLimit = ore.questionCount(checkNotNull(mineIndex) + 1, vein.offset)
+        startRound(vein.copy(ordinal = 2), makeBonusPlan(vein.level, questionLimit), bonus = true)
         message = "추가 채광에 성공하면 ${ore.name} 광석을 하나 더 얻어요."
         return true
     }
@@ -324,8 +353,20 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         return true
     }
 
+    fun canUpgradeBag(): Boolean = atShop() && bagCatalog.getOrNull(bagGrade)?.let { coins >= it.price } == true
+
+    fun upgradeBag(): Boolean {
+        if (!canUpgradeBag()) return false
+        val next = bagCatalog[bagGrade]
+        progress.coins -= next.price
+        progress.bagGrade++
+        message = "${next.name} 장착 완료! 광석을 ${next.capacity}개까지 담을 수 있어요."
+        return true
+    }
+
     fun save(): String = JSONObject().apply {
         put("version", SAVE_VERSION)
+        put("legacyMineCount", legacyMineCount ?: 0)
         put("course", course.key)
         put("village", villageIndex)
         put("mine", mineIndex ?: -1)
@@ -334,6 +375,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         put("coins", coins)
         put("tool", toolGrade)
         put("boot", bootGrade)
+        put("bagGrade", bagGrade)
         put("turn", progress.turn)
         put("bag", JSONObject().apply {
             for ((ore, count) in progress.bag) put(ore.toString(), count)
@@ -459,7 +501,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     private fun startRound(vein: Vein, plan: List<Word>, bonus: Boolean) {
         check(plan.isNotEmpty())
         activeVein = vein
-        round = MiningRound(vein.level, plan, bonus, vein.ordinal)
+        round = MiningRound(vein.level, plan, bonus, vein.ordinal, content.ores.getValue(vein.ore))
         questionIndex = 0
     }
 
@@ -470,6 +512,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
     }
 
     private fun awardOre(ore: Char) {
+        check(!bagFull)
         progress.bag[ore] = progress.bag.getValue(ore) + 1
     }
 
@@ -496,30 +539,28 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         }
     }
 
-    private fun makePlan(phase: Phase, hardness: Int): List<Word> {
+    private fun makePlan(phase: Phase, questionLimit: Int): List<Word> {
         val current = lessons.getValue(phase.level)
-        if (phase.level == 1) return current
-        val batchSize = current.size + reviewCount(hardness)
+        if (phase.level == 1) return current.take(questionLimit)
         val prior = reviewCandidates(phase.level)
+        val batchSize = minOf(questionLimit, current.size + prior.size)
         val remaining = phase.required - phase.cleared
         val selected = current.filter { word ->
             val deficit = REQUIRED_HITS - (progress.practice[word.id]?.learningHits ?: 0)
             // Reserve every remaining vein for a word that would otherwise miss its target.
             (deficit > 0 && remaining <= deficit) || Random.nextDouble() < CURRENT_WORD_CHANCES[deficit]
-        }.toMutableList()
+        }.take(batchSize).toMutableList()
         selected += current.filterNot { it in selected }.take((batchSize - selected.size - prior.size).coerceAtLeast(0))
         return interleave(selected, selectReviews(prior, batchSize - selected.size))
     }
 
-    private fun makeBonusPlan(level: Int, hardness: Int): List<Word> {
+    private fun makeBonusPlan(level: Int, questionLimit: Int): List<Word> {
         val current = lessons.getValue(level)
-        if (level == 1) return current
+        if (level == 1) return current.take(questionLimit)
         val prior = reviewCandidates(level)
-        val reviews = selectReviews(prior, current.size + reviewCount(hardness))
-        return interleave(current.take(current.size + reviewCount(hardness) - reviews.size), reviews)
+        val reviews = selectReviews(prior, questionLimit)
+        return interleave(current.take(questionLimit - reviews.size), reviews)
     }
-
-    private fun reviewCount(hardness: Int): Int = if (hardness >= 4) 2 else 1
 
     private data class Review(val word: Word, val elapsed: Int, val due: Int, val priority: Int)
 
@@ -553,10 +594,30 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         return List(size) { slots[it] ?: review.next() }
     }
 
-    private fun load(saved: String?): Progress {
-        if (saved.isNullOrBlank()) return newProgress()
+    private fun savedLegacyMineCount(json: JSONObject, mineCount: Int): Int? = try {
+        val version = json.integer("version", FIRST_VILLAGE_SAVE_VERSION..SAVE_VERSION)
+        if (version >= PACING_SAVE_VERSION) {
+            json.integer("legacyMineCount", 0..mineCount)
+        } else {
+            val snapshots = json.getJSONArray("mines")
+            require(snapshots.length() <= mineCount)
+            // First-village saves could include empty placeholders for unvisited mines.
+            val lastVisited = (0 until snapshots.length()).lastOrNull { index ->
+                (snapshots.getJSONObject(index).optJSONArray("seen")?.length() ?: 0) > 0
+            } ?: -1
+            val current = json.integer("mine", -1 until mineCount)
+            maxOf(lastVisited, current) + 1
+        }
+    } catch (_: JSONException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private fun load(saved: JSONObject?): Progress {
+        if (saved == null || legacyMineCount == null) return invalidSave()
         return try {
-            readProgress(JSONObject(saved)).also { restored ->
+            readProgress(saved).also { restored ->
                 message = when {
                     restored.mineIndex != null -> mineMessage(checkNotNull(restored.mineIndex), restored)
                     restored.completedLevels == levelCount -> gameCourseCompletion()
@@ -593,6 +654,7 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
         result.mineIndex?.let { require(it in villageMines) }
         result.toolGrade = json.integer("tool", 1..content.pickaxes.size)
         result.bootGrade = json.integer("boot", 1..content.boots.size)
+        if (version >= BAG_SAVE_VERSION) result.bagGrade = json.integer("bagGrade", 1..bagCatalog.size)
         require(content.boots[result.bootGrade - 1].requiresTool <= result.toolGrade)
         result.turn = json.integer("turn", 0..COUNTER_LIMIT)
         val savedMines = json.getJSONArray("mines")
@@ -678,7 +740,8 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
             proceeds += (total - owned) * content.ores.getValue(ore).value
         }
         val spent = content.pickaxes.take(result.toolGrade).drop(1).sumOf { it.price } +
-            content.boots.take(result.bootGrade).drop(1).sumOf { it.price }
+            content.boots.take(result.bootGrade).drop(1).sumOf { it.price } +
+            bagCatalog.take(result.bagGrade).drop(1).sumOf { it.price }
         result.coins = json.integer("coins", 0..proceeds)
         // Every awarded ore is either still in the bag or contributes to sale proceeds.
         require(result.coins == proceeds - spent)
@@ -723,7 +786,9 @@ class Game(val content: Content, val course: Course, saved: String? = null) {
 
     private companion object {
         const val FIRST_VILLAGE_SAVE_VERSION = 1
-        const val SAVE_VERSION = 2
+        const val BAG_SAVE_VERSION = 3
+        const val PACING_SAVE_VERSION = 4
+        const val SAVE_VERSION = PACING_SAVE_VERSION
         const val COUNTER_LIMIT = 1_000_000_000
         const val REQUIRED_HITS = 3
         val REVIEW_GAPS = listOf(2, 5, 12)

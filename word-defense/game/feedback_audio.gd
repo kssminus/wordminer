@@ -1,24 +1,44 @@
 extends Node
-## Tiny, offline synthesized effects. No mixer dependency or third-party recordings.
+## Offline battle sounds and celebration music.
 
 const RATE := 22050
 const KEYS := ["ui", "charge", "bow", "sling", "crossbow", "trap", "soft_hit",
-	"metal_hit", "blast", "coin", "breach", "wrong", "level_up",
-	"bow_hit", "sling_hit", "crossbow_hit", "boss_spawn"]
-const LEVELS := [-18.0, -15.0, -13.0, -15.0, -12.5, -16.0, -16.0, -16.0, -9.0, -20.0, -13.0, -9.5, -10.0,
-	-13.5, -14.0, -11.5, -13.0]
+	"metal_hit", "trap_slow", "coin", "barricade_break", "wrong", "level_up",
+	"flesh_hit", "sling_hit", "crossbow_hit", "boss_spawn", "wood_hit", "purchase", "upgrade",
+	"barricade_hit", "breach", "barricade_repair", "menu_click", "wave_clear", "stage_clear", "game_over", "retro_click"]
+const LEVELS := [-13.0, -15.0, -13.0, -15.0, -12.5, -16.0, -16.0, -16.0, -13.0, -20.0, -13.0, -9.5, -10.0,
+	-13.5, -14.0, -11.5, -13.0, -14.0, -12.0, -13.5, -15.0, -13.0, -15.0, -18.0, -15.0, -13.0, -13.0, -16.0]
 const VOICE_DUCK_DB := 11.0
 const WRONG_VOICE_DUCK_DB := 3.5
 const WRONG_SECOND_BEAT := 0.095
-const THROTTLE := {"blast": 110, "coin": 70, "soft_hit": 45, "metal_hit": 45, "level_up": 420,
-	"bow_hit": 40, "sling_hit": 35, "crossbow_hit": 45, "boss_spawn": 1200}
-const LEVEL_CHORD := [523.25, 659.25, 783.99, 1046.50]
-# Match the level-up bursts in the battle view, with stronger outer shells.
-const FIREWORK_TIMES := [0.10, 0.25, 0.42, 0.59, 0.77, 0.98, 1.17]
-const FIREWORK_WEIGHTS := [0.67, 0.58, 0.95, 0.69, 0.83, 0.73, 1.0]
-const FIREWORK_PITCHES := [278.0, 398.0, 252.0, 341.0, 307.0, 382.0, 240.0]
-const EMBER_STEPS := [0.035, 0.054, 0.080, 0.105, 0.139, 0.178]
-const ALTERNATING_MATERIALS := ["bow_hit", "sling_hit", "crossbow_hit"]
+const THROTTLE := {"trap_slow": 110, "coin": 70, "soft_hit": 45, "metal_hit": 45, "level_up": 420,
+	"flesh_hit": 40, "boss_spawn": 1200, "wood_hit": 40, "barricade_hit": 45}
+const ALTERNATING_MATERIALS := ["flesh_hit"]
+# See assets/sfx/LICENSES.md and the game's Options → Audio Credits.
+const CLIPS := {
+	"retro_click": preload("res://assets/sfx/retro-click.wav"),
+	"coin": preload("res://assets/sfx/coin-pickup.wav"),
+	"game_over": preload("res://assets/sfx/game-over.wav"),
+	"menu_click": preload("res://assets/sfx/menu-click.wav"),
+	"ui": preload("res://assets/sfx/correct-answer.wav"),
+	"wave_clear": preload("res://assets/sfx/wave-clear.wav"),
+	"stage_clear": preload("res://assets/sfx/stage-victory.wav"),
+	"boss_spawn": preload("res://assets/sfx/boss-colossal-growl.wav"),
+	"barricade_break": preload("res://assets/sfx/barricade-break.wav"),
+	"barricade_repair": preload("res://assets/sfx/barricade-repair.wav"),
+	"barricade_hit": preload("res://assets/sfx/barricade-hit.wav"),
+	"breach": preload("res://assets/sfx/gate-breach.wav"),
+	"bow": preload("res://assets/sfx/bow-release.wav"),
+	"sling": preload("res://assets/sfx/sling-release.wav"),
+	"level_up": preload("res://assets/sfx/level-up-grand-finale.wav"),
+	"crossbow": preload("res://assets/sfx/crossbow-release.wav"),
+	"flesh_hit": preload("res://assets/sfx/arrow-impact.wav"),
+	"flesh_hit_alt": preload("res://assets/sfx/arrow-impact-alt.wav"),
+	"wood_hit": preload("res://assets/sfx/wood-shield-impact.wav"),
+	"trap": preload("res://assets/sfx/trap-set.wav"),
+	"purchase": preload("res://assets/sfx/purchase-ka-ching.wav"),
+	"upgrade": preload("res://assets/sfx/upgrade-metal-plate.wav"),
+}
 
 var enabled := true
 var voice_active := false
@@ -41,9 +61,14 @@ func _ready() -> void:
 func _make_player(node_name: String, index: int, variant: int) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = node_name
+	if node_name in ["menu_click", "retro_click"]:
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
 	player.max_polyphony = 3
 	player.volume_db = _mix_volume(index)
-	player.stream = _synthesize(index, variant)
+	if CLIPS.has(node_name):
+		player.stream = CLIPS[node_name]
+	else:
+		player.stream = _synthesize(index, variant)
 	add_child(player)
 	return player
 
@@ -87,7 +112,7 @@ func play(key: String) -> void:
 	if _headless or not enabled or not _players.has(key):
 		return
 	var now := Time.get_ticks_msec()
-	if now - int(_last_start.get(key, -1000)) < int(THROTTLE.get(key, 0)):
+	if _last_start.has(key) and now - int(_last_start[key]) < int(THROTTLE.get(key, 0)):
 		return
 	_last_start[key] = now
 	var player: AudioStreamPlayer = _players[key]
@@ -100,8 +125,8 @@ func play(key: String) -> void:
 
 
 func _synthesize(index: int, variant: int = 0) -> AudioStreamWAV:
-	var lengths := [0.060, 0.145, 0.125, 0.10, 0.148, 0.13, 0.13, 0.23, 0.42, 0.13, 0.31, 0.245, 1.43,
-		0.155, 0.119, 0.207, 0.76]
+	var lengths := [0.060, 0.145, 0.125, 0.10, 0.148, 0.191, 0.13, 0.23, 0.355, 0.13, 0.31, 0.245, 0.0,
+		0.155, 0.119, 0.207, 0.76, 0.24]
 	var duration: float = lengths[index]
 	var count := roundi(duration * RATE)
 	var data := PackedByteArray()
@@ -143,7 +168,11 @@ func _synthesize(index: int, variant: int = 0) -> AudioStreamWAV:
 			7:
 				signal_value = (sin(TAU * 1277.0 * t) * 0.31 + sin(TAU * 2020.0 * t) * 0.14) * exp(-t * 18.0) + noise * exp(-t * 55.0) * 0.2
 			8:
-				signal_value = sin(TAU * (93.0 * t - 69.0 * t * t)) * exp(-t * 9.0) * 0.85 + noise_lp * exp(-t * 21.0) * 0.8 + noise * exp(-t * 85.0) * 0.43
+				# A descending, decelerating tone and a soft frost shimmer, not a blast.
+				var phase := TAU * (270.0 * t + 585.0 * 0.082 * (1.0 - exp(-t / 0.082)))
+				var sweep := (sin(phase) * 0.62 + sin(phase * 1.51) * 0.15) * _envelope(t, 0.014, 8.6)
+				var frost := (air_noise * 0.19 + sin(phase * 2.03) * 0.14) * _envelope(t - 0.035, 0.028, 13.5)
+				signal_value = (sweep + frost) * (1.0 - smoothstep(0.276, 0.355, t))
 			9:
 				signal_value = (sin(TAU * 1100.0 * t) * 0.27 + sin(TAU * 1660.0 * t) * 0.15) * exp(-t * 23.0)
 			10:
@@ -153,8 +182,6 @@ func _synthesize(index: int, variant: int = 0) -> AudioStreamWAV:
 				# bright button sound and brief enough to leave the word audible.
 				signal_value = _wrong_knock(t, 293.66, 36.0) + _wrong_knock(t - WRONG_SECOND_BEAT, 220.0, 23.0) * 1.04
 				signal_value *= 1.0 - smoothstep(0.21, 0.245, t)
-			12:
-				signal_value = _level_fireworks(t, warm_noise, air_noise)
 			13:
 				# Arrow: brief air shove and shaft snap followed by a soft, dry knock.
 				var snap := (air_noise * 0.47 + _resonance(t, 1379.0, pitch) * 0.16) * _envelope(t, 0.001, 155.0)
@@ -198,53 +225,6 @@ func _wrong_knock(t: float, frequency: float, decay: float) -> float:
 	# Two short upper harmonics carry the low tone on small tablet speakers.
 	var tap := (sin(phase * 2.0) * 0.18 + sin(phase * 3.0) * 0.09) * exp(-t * 22.0)
 	return (sin(phase) * 0.73 + tap) * _envelope(t, 0.005, decay)
-
-
-func _level_fireworks(t: float, warm_noise: float, air_noise: float) -> float:
-	var mix := 0.0
-	# Keep the original rising chime underneath the first small shells.
-	for note in LEVEL_CHORD.size():
-		var since := t - 0.077 * note
-		if since < 0.0:
-			break
-		if since > 0.55:
-			continue
-		var envelope := _envelope(since, 0.009, 7.5 if note == 3 else 10.0) * (1.0 - smoothstep(0.51, 0.55, since))
-		var radian := TAU * float(LEVEL_CHORD[note]) * since
-		mix += (sin(radian) * 0.24 + sin(radian * 2.0) * exp(-since * 16.0) * 0.065) * envelope
-	for shell in FIREWORK_TIMES.size():
-		var burst := t - float(FIREWORK_TIMES[shell])
-		if burst < -0.11:
-			break
-		if burst >= 0.23:
-			continue
-		var weight: float = FIREWORK_WEIGHTS[shell]
-		var pitch: float = FIREWORK_PITCHES[shell]
-		if burst < 0.0:
-			# A few larger shells whistle into their pop. Let the quieter shells
-			# pass without one so the effect doesn't sound like a siren.
-			if shell % 2 == 0:
-				var fuse := burst + 0.10
-				var sweep := 570.0 * fuse + (3100.0 + 240.0 * shell) * fuse * fuse
-				var edge := smoothstep(0.0, 0.025, fuse) * (1.0 - smoothstep(0.085, 0.10, fuse))
-				mix += (sin(TAU * sweep) * 0.12 + air_noise * 0.060) * edge * weight
-			continue
-		# Round, low-mid pressure pop and a separate short noise puff. Avoid
-		# the long bass ringing and hard leading crack of game combat sounds.
-		var thump := sin(TAU * (pitch * burst - 420.0 * burst * burst)) * 0.55
-		thump += sin(TAU * pitch * 1.72 * burst) * 0.15
-		var puff := warm_noise * 0.65 + air_noise * 0.27
-		mix += (thump * _envelope(burst, 0.003, 44.0) + puff * _envelope(burst, 0.0015, 41.0)) * weight
-		for spark in EMBER_STEPS.size():
-			var delay := float(EMBER_STEPS[spark]) + float((spark * 11 + shell * 7) % 8) * 0.0012
-			var age := burst - delay
-			if age < 0.0 or age > 0.023:
-				continue
-			var grain := warm_noise * 0.28 + air_noise * 0.66
-			var fizz := sin(TAU * (1370.0 + shell * 71.0 + spark * 94.0) * age) * 0.14
-			mix += (grain + fizz) * _envelope(age, 0.0012, 182.0) * weight * (0.25 - spark * 0.021)
-	# Preserve headroom even when a chime, shell attack and sparks overlap.
-	return 0.89 * tanh(mix * 1.24)
 
 
 func _envelope(t: float, attack: float, decay: float) -> float:

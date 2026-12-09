@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -10,7 +12,13 @@
         android:icon="@drawable/app_icon"
         android:label="WordMiner"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WordMiner">
+        android:theme="@style/Theme.WordMiner"
+        android:usesCleartextTraffic="false">
+        <!-- The configured release client explicitly initializes its own named Firebase app. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

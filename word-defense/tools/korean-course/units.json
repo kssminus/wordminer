@@ -1,0 +1,452 @@
+[
+  {
+    "name": "Study and feedback",
+    "entries": [
+      {
+        "sourceId": 3068,
+        "grade": 3,
+        "word": "자료",
+        "reading": "자료",
+        "meaning": "learning or reference materials",
+        "example": "발표를 준비하려고 도서관에서 자료를 모았다.",
+        "translation": "I gathered reference materials at the library for my presentation."
+      },
+      {
+        "sourceId": 3180,
+        "grade": 3,
+        "word": "조언",
+        "reading": "조언",
+        "meaning": "advice or guidance",
+        "example": "선배의 조언 덕분에 공부 계획을 바꿨다.",
+        "translation": "A more experienced student's advice helped me change my study plan."
+      },
+      {
+        "sourceId": 3381,
+        "grade": 3,
+        "word": "평가",
+        "reading": "평까",
+        "meaning": "assessment",
+        "example": "발표의 평가 기준을 먼저 읽어 보세요.",
+        "translation": "Read the assessment criteria for the presentation first."
+      },
+      {
+        "sourceId": 3253,
+        "grade": 3,
+        "word": "집중",
+        "reading": "집쭝",
+        "meaning": "concentration",
+        "example": "교실이 시끄러우면 글을 읽을 때 집중이 잘 안 된다.",
+        "translation": "When the classroom is noisy, I find it hard to concentrate on reading."
+      },
+      {
+        "sourceId": 2040,
+        "grade": 3,
+        "word": "꾸준히",
+        "reading": "꾸준히",
+        "meaning": "steadily and consistently",
+        "example": "동생은 매일 아침 한국어 일기를 꾸준히 쓴다.",
+        "translation": "My younger sibling consistently writes a Korean diary entry every morning."
+      }
+    ]
+  },
+  {
+    "name": "Finding work",
+    "entries": [
+      {
+        "sourceId": 2844,
+        "grade": 3,
+        "word": "업무",
+        "reading": "엄무",
+        "meaning": "work duties",
+        "example": "새 직원은 첫 주에 업무를 하나씩 배웠다.",
+        "translation": "The new employee learned the duties one by one during the first week."
+      },
+      {
+        "sourceId": 3607,
+        "grade": 4,
+        "word": "경력",
+        "reading": "경녁",
+        "meaning": "work experience",
+        "example": "지원서에 식당에서 일한 경력을 적었다.",
+        "translation": "I listed my experience working at a restaurant on the application."
+      },
+      {
+        "sourceId": 7540,
+        "grade": 5,
+        "word": "지원자",
+        "reading": "지원자",
+        "meaning": "applicant",
+        "example": "이번 장학금의 지원자는 모두 스무 명이다.",
+        "translation": "Twenty people applied for this scholarship."
+      },
+      {
+        "sourceId": 2300,
+        "grade": 3,
+        "word": "면접",
+        "reading": "면접",
+        "meaning": "interview for a position",
+        "example": "내일 면접에서 맡고 싶은 일을 설명할 거예요.",
+        "translation": "At tomorrow's interview, I'll explain what kind of work I'd like to do."
+      },
+      {
+        "sourceId": 5191,
+        "grade": 4,
+        "word": "적성",
+        "reading": "적썽",
+        "meaning": "aptitude",
+        "example": "사람을 가르치는 일이 내 적성에 맞는다.",
+        "translation": "Teaching people suits my abilities."
+      }
+    ]
+  },
+  {
+    "name": "Healthy routines",
+    "entries": [
+      {
+        "sourceId": 3227,
+        "grade": 3,
+        "word": "증상",
+        "reading": "증상",
+        "meaning": "symptom",
+        "example": "기침 외에 다른 증상이 있으면 말씀해 주세요.",
+        "translation": "Please tell me if you have any symptoms besides a cough."
+      },
+      {
+        "sourceId": 3285,
+        "grade": 3,
+        "word": "처방",
+        "reading": "처방",
+        "meaning": "medical prescription",
+        "example": "이 약을 사려면 의사의 처방이 필요하다.",
+        "translation": "You need a doctor's prescription to buy this medicine."
+      },
+      {
+        "sourceId": 2894,
+        "grade": 3,
+        "word": "예방",
+        "reading": "예방",
+        "meaning": "prevention",
+        "example": "손을 자주 씻는 것은 감기 예방에 도움이 된다.",
+        "translation": "Washing your hands often helps prevent colds."
+      },
+      {
+        "sourceId": 1915,
+        "grade": 3,
+        "word": "골고루",
+        "reading": "골고루",
+        "meaning": "evenly or in balanced amounts",
+        "example": "한 가지 반찬만 먹지 말고 여러 가지를 골고루 먹자.",
+        "translation": "Let's eat a balanced mix of side dishes instead of just one."
+      },
+      {
+        "sourceId": 3316,
+        "grade": 3,
+        "word": "충분히",
+        "reading": "충분히",
+        "meaning": "enough to meet a need",
+        "example": "긴 산행을 앞두고 물을 충분히 준비했다.",
+        "translation": "We packed enough water for the long hike."
+      }
+    ]
+  },
+  {
+    "name": "Managing money",
+    "entries": [
+      {
+        "sourceId": 5317,
+        "grade": 4,
+        "word": "지출",
+        "reading": "지출",
+        "meaning": "spending",
+        "example": "이번 달에는 교통비 지출이 가장 컸다.",
+        "translation": "This month, transportation was my largest expense."
+      },
+      {
+        "sourceId": 4602,
+        "grade": 4,
+        "word": "소득",
+        "reading": "소득",
+        "meaning": "income",
+        "example": "한 달 소득의 일부를 저축하기로 했다.",
+        "translation": "I decided to save part of my monthly income."
+      },
+      {
+        "sourceId": 4902,
+        "grade": 4,
+        "word": "예산",
+        "reading": "예산",
+        "meaning": "budget",
+        "example": "여행 예산을 넘지 않도록 숙소 가격을 비교했다.",
+        "translation": "We compared hotel prices to stay within our travel budget."
+      },
+      {
+        "sourceId": 3140,
+        "grade": 3,
+        "word": "절약",
+        "reading": "저략",
+        "meaning": "conservation or saving",
+        "example": "전기 절약을 위해 빈 교실의 불을 껐다.",
+        "translation": "I switched off the lights in the empty classroom to save electricity."
+      },
+      {
+        "sourceId": 3656,
+        "grade": 4,
+        "word": "과소비",
+        "reading": "과소비",
+        "meaning": "excessive spending",
+        "example": "과소비를 줄이려고 쇼핑 전에 목록을 쓴다.",
+        "translation": "I make a list before shopping to curb excessive spending."
+      }
+    ]
+  },
+  {
+    "name": "Sharing a city",
+    "entries": [
+      {
+        "sourceId": 4323,
+        "grade": 4,
+        "word": "배려",
+        "reading": "배려",
+        "meaning": "consideration for others",
+        "example": "문을 잡아 준 작은 배려가 참 고마웠다.",
+        "translation": "I appreciated the small gesture of holding the door for me."
+      },
+      {
+        "sourceId": 2822,
+        "grade": 3,
+        "word": "양보",
+        "reading": "양보",
+        "meaning": "giving way to someone else",
+        "example": "좁은 길에서는 운전자의 양보가 필요하다.",
+        "translation": "On a narrow road, drivers need to give way to one another."
+      },
+      {
+        "sourceId": 5877,
+        "grade": 5,
+        "word": "공공시설",
+        "reading": "공공시설",
+        "meaning": "public facility",
+        "example": "이 수영장은 주민이 함께 이용하는 공공시설이다.",
+        "translation": "This swimming pool is a public facility shared by local residents."
+      },
+      {
+        "sourceId": 5206,
+        "grade": 4,
+        "word": "절차",
+        "reading": "절차",
+        "meaning": "procedure",
+        "example": "도서관 카드를 만드는 절차는 간단하다.",
+        "translation": "The procedure for getting a library card is simple."
+      },
+      {
+        "sourceId": 5626,
+        "grade": 4,
+        "word": "협력",
+        "reading": "혐녁",
+        "meaning": "cooperation",
+        "example": "축제를 준비하려면 여러 단체의 협력이 필요하다.",
+        "translation": "Organizing the festival requires cooperation among several groups."
+      }
+    ]
+  },
+  {
+    "name": "Resources and ecosystems",
+    "entries": [
+      {
+        "sourceId": 3780,
+        "grade": 4,
+        "word": "기후",
+        "reading": "기후",
+        "meaning": "climate",
+        "example": "이 지역은 기후가 온화해서 겨울에도 채소를 기른다.",
+        "translation": "The climate here is mild, so people grow vegetables even in winter."
+      },
+      {
+        "sourceId": 5132,
+        "grade": 4,
+        "word": "자원",
+        "reading": "자원",
+        "meaning": "resource",
+        "example": "물은 모두가 함께 지켜야 할 자원이다.",
+        "translation": "Water is a resource we all need to protect."
+      },
+      {
+        "sourceId": 4366,
+        "grade": 4,
+        "word": "보존",
+        "reading": "보존",
+        "meaning": "preservation",
+        "example": "오래된 숲의 보존을 위해 탐방객 수를 제한한다.",
+        "translation": "The number of visitors is limited to preserve the old forest."
+      },
+      {
+        "sourceId": 6735,
+        "grade": 5,
+        "word": "생태계",
+        "reading": "생태계",
+        "meaning": "ecosystem",
+        "example": "작은 곤충도 숲의 생태계에서 중요한 역할을 한다.",
+        "translation": "Even small insects play an important role in a forest ecosystem."
+      },
+      {
+        "sourceId": 3100,
+        "grade": 3,
+        "word": "재활용",
+        "reading": "재화룡",
+        "meaning": "recycling",
+        "example": "병은 재활용이 쉽도록 내용물을 비워 주세요.",
+        "translation": "Please empty the bottles so they are easy to recycle."
+      }
+    ]
+  },
+  {
+    "name": "Reading statistics",
+    "entries": [
+      {
+        "sourceId": 5494,
+        "grade": 4,
+        "word": "통계",
+        "reading": "통계",
+        "meaning": "statistics",
+        "example": "새로 나온 통계를 보니 버스 이용객이 늘었다.",
+        "translation": "The new statistics show that bus ridership has increased."
+      },
+      {
+        "sourceId": 4455,
+        "grade": 4,
+        "word": "비율",
+        "reading": "비율",
+        "meaning": "proportion",
+        "example": "반에서 자전거로 등교하는 학생의 비율을 구했다.",
+        "translation": "We calculated the proportion of students in our class who cycle to school."
+      },
+      {
+        "sourceId": 7671,
+        "grade": 5,
+        "word": "추세",
+        "reading": "추세",
+        "meaning": "trend over time",
+        "example": "이 동네에서는 빈 가게가 줄어드는 추세다.",
+        "translation": "The number of vacant shops in this neighborhood is trending downward."
+      },
+      {
+        "sourceId": 2157,
+        "grade": 3,
+        "word": "대체로",
+        "reading": "대체로",
+        "meaning": "generally or on the whole",
+        "example": "조사에 참여한 주민들은 새 공원에 대체로 만족했다.",
+        "translation": "The residents who took the survey were generally satisfied with the new park."
+      },
+      {
+        "sourceId": 5003,
+        "grade": 4,
+        "word": "응답",
+        "reading": "응답",
+        "meaning": "response to a question",
+        "example": "설문에 대한 응답은 이름을 빼고 공개했다.",
+        "translation": "The survey responses were published without names."
+      }
+    ]
+  },
+  {
+    "name": "Explaining patterns",
+    "entries": [
+      {
+        "sourceId": 5622,
+        "grade": 4,
+        "word": "현상",
+        "reading": "현상",
+        "meaning": "observable phenomenon",
+        "example": "밤에도 기온이 내려가지 않는 현상이 이어졌다.",
+        "translation": "The phenomenon of temperatures staying high at night continued."
+      },
+      {
+        "sourceId": 4939,
+        "grade": 4,
+        "word": "요인",
+        "reading": "요인",
+        "meaning": "contributing factor",
+        "example": "편리한 교통은 동네 인구가 늘어난 요인 중 하나다.",
+        "translation": "Convenient transportation is one factor behind the neighborhood's population growth."
+      },
+      {
+        "sourceId": 8073,
+        "grade": 6,
+        "word": "가설",
+        "reading": "가설",
+        "meaning": "hypothesis",
+        "example": "연구팀은 빛이 씨앗의 성장에 영향을 준다는 가설을 세웠다.",
+        "translation": "The researchers hypothesized that light affects the growth of seeds."
+      },
+      {
+        "sourceId": 2384,
+        "grade": 3,
+        "word": "반면",
+        "reading": "반면",
+        "meaning": "in contrast or whereas",
+        "example": "낮에는 길이 붐비는 반면 밤에는 한산하다.",
+        "translation": "The street is busy during the day, whereas it is quiet at night."
+      },
+      {
+        "sourceId": 2223,
+        "grade": 3,
+        "word": "따라서",
+        "reading": "따라서",
+        "meaning": "therefore",
+        "example": "다리가 공사 중이다. 따라서 강을 건너려면 돌아가야 한다.",
+        "translation": "The bridge is under construction. Therefore, we have to take a detour to cross the river."
+      }
+    ]
+  },
+  {
+    "name": "Building an argument",
+    "entries": [
+      {
+        "sourceId": 3666,
+        "grade": 4,
+        "word": "관점",
+        "reading": "관쩜",
+        "meaning": "point of view",
+        "example": "같은 사건도 누구의 관점에서 보느냐에 따라 달라 보인다.",
+        "translation": "The same event can look different depending on whose point of view you take."
+      },
+      {
+        "sourceId": 3744,
+        "grade": 4,
+        "word": "근거",
+        "reading": "근거",
+        "meaning": "supporting grounds or evidence",
+        "example": "그 의견을 뒷받침할 근거를 하나만 들어 주세요.",
+        "translation": "Please give one piece of evidence to support that opinion."
+      },
+      {
+        "sourceId": 9944,
+        "grade": 6,
+        "word": "쟁점",
+        "reading": "쟁쩜",
+        "meaning": "key issue in dispute",
+        "example": "토론의 쟁점은 새 도로를 어디에 놓을지였다.",
+        "translation": "The central issue in the debate was where to build the new road."
+      },
+      {
+        "sourceId": 8991,
+        "grade": 6,
+        "word": "반론",
+        "reading": "발론",
+        "meaning": "counterargument",
+        "example": "글쓴이는 예상되는 반론을 마지막 문단에서 다뤘다.",
+        "translation": "The writer addressed a likely counterargument in the final paragraph."
+      },
+      {
+        "sourceId": 10285,
+        "grade": 6,
+        "word": "타협",
+        "reading": "타협",
+        "meaning": "compromise",
+        "example": "양측은 긴 회의 끝에 타협을 통해 일정을 정했다.",
+        "translation": "After a long meeting, the two sides settled on a schedule through compromise."
+      }
+    ]
+  }
+]

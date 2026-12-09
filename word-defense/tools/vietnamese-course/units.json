@@ -1,0 +1,996 @@
+[
+  {
+    "name": "질문에 필요한 정보 좁히기",
+    "level": 2,
+    "goal": "사람·물건·횟수·거리·기간을 구별하여 필요한 정보를 묻는다.",
+    "entries": [
+      {
+        "id": "vi-ext-ai",
+        "word": "ai",
+        "meaning": "누구",
+        "example": "Ai để quên chiếc mũ trên ghế vậy?",
+        "translation": "누가 의자 위에 모자를 두고 갔나요?"
+      },
+      {
+        "id": "vi-ext-gi",
+        "word": "gì",
+        "meaning": "무엇, 무슨",
+        "example": "Bạn muốn uống gì trong lúc chờ?",
+        "translation": "기다리는 동안 무엇을 마시고 싶어요?"
+      },
+      {
+        "id": "vi-ext-chuyen-gi",
+        "word": "chuyện gì",
+        "meaning": "무슨 일",
+        "example": "Ngoài cổng có chuyện gì mà đông người thế?",
+        "translation": "문밖에 무슨 일이 있기에 사람이 그렇게 많아요?"
+      },
+      {
+        "id": "vi-ext-luc-nao",
+        "word": "lúc nào",
+        "meaning": "언제",
+        "example": "Bạn thường tưới cây lúc nào?",
+        "translation": "보통 언제 식물에 물을 줘요?"
+      },
+      {
+        "id": "vi-ext-bao-lau",
+        "word": "bao lâu",
+        "meaning": "얼마 동안",
+        "example": "Từ đây đi bộ đến hồ mất bao lâu?",
+        "translation": "여기에서 호수까지 걸어서 얼마나 걸려요?"
+      },
+      {
+        "id": "vi-ext-bao-xa",
+        "word": "bao xa",
+        "meaning": "얼마나 멀리",
+        "example": "Nhà bạn cách bến xe bao xa?",
+        "translation": "집에서 버스 터미널까지 얼마나 멀어요?"
+      },
+      {
+        "id": "vi-ext-cai-nao",
+        "word": "cái nào",
+        "meaning": "어느 것",
+        "example": "Trong hai chiếc cốc này, cái nào là của bạn?",
+        "translation": "이 두 컵 중에 어느 것이 당신 거예요?"
+      },
+      {
+        "id": "vi-ext-cua-ai",
+        "word": "của ai",
+        "meaning": "누구의 것",
+        "example": "Tấm vé dưới bàn là của ai?",
+        "translation": "책상 밑에 있는 표는 누구 거예요?"
+      },
+      {
+        "id": "vi-ext-may-lan",
+        "word": "mấy lần",
+        "meaning": "몇 번",
+        "example": "Tuần này anh đã đi bơi mấy lần rồi?",
+        "translation": "이번 주에 수영하러 몇 번 갔어요?"
+      },
+      {
+        "id": "vi-ext-bang-cach-nao",
+        "word": "bằng cách nào",
+        "meaning": "어떤 방법으로",
+        "example": "Em tìm được địa chỉ mới của thư viện bằng cách nào?",
+        "translation": "도서관의 새 주소를 어떻게 알아냈어요?"
+      }
+    ]
+  },
+  {
+    "name": "허락과 의무 확인하기",
+    "level": 2,
+    "goal": "할 수 있는지, 해도 되는지, 꼭 해야 하는지를 구별해 묻고 답한다.",
+    "entries": [
+      {
+        "id": "vi-ext-co-the",
+        "word": "có thể",
+        "meaning": "~할 수 있다",
+        "example": "Tôi có thể đọc thực đơn nhưng chưa gọi món được bằng tiếng Việt.",
+        "translation": "저는 메뉴를 읽을 수 있지만 아직 베트남어로 주문하지는 못해요."
+      },
+      {
+        "id": "vi-ext-can",
+        "word": "cần",
+        "meaning": "~할 필요가 있다",
+        "example": "Để nhận lại hành lý, chị cần mang theo giấy tờ tùy thân.",
+        "translation": "짐을 돌려받으려면 신분증을 가져오셔야 해요."
+      },
+      {
+        "id": "vi-ext-phai",
+        "word": "phải",
+        "meaning": "~해야 한다",
+        "example": "Khách vào xưởng phải đội mũ bảo hộ.",
+        "translation": "작업장에 들어가는 방문객은 안전모를 써야 해요."
+      },
+      {
+        "id": "vi-ext-khong-can",
+        "word": "không cần",
+        "meaning": "~할 필요가 없다",
+        "example": "Vé đã có trên điện thoại, anh không cần in ra đâu.",
+        "translation": "표가 휴대전화에 있으니 출력할 필요 없어요."
+      },
+      {
+        "id": "vi-ext-duoc-phep",
+        "word": "được phép",
+        "meaning": "~하도록 허용되다",
+        "example": "Ở khu này, khách được phép chụp ảnh.",
+        "translation": "이 구역에서는 방문객이 사진을 찍어도 돼요."
+      },
+      {
+        "id": "vi-ext-khong-duoc-phep",
+        "word": "không được phép",
+        "meaning": "~하는 것이 허용되지 않다",
+        "example": "Hành khách không được phép mở cửa khi xe đang chạy.",
+        "translation": "차가 달리는 중에는 승객이 문을 열면 안 돼요."
+      },
+      {
+        "id": "vi-ext-co-bat-buoc-khong",
+        "word": "có bắt buộc không",
+        "meaning": "꼭 해야 하나요?",
+        "example": "Việc mặc đồng phục vào thứ Sáu có bắt buộc không?",
+        "translation": "금요일에 꼭 제복을 입어야 하나요?"
+      },
+      {
+        "id": "vi-ext-co-tien-khong",
+        "word": "có tiện không",
+        "meaning": "~해도 괜찮으세요?",
+        "example": "Sáng mai em ghé qua thì có tiện không ạ?",
+        "translation": "내일 아침에 제가 들러도 괜찮으세요?"
+      }
+    ]
+  },
+  {
+    "name": "단위와 짝으로 물건 주문하기",
+    "level": 2,
+    "goal": "교통수단·종이·묶음·조각 등을 알맞은 단위와 함께 말한다.",
+    "entries": [
+      {
+        "id": "vi-ext-chiec-xe",
+        "word": "chiếc xe",
+        "meaning": "차량 한 대",
+        "example": "Đầu ngõ có một chiếc xe màu xanh đang đợi khách.",
+        "translation": "골목 입구에 파란 차 한 대가 손님을 기다리고 있어요."
+      },
+      {
+        "id": "vi-ext-quyen-vo",
+        "word": "quyển vở",
+        "meaning": "공책 한 권",
+        "example": "Con cần mua hai quyển vở cho học kỳ mới.",
+        "translation": "새 학기를 맞아 공책 두 권을 사야 해요."
+      },
+      {
+        "id": "vi-ext-to-giay",
+        "word": "tờ giấy",
+        "meaning": "종이 한 장",
+        "example": "Chị cho em xin một tờ giấy để ghi địa chỉ nhé.",
+        "translation": "주소를 적을 종이 한 장만 주세요."
+      },
+      {
+        "id": "vi-ext-doi-dua",
+        "word": "đôi đũa",
+        "meaning": "젓가락 한 벌",
+        "example": "Bàn có bốn người nhưng chỉ có ba đôi đũa.",
+        "translation": "네 명이 앉았는데 젓가락은 세 벌뿐이에요."
+      },
+      {
+        "id": "vi-ext-bo-quan-ao",
+        "word": "bộ quần áo",
+        "meaning": "옷 한 벌",
+        "example": "Tôi mang hai bộ quần áo cho chuyến đi cuối tuần.",
+        "translation": "주말 여행에 입을 옷 두 벌을 챙겼어요."
+      },
+      {
+        "id": "vi-ext-mieng-banh",
+        "word": "miếng bánh",
+        "meaning": "빵이나 케이크 한 조각",
+        "example": "Bà để dành miếng bánh cuối cùng cho cháu.",
+        "translation": "할머니는 마지막 남은 케이크 한 조각을 손주에게 남겨 두셨어요."
+      },
+      {
+        "id": "vi-ext-lat-chanh",
+        "word": "lát chanh",
+        "meaning": "얇게 썬 레몬이나 라임 한 조각",
+        "example": "Cho tôi thêm một lát chanh vào cốc trà nhé.",
+        "translation": "제 차에 레몬 한 조각 더 넣어 주세요."
+      },
+      {
+        "id": "vi-ext-goi-mi",
+        "word": "gói mì",
+        "meaning": "국수나 라면 한 봉지",
+        "example": "Trong bếp còn một gói mì và hai quả trứng.",
+        "translation": "부엌에 라면 한 봉지와 달걀 두 개가 남았어요."
+      }
+    ]
+  },
+  {
+    "name": "시간 범위를 정하고 약속 옮기기",
+    "level": 2,
+    "goal": "시간 범위와 마감 시각을 확인하고 약속을 앞당기거나 미룬다.",
+    "entries": [
+      {
+        "id": "vi-ext-som-hon",
+        "word": "sớm hơn",
+        "meaning": "더 일찍",
+        "example": "Ngày mai xe buýt sẽ đến sớm hơn mười phút.",
+        "translation": "내일은 버스가 10분 더 일찍 올 거예요."
+      },
+      {
+        "id": "vi-ext-muon-hon",
+        "word": "muộn hơn",
+        "meaning": "더 늦게",
+        "example": "Buổi chiếu thứ hai bắt đầu muộn hơn lịch cũ nửa tiếng.",
+        "translation": "두 번째 상영은 원래 일정보다 30분 늦게 시작해요."
+      },
+      {
+        "id": "vi-ext-doi-sang",
+        "word": "dời sang",
+        "meaning": "일정을 다른 때로 옮기다",
+        "example": "Chúng ta dời sang thứ Năm được không?",
+        "translation": "우리 목요일로 옮겨도 될까요?"
+      },
+      {
+        "id": "vi-ext-lui-lai",
+        "word": "lùi lại",
+        "meaning": "예정된 시각을 뒤로 미루다",
+        "example": "Mình lùi lại mười lăm phút để chờ Lan nhé.",
+        "translation": "란을 기다리도록 15분만 늦추죠."
+      },
+      {
+        "id": "vi-ext-som-nhat",
+        "word": "sớm nhất",
+        "meaning": "가장 이르게",
+        "example": "Chuyến tàu đến Huế sớm nhất khởi hành lúc nào?",
+        "translation": "후에에 가는 가장 이른 열차는 언제 출발해요?"
+      },
+      {
+        "id": "vi-ext-cham-nhat",
+        "word": "chậm nhất",
+        "meaning": "늦어도",
+        "example": "Chị gửi danh sách chậm nhất vào trưa thứ Hai nhé.",
+        "translation": "늦어도 월요일 정오까지 명단을 보내 주세요."
+      },
+      {
+        "id": "vi-ext-khoang-may-gio",
+        "word": "khoảng mấy giờ",
+        "meaning": "대략 몇 시",
+        "example": "Khoảng mấy giờ đoàn mình về đến Hà Nội?",
+        "translation": "우리 일행은 몇 시쯤 하노이에 도착할까요?"
+      },
+      {
+        "id": "vi-ext-co-kip-khong",
+        "word": "có kịp không",
+        "meaning": "제시간에 맞출 수 있을까요?",
+        "example": "Bây giờ mình mới đi thì có kịp không?",
+        "translation": "지금 출발해도 시간에 맞출 수 있을까요?"
+      },
+      {
+        "id": "vi-ext-chot-lich",
+        "word": "chốt lịch",
+        "meaning": "일정을 최종 확정하다",
+        "example": "Sau khi hỏi cả nhóm, tôi sẽ chốt lịch đi xem phim.",
+        "translation": "모두에게 물어본 뒤 영화 보러 갈 일정을 확정할게요."
+      }
+    ]
+  },
+  {
+    "name": "물건의 문제를 설명하고 교환하기",
+    "level": 2,
+    "goal": "무엇이 문제인지 설명하고 환불·교환과 추가 결제 여부를 확인한다.",
+    "entries": [
+      {
+        "id": "vi-ext-doi-tra",
+        "word": "đổi trả",
+        "meaning": "교환·반품",
+        "example": "Xin cho hỏi, hàng giảm giá có được đổi trả không?",
+        "translation": "실례지만 할인 상품도 교환이나 반품이 되나요?"
+      },
+      {
+        "id": "vi-ext-hang-bi-loi",
+        "word": "hàng bị lỗi",
+        "meaning": "하자가 있는 상품",
+        "example": "Nếu nhận được hàng bị lỗi, anh hãy gửi ảnh cho cửa hàng.",
+        "translation": "하자가 있는 상품을 받으시면 가게에 사진을 보내 주세요."
+      },
+      {
+        "id": "vi-ext-duong-may",
+        "word": "đường may",
+        "meaning": "바느질한 선, 솔기",
+        "example": "Đường may ở tay áo đã bị bung dù tôi mới mặc một lần.",
+        "translation": "한 번밖에 안 입었는데 소매의 솔기가 풀렸어요."
+      },
+      {
+        "id": "vi-ext-tem-gia",
+        "word": "tem giá",
+        "meaning": "가격표 스티커",
+        "example": "Tem giá ghi một trăm nghìn nhưng hóa đơn lại ghi số khác.",
+        "translation": "가격표에는 십만 동이라고 적혀 있는데 영수증의 금액은 달라요."
+      },
+      {
+        "id": "vi-ext-con-bao-hanh",
+        "word": "còn bảo hành",
+        "meaning": "보증 기간이 남아 있다",
+        "example": "Chiếc quạt này vẫn còn bảo hành đến tháng tám.",
+        "translation": "이 선풍기는 8월까지 보증 기간이에요."
+      },
+      {
+        "id": "vi-ext-hoan-tien",
+        "word": "hoàn tiền",
+        "meaning": "돈을 환불하다",
+        "example": "Nếu không còn cỡ nhỏ, cửa hàng có thể hoàn tiền cho tôi không?",
+        "translation": "작은 사이즈가 없으면 환불해 주실 수 있나요?"
+      },
+      {
+        "id": "vi-ext-doi-sang-co-lon-hon",
+        "word": "đổi sang cỡ lớn hơn",
+        "meaning": "더 큰 사이즈로 교환하다",
+        "example": "Áo này hơi chật, tôi muốn đổi sang cỡ lớn hơn.",
+        "translation": "이 옷은 조금 끼어서 더 큰 사이즈로 바꾸고 싶어요."
+      },
+      {
+        "id": "vi-ext-bu-them",
+        "word": "bù thêm",
+        "meaning": "차액을 더 내다",
+        "example": "Nếu lấy chiếc màu đỏ, tôi phải bù thêm bao nhiêu?",
+        "translation": "빨간 것으로 바꾸면 차액을 얼마 더 내야 하나요?"
+      },
+      {
+        "id": "vi-ext-giu-lai-hoa-don",
+        "word": "giữ lại hóa đơn",
+        "meaning": "영수증을 보관하다",
+        "example": "Chị nhớ giữ lại hóa đơn để đổi hàng nếu cần.",
+        "translation": "혹시 교환하실 수 있도록 영수증을 보관해 주세요."
+      }
+    ]
+  },
+  {
+    "name": "전화로 상대를 찾고 메시지 남기기",
+    "level": 2,
+    "goal": "다른 사람을 바꾸어 달라고 하거나 잘 안 들린 내용을 다시 확인한다.",
+    "entries": [
+      {
+        "id": "vi-ext-cho-toi-gap",
+        "word": "cho tôi gặp",
+        "meaning": "~를 바꿔 주시겠어요?",
+        "example": "A lô, cho tôi gặp anh Bình ở phòng kỹ thuật với ạ.",
+        "translation": "여보세요, 기술부의 빈 씨를 바꿔 주시겠어요?"
+      },
+      {
+        "id": "vi-ext-giu-may",
+        "word": "giữ máy",
+        "meaning": "전화를 끊지 않고 기다리다",
+        "example": "Anh giữ máy một chút để tôi chuyển cuộc gọi nhé.",
+        "translation": "전화를 연결해 드릴 테니 잠시 끊지 말고 기다려 주세요."
+      },
+      {
+        "id": "vi-ext-noi-to-hon",
+        "word": "nói to hơn",
+        "meaning": "더 크게 말하다",
+        "example": "Ngoài đường hơi ồn, chị nói to hơn một chút được không ạ?",
+        "translation": "밖이 조금 시끄러운데 좀 더 크게 말씀해 주시겠어요?"
+      },
+      {
+        "id": "vi-ext-nghe-khong-ro",
+        "word": "nghe không rõ",
+        "meaning": "잘 들리지 않다",
+        "example": "Tôi nghe không rõ tên đường, anh nhắc lại được không?",
+        "translation": "도로 이름이 잘 안 들렸는데 다시 말씀해 주시겠어요?"
+      },
+      {
+        "id": "vi-ext-doc-tung-so",
+        "word": "đọc từng số",
+        "meaning": "숫자를 하나씩 읽다",
+        "example": "Chị đọc từng số giúp em để em ghi đúng số phòng nhé.",
+        "translation": "방 번호를 정확히 적을 수 있게 숫자를 하나씩 읽어 주세요."
+      },
+      {
+        "id": "vi-ext-toi-nghe-day",
+        "word": "tôi nghe đây",
+        "meaning": "네, 듣고 있어요",
+        "example": "A lô, tôi nghe đây, chị cần gặp ai ạ?",
+        "translation": "여보세요, 듣고 있습니다. 누구를 찾으세요?"
+      },
+      {
+        "id": "vi-ext-nhan-giup",
+        "word": "nhắn giúp",
+        "meaning": "대신 전해 주다",
+        "example": "Chị nhắn giúp anh Nam là tôi sẽ gọi lại sau bữa trưa nhé.",
+        "translation": "남 씨에게 제가 점심 식사 후에 다시 전화하겠다고 전해 주세요."
+      },
+      {
+        "id": "vi-ext-khi-nao-tien",
+        "word": "khi nào tiện",
+        "meaning": "시간이 괜찮을 때",
+        "example": "Khi nào tiện, anh gửi lại địa chỉ cho tôi nhé.",
+        "translation": "시간이 괜찮을 때 주소를 다시 보내 주세요."
+      },
+      {
+        "id": "vi-ext-toi-se-bao-lai",
+        "word": "tôi sẽ báo lại",
+        "meaning": "제가 다시 알려 드릴게요",
+        "example": "Tôi sẽ báo lại sau khi hỏi người phụ trách.",
+        "translation": "담당자에게 물어보고 다시 알려 드릴게요."
+      }
+    ]
+  },
+  {
+    "name": "노선과 도착 방법 확인하기",
+    "level": 2,
+    "goal": "맞는 방향과 정류장을 확인하고 놓친 차 다음의 이동 방법을 정한다.",
+    "entries": [
+      {
+        "id": "vi-ext-chieu-nguoc-lai",
+        "word": "chiều ngược lại",
+        "meaning": "반대 방향",
+        "example": "Trạm xe buýt chiều ngược lại nằm bên kia đường.",
+        "translation": "반대 방향으로 가는 버스 정류장은 길 건너편에 있어요."
+      },
+      {
+        "id": "vi-ext-di-tuyen-nao",
+        "word": "đi tuyến nào",
+        "meaning": "어느 노선을 타나요?",
+        "example": "Đến bưu điện thì tôi nên đi tuyến nào?",
+        "translation": "우체국에 가려면 어느 노선을 타야 해요?"
+      },
+      {
+        "id": "vi-ext-dung-o-dau",
+        "word": "dừng ở đâu",
+        "meaning": "어디에 정차하나요?",
+        "example": "Xe đưa đón của khách sạn dừng ở đâu vậy?",
+        "translation": "호텔 셔틀은 어디에 정차하나요?"
+      },
+      {
+        "id": "vi-ext-den-noi",
+        "word": "đến nơi",
+        "meaning": "목적지에 도착하다",
+        "example": "Khi đến nơi, con nhắn cho mẹ một câu nhé.",
+        "translation": "도착하면 엄마에게 문자 한 통 보내 줘."
+      },
+      {
+        "id": "vi-ext-con-bao-nhieu-tram",
+        "word": "còn bao nhiêu trạm",
+        "meaning": "몇 정거장이 남았나요?",
+        "example": "Từ đây đến ga cuối còn bao nhiêu trạm?",
+        "translation": "여기서 종점까지 몇 정거장이 남았나요?"
+      },
+      {
+        "id": "vi-ext-kip-chuyen",
+        "word": "kịp chuyến",
+        "meaning": "차편을 놓치지 않고 타다",
+        "example": "Chúng tôi chạy ra bến vừa kịp chuyến xe cuối ngày.",
+        "translation": "우리는 정류장으로 달려가 막차를 간신히 탔어요."
+      },
+      {
+        "id": "vi-ext-chuyen-ke-tiep",
+        "word": "chuyến kế tiếp",
+        "meaning": "바로 다음 차편",
+        "example": "Vé chuyến này đã hết, tôi đặt chuyến kế tiếp được không?",
+        "translation": "이번 차편은 매진인데 바로 다음 차편을 예약할 수 있나요?"
+      },
+      {
+        "id": "vi-ext-don-o-cong",
+        "word": "đón ở cổng",
+        "meaning": "입구에서 마중 나와 맞다",
+        "example": "Bạn xuống xe rồi đợi mình ra đón ở cổng nhé.",
+        "translation": "차에서 내려 기다려 줘. 내가 입구로 마중 나갈게."
+      }
+    ]
+  },
+  {
+    "name": "도서관에서 대출하고 기한 연장하기",
+    "level": 2,
+    "goal": "회원증으로 자료를 빌리고 반납일·연장·연체 여부를 확인한다.",
+    "entries": [
+      {
+        "id": "vi-ext-the-thu-vien",
+        "word": "thẻ thư viện",
+        "meaning": "도서관 회원증",
+        "example": "Em để quên thẻ thư viện ở nhà rồi.",
+        "translation": "저는 도서관 회원증을 집에 두고 왔어요."
+      },
+      {
+        "id": "vi-ext-muon",
+        "word": "mượn",
+        "meaning": "빌리다",
+        "example": "Tôi có thể mượn cuốn truyện này trong hai tuần không?",
+        "translation": "이 이야기책을 2주 동안 빌릴 수 있을까요?"
+      },
+      {
+        "id": "vi-ext-tra",
+        "word": "trả",
+        "meaning": "빌린 것을 돌려주다",
+        "example": "Bạn nhớ trả sách ở quầy tầng một nhé.",
+        "translation": "책은 꼭 1층 창구에 반납해 줘."
+      },
+      {
+        "id": "vi-ext-han-tra",
+        "word": "hạn trả",
+        "meaning": "반납 기한",
+        "example": "Hạn trả cuốn sách này là thứ sáu tuần tới.",
+        "translation": "이 책의 반납 기한은 다음 주 금요일이에요."
+      },
+      {
+        "id": "vi-ext-gia-han",
+        "word": "gia hạn",
+        "meaning": "기한을 연장하다",
+        "example": "Em muốn gia hạn thêm một tuần vì vẫn chưa đọc xong.",
+        "translation": "아직 다 읽지 못해서 기한을 일주일 더 연장하고 싶어요."
+      },
+      {
+        "id": "vi-ext-het-han",
+        "word": "hết hạn",
+        "meaning": "유효 기간이 끝나다",
+        "example": "Thẻ của anh sắp hết hạn rồi.",
+        "translation": "회원님의 카드 유효 기간이 곧 끝나요."
+      },
+      {
+        "id": "vi-ext-qua-han",
+        "word": "quá hạn",
+        "meaning": "정해진 기한을 넘기다",
+        "example": "Cuốn sách này đã quá hạn hai ngày.",
+        "translation": "이 책은 반납 기한을 이틀 넘겼어요."
+      },
+      {
+        "id": "vi-ext-thu-thu",
+        "word": "thủ thư",
+        "meaning": "도서관 사서",
+        "example": "Cô thủ thư chỉ cho tôi cách tra sách trên máy.",
+        "translation": "사서 선생님이 컴퓨터로 책을 검색하는 법을 알려 주셨어요."
+      }
+    ]
+  },
+  {
+    "name": "집을 인수하고 수리를 요청하기",
+    "level": 3,
+    "goal": "계량기 수치와 고장을 설명하고 방문 날짜·수리비·보증금을 확인한다.",
+    "entries": [
+      {
+        "id": "vi-ext-ban-giao",
+        "word": "bàn giao",
+        "meaning": "인계하다, 넘겨주다",
+        "example": "Chủ nhà hẹn sáng mai bàn giao chìa khóa cho chúng tôi.",
+        "translation": "집주인이 내일 아침 우리에게 열쇠를 넘겨주기로 했어요."
+      },
+      {
+        "id": "vi-ext-chi-so-dien",
+        "word": "chỉ số điện",
+        "meaning": "전기 계량기 수치",
+        "example": "Khi nhận nhà, tôi chụp lại chỉ số điện trên công tơ.",
+        "translation": "집을 인수할 때 전기 계량기에 나온 수치를 사진으로 남겼어요."
+      },
+      {
+        "id": "vi-ext-ro-nuoc",
+        "word": "rò nước",
+        "meaning": "물이 새다",
+        "example": "Vòi trong bếp vẫn rò nước dù tôi đã khóa chặt.",
+        "translation": "꽉 잠갔는데도 부엌 수도꼭지에서 계속 물이 새요."
+      },
+      {
+        "id": "vi-ext-mat-dien",
+        "word": "mất điện",
+        "meaning": "전기가 나가다",
+        "example": "Tối qua cả khu phố mất điện khoảng một tiếng.",
+        "translation": "어젯밤에 동네 전체가 한 시간쯤 정전됐어요."
+      },
+      {
+        "id": "vi-ext-tho-sua",
+        "word": "thợ sửa",
+        "meaning": "수리 기사",
+        "example": "Chủ nhà đã gọi thợ sửa máy lạnh cho tôi.",
+        "translation": "집주인이 저를 위해 에어컨 수리 기사를 불렀어요."
+      },
+      {
+        "id": "vi-ext-chi-phi-sua-chua",
+        "word": "chi phí sửa chữa",
+        "meaning": "수리 비용",
+        "example": "Ai sẽ chịu chi phí sửa chữa đường ống này?",
+        "translation": "이 배관의 수리 비용은 누가 부담하나요?"
+      },
+      {
+        "id": "vi-ext-bao-truoc",
+        "word": "báo trước",
+        "meaning": "미리 알리다",
+        "example": "Nếu thợ đến sớm, chị báo trước cho em nhé.",
+        "translation": "기사님이 일찍 오시면 저한테 미리 알려 주세요."
+      },
+      {
+        "id": "vi-ext-tra-lai-tien-coc",
+        "word": "trả lại tiền cọc",
+        "meaning": "보증금을 돌려주다",
+        "example": "Sau khi kiểm tra phòng, chủ nhà sẽ trả lại tiền cọc cho bạn.",
+        "translation": "방을 확인한 뒤 집주인이 보증금을 돌려줄 거예요."
+      }
+    ]
+  },
+  {
+    "name": "증상의 시작과 경과 전달하기",
+    "level": 3,
+    "goal": "증상이 언제부터 어떻게 이어지거나 변했는지 진료 중 설명한다.",
+    "entries": [
+      {
+        "id": "vi-ext-bat-dau-tu-hom-qua",
+        "word": "bắt đầu từ hôm qua",
+        "meaning": "어제부터 시작되다",
+        "example": "Cơn đau bắt đầu từ hôm qua, lúc tôi đang ăn tối.",
+        "translation": "어제 저녁을 먹을 때부터 통증이 시작됐어요."
+      },
+      {
+        "id": "vi-ext-keo-dai-bao-lau",
+        "word": "kéo dài bao lâu",
+        "meaning": "얼마나 오래 지속되다",
+        "example": "Mỗi lần chóng mặt thường kéo dài bao lâu?",
+        "translation": "한 번 어지러울 때 보통 얼마나 오래 지속되나요?"
+      },
+      {
+        "id": "vi-ext-dau-tung-con",
+        "word": "đau từng cơn",
+        "meaning": "간헐적으로 아프다",
+        "example": "Bụng tôi đau từng cơn, giữa các cơn thì dễ chịu hơn.",
+        "translation": "배가 간헐적으로 아프고, 통증과 통증 사이에는 좀 편해요."
+      },
+      {
+        "id": "vi-ext-dau-lien-tuc",
+        "word": "đau liên tục",
+        "meaning": "쉬지 않고 계속 아프다",
+        "example": "Từ sáng đến giờ vai tôi đau liên tục.",
+        "translation": "아침부터 지금까지 어깨가 계속 아파요."
+      },
+      {
+        "id": "vi-ext-nang-hon",
+        "word": "nặng hơn",
+        "meaning": "증상이 더 심해지다",
+        "example": "Cơn ho của tôi thường nặng hơn vào ban đêm.",
+        "translation": "저는 보통 밤이 되면 기침이 더 심해져요."
+      },
+      {
+        "id": "vi-ext-do-hon",
+        "word": "đỡ hơn",
+        "meaning": "증상이 좀 나아지다",
+        "example": "Hôm nay chân tôi đã đỡ hơn, đi lại cũng dễ hơn.",
+        "translation": "오늘은 다리가 좀 나아져서 걷기도 더 편해요."
+      },
+      {
+        "id": "vi-ext-di-ung-thuoc",
+        "word": "dị ứng thuốc",
+        "meaning": "약물 알레르기",
+        "example": "Y tá hỏi tôi có từng bị dị ứng thuốc không.",
+        "translation": "간호사가 약물 알레르기를 겪은 적이 있는지 물었어요."
+      },
+      {
+        "id": "vi-ext-tien-su-benh",
+        "word": "tiền sử bệnh",
+        "meaning": "과거 병력",
+        "example": "Tôi ghi tiền sử bệnh của mình vào phiếu khám.",
+        "translation": "진료 신청서에 제 과거 병력을 적었어요."
+      },
+      {
+        "id": "vi-ext-sau-bua-an",
+        "word": "sau bữa ăn",
+        "meaning": "식사를 마친 뒤",
+        "example": "Tôi thường cảm thấy đầy bụng sau bữa ăn.",
+        "translation": "저는 보통 식사를 마친 뒤에 속이 더부룩해요."
+      }
+    ]
+  },
+  {
+    "name": "지난 일을 순서대로 들려주기",
+    "level": 3,
+    "goal": "일의 순서, 뜻밖의 변화, 결과를 연결해 짧은 경험을 들려준다.",
+    "entries": [
+      {
+        "id": "vi-ext-luc-dau",
+        "word": "lúc đầu",
+        "meaning": "처음에는",
+        "example": "Lúc đầu tôi định đi bộ ra ga.",
+        "translation": "처음에는 역까지 걸어갈 생각이었어요."
+      },
+      {
+        "id": "vi-ext-sau-do",
+        "word": "sau đó",
+        "meaning": "그다음에",
+        "example": "Chúng tôi cất ba lô ở khách sạn, sau đó đi tìm quán ăn.",
+        "translation": "우리는 호텔에 배낭을 두고 그다음에 식당을 찾으러 갔어요."
+      },
+      {
+        "id": "vi-ext-dung-luc",
+        "word": "đúng lúc",
+        "meaning": "바로 그때, 마침",
+        "example": "Tôi tới bến đúng lúc xe buýt vừa mở cửa.",
+        "translation": "버스가 막 문을 열었을 때 마침 정류장에 도착했어요."
+      },
+      {
+        "id": "vi-ext-bong-nhien",
+        "word": "bỗng nhiên",
+        "meaning": "갑자기, 느닷없이",
+        "example": "Đang đi giữa chợ thì trời bỗng nhiên đổ mưa.",
+        "translation": "한창 시장을 걷고 있는데 갑자기 비가 쏟아졌어요."
+      },
+      {
+        "id": "vi-ext-hoa-ra",
+        "word": "hóa ra",
+        "meaning": "알고 보니",
+        "example": "Tôi tưởng nhà đã bán, hóa ra chủ nhà chỉ đi vắng.",
+        "translation": "집이 이미 팔린 줄 알았는데 알고 보니 집주인이 잠깐 외출한 것뿐이었어요."
+      },
+      {
+        "id": "vi-ext-cuoi-cung",
+        "word": "cuối cùng",
+        "meaning": "마침내, 결국",
+        "example": "Chúng tôi hỏi ba người rồi cuối cùng cũng tìm thấy lối vào.",
+        "translation": "우리는 세 사람에게 물어보고서 마침내 입구를 찾았어요."
+      },
+      {
+        "id": "vi-ext-ke-tu-do",
+        "word": "kể từ đó",
+        "meaning": "그때부터",
+        "example": "Tôi từng quên ví trên xe, kể từ đó tôi luôn kiểm tra ghế trước khi xuống.",
+        "translation": "차에 지갑을 두고 내린 적이 있어서 그때부터 내리기 전에 항상 좌석을 확인해요."
+      },
+      {
+        "id": "vi-ext-may-ma",
+        "word": "may mà",
+        "meaning": "다행히도",
+        "example": "May mà bác tài còn nhớ chỗ tôi ngồi.",
+        "translation": "다행히 기사님이 제가 앉았던 자리를 기억하고 계셨어요."
+      }
+    ]
+  },
+  {
+    "name": "다른 방안을 제안하고 합의하기",
+    "level": 3,
+    "goal": "여러 대안의 장단점을 살피고 우선순위를 정해 하나의 방안에 합의한다.",
+    "entries": [
+      {
+        "id": "vi-ext-hay-la",
+        "word": "hay là",
+        "meaning": "그럼 이렇게 하는 건 어때",
+        "example": "Hay là mình đi chuyến sớm để tránh kẹt xe?",
+        "translation": "그럼 차가 막히지 않게 이른 차편으로 가는 건 어때?"
+      },
+      {
+        "id": "vi-ext-thay-vi",
+        "word": "thay vì",
+        "meaning": "어떤 것 대신에",
+        "example": "Ta có thể họp qua mạng thay vì đến tận văn phòng.",
+        "translation": "사무실까지 직접 가는 대신 온라인으로 회의할 수 있어요."
+      },
+      {
+        "id": "vi-ext-phuong-an-khac",
+        "word": "phương án khác",
+        "meaning": "다른 방안",
+        "example": "Nếu khách sạn hết phòng, chúng ta còn phương án khác không?",
+        "translation": "호텔에 빈방이 없으면 우리한테 다른 방안이 있나요?"
+      },
+      {
+        "id": "vi-ext-uu-tien",
+        "word": "ưu tiên",
+        "meaning": "우선으로 고려하다",
+        "example": "Nhóm tôi ưu tiên những địa điểm gần ga.",
+        "translation": "우리 모임에서는 역에서 가까운 장소를 우선으로 고려해요."
+      },
+      {
+        "id": "vi-ext-diem-thuan-loi",
+        "word": "điểm thuận lợi",
+        "meaning": "유리한 점",
+        "example": "Một điểm thuận lợi của phòng này là có lối vào riêng.",
+        "translation": "이 방의 유리한 점 하나는 별도 출입구가 있다는 거예요."
+      },
+      {
+        "id": "vi-ext-bat-tien",
+        "word": "bất tiện",
+        "meaning": "불편하다",
+        "example": "Đi hai chuyến xe buýt mỗi sáng khá bất tiện.",
+        "translation": "매일 아침 버스를 두 번 타는 건 꽤 불편해요."
+      },
+      {
+        "id": "vi-ext-can-nhac",
+        "word": "cân nhắc",
+        "meaning": "신중히 따져 보다",
+        "example": "Cho tôi một ngày để cân nhắc lời đề nghị này nhé.",
+        "translation": "이 제안을 신중히 생각해 볼 시간을 하루만 주세요."
+      },
+      {
+        "id": "vi-ext-thong-nhat",
+        "word": "thống nhất",
+        "meaning": "의견을 모으다, 합의하다",
+        "example": "Sau cuộc họp, cả nhóm thống nhất chọn chiều thứ bảy.",
+        "translation": "회의가 끝나고 팀원 모두 토요일 오후로 의견을 모았어요."
+      },
+      {
+        "id": "vi-ext-tam-thoi",
+        "word": "tạm thời",
+        "meaning": "임시로, 당분간",
+        "example": "Trong lúc chờ phòng mới, ta tạm thời dùng phòng họp nhỏ.",
+        "translation": "새 방을 기다리는 동안에는 작은 회의실을 임시로 쓰죠."
+      }
+    ]
+  },
+  {
+    "name": "상대 의견에 반응하고 관점 덧붙이기",
+    "level": 3,
+    "goal": "상대의 의견을 인정하거나 조심스럽게 반대하고 자기 관점을 덧붙인다.",
+    "entries": [
+      {
+        "id": "vi-ext-theo-minh",
+        "word": "theo mình",
+        "meaning": "내 생각에는",
+        "example": "Theo mình, cả lớp nên tự chọn chủ đề thảo luận.",
+        "translation": "내 생각에는 반 친구들이 직접 토론 주제를 고르는 게 좋겠어."
+      },
+      {
+        "id": "vi-ext-dong-y",
+        "word": "đồng ý",
+        "meaning": "동의하다",
+        "example": "Tôi đồng ý với chị về việc mở cửa sớm hơn.",
+        "translation": "문을 더 일찍 열자는 의견에 저도 동의해요."
+      },
+      {
+        "id": "vi-ext-chua-chac",
+        "word": "chưa chắc",
+        "meaning": "꼭 그렇다고 할 수 없다",
+        "example": "Giá cao chưa chắc đã có nghĩa là chất lượng tốt.",
+        "translation": "가격이 높다고 해서 꼭 품질이 좋다고 할 수는 없어요."
+      },
+      {
+        "id": "vi-ext-toi-e-la",
+        "word": "tôi e là",
+        "meaning": "~일까 걱정됩니다",
+        "example": "Tôi e là phòng này hơi nhỏ cho hai mươi người.",
+        "translation": "이 방은 스무 명이 쓰기에 조금 작을까 걱정돼요."
+      },
+      {
+        "id": "vi-ext-y-hay-day",
+        "word": "ý hay đấy",
+        "meaning": "그거 좋은 생각이네",
+        "example": "Ý hay đấy, mình sẽ hỏi xem còn vé không.",
+        "translation": "그거 좋은 생각이네. 아직 표가 있는지 내가 물어볼게."
+      },
+      {
+        "id": "vi-ext-cung-co-ly",
+        "word": "cũng có lý",
+        "meaning": "그 말도 일리가 있다",
+        "example": "Nghe bạn giải thích thì mình thấy cách đó cũng có lý.",
+        "translation": "네 설명을 들으니 그 방법도 일리가 있는 것 같아."
+      },
+      {
+        "id": "vi-ext-mat-khac",
+        "word": "mặt khác",
+        "meaning": "다른 한편으로는",
+        "example": "Phòng này gần chợ, mặt khác lại khá ồn vào buổi sáng.",
+        "translation": "이 방은 시장에서 가깝지만 다른 한편으로는 아침에 꽤 시끄러워요."
+      },
+      {
+        "id": "vi-ext-y-kien-rieng",
+        "word": "ý kiến riêng",
+        "meaning": "개인의 의견",
+        "example": "Mỗi thành viên được viết ý kiến riêng trước khi cả nhóm thảo luận.",
+        "translation": "다 같이 토론하기 전에 각자 자기 의견을 적을 수 있어요."
+      }
+    ]
+  },
+  {
+    "name": "이유와 결과를 예로 설명하기",
+    "level": 3,
+    "goal": "도움이 된 조건, 부족했던 점, 결과와 반례를 들어 판단의 이유를 설명한다.",
+    "entries": [
+      {
+        "id": "vi-ext-ly-do-chinh",
+        "word": "lý do chính",
+        "meaning": "주된 이유",
+        "example": "Lý do chính tôi chuyển nhà là để ở gần trường của con.",
+        "translation": "제가 이사한 주된 이유는 아이 학교 가까이 살기 위해서예요."
+      },
+      {
+        "id": "vi-ext-nho-co",
+        "word": "nhờ có",
+        "meaning": "~이 있어 준 덕분에",
+        "example": "Nhờ có bản đồ giấy, chúng tôi vẫn tìm được đường về.",
+        "translation": "종이 지도가 있었던 덕분에 우리는 돌아오는 길을 찾을 수 있었어요."
+      },
+      {
+        "id": "vi-ext-do-thieu",
+        "word": "do thiếu",
+        "meaning": "~이 부족해서",
+        "example": "Buổi tập bị hoãn do thiếu người tham gia.",
+        "translation": "참여할 사람이 부족해서 연습이 미뤄졌어요."
+      },
+      {
+        "id": "vi-ext-cho-nen",
+        "word": "cho nên",
+        "meaning": "그래서, 그러므로",
+        "example": "Ngoài trời mưa to cho nên chúng tôi chuyển buổi gặp vào trong nhà.",
+        "translation": "밖에 비가 많이 와서 우리는 모임 장소를 실내로 옮겼어요."
+      },
+      {
+        "id": "vi-ext-dan-den",
+        "word": "dẫn đến",
+        "meaning": "~라는 결과로 이어지다",
+        "example": "Một địa chỉ ghi sai có thể dẫn đến việc giao hàng nhầm.",
+        "translation": "주소 하나를 잘못 적으면 물건이 엉뚱한 곳에 배달될 수 있어요."
+      },
+      {
+        "id": "vi-ext-trai-lai",
+        "word": "trái lại",
+        "meaning": "그와 정반대로",
+        "example": "Tôi thích chỗ đông người, còn em tôi thì trái lại, chỉ thích nơi yên tĩnh.",
+        "translation": "저는 사람이 많은 곳을 좋아하지만 제 동생은 정반대로 조용한 곳만 좋아해요."
+      },
+      {
+        "id": "vi-ext-thuc-ra",
+        "word": "thực ra",
+        "meaning": "사실은, 실은",
+        "example": "Nhìn trên bản đồ có vẻ xa, nhưng thực ra đi bộ chỉ mất năm phút.",
+        "translation": "지도에서는 멀어 보이지만 사실 걸어서 5분밖에 안 걸려요."
+      },
+      {
+        "id": "vi-ext-chang-han",
+        "word": "chẳng hạn",
+        "meaning": "예를 들자면",
+        "example": "Bạn có thể mang một món dễ chia, chẳng hạn như bánh mì.",
+        "translation": "나눠 먹기 쉬운 음식을 가져오면 돼요. 예를 들면 빵 같은 거예요."
+      }
+    ]
+  },
+  {
+    "name": "경험을 바탕으로 추천하기",
+    "level": 3,
+    "goal": "가 본 곳과 해 본 활동을 설명하고 상대의 취향에 맞는 여행이나 여가 활동을 추천한다.",
+    "entries": [
+      {
+        "id": "vi-ext-an-tuong-nhat",
+        "word": "ấn tượng nhất",
+        "meaning": "가장 인상 깊다",
+        "example": "Tôi ấn tượng nhất với buổi chợ sớm ven sông.",
+        "translation": "저는 강가에 선 새벽시장이 가장 인상 깊었어요."
+      },
+      {
+        "id": "vi-ext-dang-thu",
+        "word": "đáng thử",
+        "meaning": "해 볼 만하다",
+        "example": "Chuyến đi thuyền lúc bình minh thật đáng thử.",
+        "translation": "해 뜰 무렵 배를 타고 나가는 건 정말 해 볼 만해요."
+      },
+      {
+        "id": "vi-ext-thich-hop",
+        "word": "thích hợp",
+        "meaning": "적합하다, 잘 맞다",
+        "example": "Con đường ven hồ thích hợp cho người mới tập đạp xe.",
+        "translation": "호숫가 길은 자전거를 막 배우는 사람에게 잘 맞아요."
+      },
+      {
+        "id": "vi-ext-dac-san-dia-phuong",
+        "word": "đặc sản địa phương",
+        "meaning": "그 지역의 특산물",
+        "example": "Chủ nhà giới thiệu cho tôi vài món đặc sản địa phương.",
+        "translation": "집주인이 저에게 그 지역의 특산물 몇 가지를 소개해 줬어요."
+      },
+      {
+        "id": "vi-ext-trai-nghiem",
+        "word": "trải nghiệm",
+        "meaning": "직접 경험하다",
+        "example": "Tại làng gốm, du khách có thể trải nghiệm việc tự làm một chiếc bát.",
+        "translation": "도자기 마을에서는 여행객이 그릇 하나를 직접 만들어 볼 수 있어요."
+      },
+      {
+        "id": "vi-ext-khuyen",
+        "word": "khuyên",
+        "meaning": "조언하다, 권하다",
+        "example": "Chị hướng dẫn viên khuyên chúng tôi đi bộ qua cây cầu cũ.",
+        "translation": "안내원은 우리에게 오래된 다리를 걸어서 건너 보라고 권했어요."
+      },
+      {
+        "id": "vi-ext-tot-hon-het",
+        "word": "tốt hơn hết",
+        "meaning": "가장 좋은 방법은",
+        "example": "Nếu đi vào cuối tuần, tốt hơn hết là đặt chỗ từ hôm trước.",
+        "translation": "주말에 간다면 전날 미리 예약하는 게 가장 좋아요."
+      },
+      {
+        "id": "vi-ext-dang-tiec",
+        "word": "đáng tiếc",
+        "meaning": "아쉽다, 안타깝다",
+        "example": "Điều đáng tiếc là chúng tôi chỉ ở làng được một buổi sáng.",
+        "translation": "아쉬운 점은 우리가 그 마을에 아침 한나절밖에 머물지 못했다는 거예요."
+      }
+    ]
+  }
+]

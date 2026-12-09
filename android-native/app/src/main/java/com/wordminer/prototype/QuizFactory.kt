@@ -12,6 +12,10 @@ object QuizFactory {
         QuestionMode.MEANING, QuestionMode.WORD, QuestionMode.LISTENING,
         QuestionMode.TONE_MARK, QuestionMode.TONE_LISTENING,
     )
+    private val japaneseModes = listOf(QuestionMode.MEANING, QuestionMode.KANA_READING, QuestionMode.LISTENING, QuestionMode.WORD)
+    private val chineseModes = listOf(QuestionMode.MEANING, QuestionMode.PINYIN_TONE, QuestionMode.LISTENING, QuestionMode.WORD)
+    private val pinyinToneMarks = Regex("[\u0300\u0301\u0304\u030c]")
+    private val pinyinToneNames = listOf("경성", "1성", "2성", "3성", "4성")
     private val whitespace = Regex("[\\s\\p{Z}]+")
     private val koreanTerm = Regex("[가-힣]+")
     private val sentence = Regex("[\\p{L}\\p{M}\\s]+")
@@ -32,7 +36,12 @@ object QuizFactory {
         }
 
         val turn = ordinal + questionIndex
-        val baseModes = if (course == Course.ENGLISH) englishModes else vietnameseModes
+        val baseModes = when (course) {
+            Course.ENGLISH -> englishModes
+            Course.VIETNAMESE -> vietnameseModes
+            Course.JAPANESE -> japaneseModes
+            Course.CHINESE -> chineseModes
+        }
         val baseMode = baseModes[Math.floorMod(turn, baseModes.size)]
         val options = mutableListOf(baseMode)
         if (course == Course.VIETNAMESE && level >= 6 && turn % 2 != 0) {
@@ -58,6 +67,8 @@ object QuizFactory {
 
             QuestionMode.SITUATION -> situationQuestion(word, random)
             QuestionMode.ORDER -> orderQuestion(word, random)
+            QuestionMode.KANA_READING -> kanaQuestion(content, word, random)
+            QuestionMode.PINYIN_TONE -> pinyinQuestion(word, random)
             QuestionMode.SPELLING -> if (word.audioPath != null) spellingQuestion(word, course) else null
             QuestionMode.WORD -> choiceQuestion(content, course, word, QuestionMode.WORD, random)
             QuestionMode.LISTENING -> if (word.audioPath != null) {
@@ -66,6 +77,37 @@ object QuizFactory {
 
             QuestionMode.MEANING -> null
         } ?: choiceQuestion(content, course, word, QuestionMode.MEANING, random)
+    }
+
+    private fun kanaQuestion(content: Content, word: Word, random: Random): Question? {
+        if (word.reading.isBlank() || !containsHan(word.text)) return null
+        val choices = content.words(Course.JAPANESE).map { it.reading }.distinct()
+            .filter { it.isNotBlank() && it != word.reading }.shuffled(random)
+            .sortedBy { kotlin.math.abs(it.length - word.reading.length) }.take(3)
+        if (choices.size < 3) return null
+        return Question(word, QuestionMode.KANA_READING, "‘${word.text}’의 가나 읽기를 고르세요.", word.reading,
+            options = (choices + word.reading).shuffled(random), timeMs = 24_000)
+    }
+
+    private fun containsHan(text: String): Boolean {
+        // Android 8's ICU rejects the JVM regex alias \\p{IsHan} during quiz initialization.
+        var offset = 0
+        while (offset < text.length) {
+            val codePoint = Character.codePointAt(text, offset)
+            if (Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN) return true
+            offset += Character.charCount(codePoint)
+        }
+        return false
+    }
+
+    private fun pinyinQuestion(word: Word, random: Random): Question? {
+        val syllables = word.reading.split(' ')
+        if (word.tones.isEmpty() || word.tones.size != syllables.size) return null
+        val index = random.nextInt(word.tones.size)
+        val syllable = nfc(Normalizer.normalize(syllables[index], Normalizer.Form.NFD).replace(pinyinToneMarks, ""))
+        return Question(word, QuestionMode.PINYIN_TONE,
+            "‘${word.text}’에서 ${index + 1}번째 음절 ‘$syllable’의 기본 성조는?",
+            pinyinToneNames[word.tones[index]], options = pinyinToneNames.drop(1) + pinyinToneNames.first(), timeMs = 24_000)
     }
 
     fun normalizeAnswer(course: Course, input: String): String {
@@ -91,9 +133,11 @@ object QuizFactory {
         val others = content.words(course).filter { other ->
             val otherSpelling = normalizeAnswer(course, other.text)
             other.id != word.id && otherSpelling != spelling &&
+                (mode != QuestionMode.LISTENING || word.reading.isBlank() || other.reading != word.reading) &&
                 normalizeAnswer(course, other.meaning) != meaning &&
                 when (course) {
-                    Course.ENGLISH -> meaningTerms.none { term -> term.length >= 2 && term in other.meaning }
+                    Course.ENGLISH, Course.JAPANESE, Course.CHINESE ->
+                        meaningTerms.none { term -> term.length >= 2 && term in other.meaning }
                     Course.VIETNAMESE -> {
                         val otherMeaning = koreanTerms(other.meaning)
                         val otherUsage = koreanTerms(other.usage)

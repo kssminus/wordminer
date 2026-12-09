@@ -2,6 +2,8 @@ extends Control
 ## Quiz answers resupply automatic weapons and grow the player's study level.
 ## Movement, projectiles and audio keep independent clocks while reading.
 
+const UI = preload("res://game/interface_text.gd")
+const Course = preload("res://game/course.gd")
 const StageStore = preload("res://game/stage_save.gd")
 const StageCatalog = preload("res://game/stage_catalog.gd")
 const WordbookStore = preload("res://game/wordbooks.gd")
@@ -23,13 +25,188 @@ const BAD := Color("#ff9b99")
 const DISABLED_INK := Color("#67788e")
 const WRONG_FEEDBACK_SECONDS := 1.55
 const DOCK_HEIGHT := 207.0
+const ANSWER_FONT_SIZE := 17
+const VI_WORD_FONT_SIZE := 26
+const VI_TONE_FONT_SIZE := 28
 const WEAPONS: Array[String] = ["bow", "sling", "crossbow", "trap"]
 const AUTOMATIC_WEAPONS: Array[String] = ["bow", "sling", "crossbow"]
 const UPGRADE_BRANCHES: Array[String] = ["range", "rate", "power", "projectiles", "capacity"]
-const QUIZ_MODES := {"bow": "reverse", "sling": "meaning", "crossbow": "tone"}
+const QUIZ_MODES := {"bow": "reverse", "sling": "meaning"}
 const ANSWER_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]
 const WEAPON_NAMES := {"bow": "활", "sling": "새총", "crossbow": "쇠뇌", "trap": "감속 덫"}
 const BRANCH_NAMES := {"power": "공격력", "range": "사거리", "rate": "발사 속도", "projectiles": "발사 수", "capacity": "최대 탄약"}
+const SOUND_CREDITS := [
+	{
+		"title": "Bow Releases.wav",
+		"creator": "Benboncan",
+		"origin": "https://freesound.org/people/Benboncan/sounds/85019/",
+		"license": "CC BY 4.0",
+		"license_url": "https://creativecommons.org/licenses/by/4.0/",
+		"usage": "쇠뇌 발사음  ·  구간 발췌, EQ·음량 보정, 형식 변환",
+	},
+	{
+		"title": "Melon_Impact_2.wav",
+		"creator": "DaleT92",
+		"origin": "https://freesound.org/people/DaleT92/sounds/207805/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "비장갑 적중음 2종  ·  구간 발췌, EQ·음량 보정, 형식 변환",
+	},
+	{
+		"title": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01.wav",
+		"creator": "JoeDinesSound",
+		"origin": "https://freesound.org/people/JoeDinesSound/sounds/534956/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "나무 방패 적중음  ·  구간 발췌, EQ·음량 보정, 형식 변환",
+	},
+	{
+		"title": "Mechanism Activation Sequence",
+		"creator": "qubodup",
+		"origin": "https://freesound.org/people/qubodup/sounds/752067/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "덫 설치음  ·  구간 발췌, EQ·음량 보정, 형식 변환",
+	},
+	{
+		"title": "Purchase Ka-Ching",
+		"creator": "Qvantor",
+		"origin": "https://freesound.org/people/Qvantor/sounds/878619/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "새 무기 구매 확인음  ·  끝 잔향 정리, 음량 보정, WAV 변환",
+	},
+	{
+		"title": "Metal Plate Hit 5",
+		"creator": "loganzsound",
+		"origin": "https://freesound.org/people/loganzsound/sounds/784156/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "무기 강화 완료음  ·  끝 잔향 정리, 음량 보정, WAV 변환",
+	},
+	{
+		"title": "Longbow Release 1.wav",
+		"creator": "saturdaysoundguy",
+		"origin": "https://freesound.org/people/saturdaysoundguy/sounds/394178/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "활 발사음  ·  구간 발췌, EQ·음량 보정, 짧은 페이드, WAV 변환",
+	},
+	{
+		"title": "Rubberband Snapping",
+		"creator": "8bitmyketison",
+		"origin": "https://freesound.org/people/8bitmyketison/sounds/701064/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "새총 발사음  ·  구간 발췌, EQ·음량 보정, 짧은 페이드, 모노 WAV 변환",
+	},
+	{
+		"title": "HAMMER_HIT_VARIATIONS_1-2.aif",
+		"creator": "mistorcaveman",
+		"origin": "https://freesound.org/people/mistorcaveman/sounds/154703/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "바리케이드 피격음  ·  한 타 발췌, 음량 보정, 모노 WAV 변환",
+	},
+	{
+		"title": "Door Smash 1",
+		"creator": "qubodup",
+		"origin": "https://freesound.org/people/qubodup/sounds/218890/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "성문 돌파음  ·  닫히는 순간 발췌, EQ·음량 보정, 끝 페이드, 모노 WAV 변환",
+	},
+	{
+		"title": "R29-04-Crashing Collapse of Wood Building.wav",
+		"creator": "craigsmith",
+		"origin": "https://freesound.org/people/craigsmith/sounds/487142/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "바리케이드 파괴음  ·  붕괴 구간 발췌, 음량 보정, 모노 WAV 변환",
+	},
+	{
+		"title": "Hammer on Wood",
+		"creator": "L.i.Z.e.L.l.E_+",
+		"origin": "https://freesound.org/people/L.i.Z.e.L.l.E_%2B/sounds/707864/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "바리케이드 수리음  ·  망치질 발췌, 음량 보정, 끝 페이드, 모노 WAV 변환",
+	},
+	{
+		"title": "Colossal growl.wav",
+		"creator": "Tmd17",
+		"origin": "https://freesound.org/people/Tmd17/sounds/411753/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "보스 등장음  ·  으르렁 구간 발췌, 음량 보정, 모노 WAV 변환",
+	},
+	{
+		"title": "Button Click",
+		"creator": "michorvath",
+		"origin": "https://freesound.org/people/michorvath/sounds/269504/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "일반 메뉴 클릭음  ·  음량 보정, 모노 WAV 변환",
+	},
+	{
+		"title": "Correct Answer Ding",
+		"creator": "Qvantor",
+		"origin": "https://freesound.org/people/Qvantor/sounds/878603/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "정답과 탄약 보급음  ·  음량 보정, WAV 변환",
+	},
+	{
+		"title": "Stage Clear",
+		"creator": "Qvantor",
+		"origin": "https://freesound.org/people/Qvantor/sounds/878611/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "웨이브 클리어음  ·  첫 화음 발췌, 음량 보정, 끝 페이드, WAV 변환",
+	},
+	{
+		"title": "Victory Fanfare",
+		"creator": "Qvantor",
+		"origin": "https://freesound.org/people/Qvantor/sounds/878608/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "스테이지 승리음  ·  음량 보정, WAV 변환",
+	},
+	{
+		"title": "Coins",
+		"creator": "altfuture",
+		"origin": "https://freesound.org/people/altfuture/sounds/174629/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "적 격퇴 보상음  ·  동전 한 번 발췌, 음량 보정, 끝 페이드, 모노 WAV 변환",
+	},
+	{
+		"title": "End Game - Fail",
+		"creator": "davidbain",
+		"origin": "https://freesound.org/people/davidbain/sounds/135831/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "패배음  ·  음량 보정, WAV 변환",
+	},
+	{
+		"title": "Retro_UI_Click_42",
+		"creator": "SignatureSoundsOrg",
+		"origin": "https://freesound.org/people/SignatureSoundsOrg/sounds/881010/",
+		"license": "CC0 1.0",
+		"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+		"usage": "레트로 클릭음  ·  첫 울림 발췌, 음량 보정, 끝 페이드, WAV 변환",
+	},
+]
+
+
+class PauseOverlay extends Control:
+	signal resume_requested
+
+	func _input(event: InputEvent) -> void:
+		if visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			resume_requested.emit()
+
 
 var battle: DefenseBattle
 var bank: DefenseQuizBank
@@ -46,6 +223,8 @@ var motion_reduced := false
 var _phase_seen := ""
 var _status := ""
 var _menu_page := "home"
+const STAGES_PER_PAGE := 10
+var _stage_page := 0
 var _menu_notice := ""
 var _checkpoint_notice := ""
 var _stage_store: DefenseStageSave
@@ -61,7 +240,10 @@ var _shop_status: String = ""
 var _upgrade_open := false
 var _required_upgrade := false
 var _resume_listening := false
+var _battle_paused := false
+var _prior_focus: Control
 var _boss_clear_delay := 0.0
+var _last_wave_reward := 0
 var _last_wall_repair := 0
 var _unlocked_preview: Array[Dictionary] = []
 
@@ -72,6 +254,9 @@ var _hud_kills: Label
 var _hud_study: Label
 var _study_bar: ProgressBar
 var _upgrade_button: Button
+var _pause_button: Button
+var _pause_overlay: PauseOverlay
+var _resume_button: Button
 var _barricade_panel: PanelContainer
 var _barricade_info: Label
 var _barricade_button: Button
@@ -122,6 +307,12 @@ func _ready() -> void:
 	_reset_run()
 
 
+func _exit_tree() -> void:
+	# This scene is the pause owner only if it actually stopped the tree.
+	if _battle_paused:
+		get_tree().paused = false
+
+
 func _fit_mac_window() -> void:
 	if DisplayServer.get_name() != "macOS" or Engine.is_editor_hint():
 		return
@@ -163,7 +354,7 @@ func _style(color: Color, border: Color, radius := 12) -> StyleBoxFlat:
 	return box
 
 
-func _button(text: String, action: Callable, kind := "normal") -> Button:
+func _button(text: String, action: Callable, kind := "normal", menu_click := true) -> Button:
 	var control := Button.new()
 	control.text = text
 	control.custom_minimum_size = Vector2(0, 45)
@@ -182,7 +373,14 @@ func _button(text: String, action: Callable, kind := "normal") -> Button:
 	control.add_theme_color_override("font_color", INK)
 	control.add_theme_color_override("font_disabled_color", DISABLED_INK)
 	control.pressed.connect(action)
+	if menu_click:
+		control.pressed.connect(_play_menu_click)
 	return control
+
+
+func _play_menu_click(key := "menu_click") -> void:
+	if effects_on:
+		field._play(key)
 
 
 func _label(value: String, size_px: int, tint := INK) -> Label:
@@ -273,7 +471,12 @@ func _build_menu_screen() -> void:
 
 func _build_ui() -> void:
 	theme = Theme.new()
-	theme.default_font = load("res://assets/fonts/NotoSansKR.ttf") as Font
+	var ui_font := load("res://assets/fonts/NotoSansKR.ttf") as Font
+	if ResourceLoader.exists("res://assets/fonts/CourseFallback.ttf"):
+		ui_font.fallbacks = [load("res://assets/fonts/CourseFallback.ttf") as Font]
+	elif Course.is_vietnamese() and ResourceLoader.exists("res://content/gloss-fallback.ttf"):
+		ui_font.fallbacks = [load("res://content/gloss-fallback.ttf") as Font]
+	theme.default_font = ui_font
 	theme.default_font_size = 20
 
 	var background := ColorRect.new()
@@ -299,8 +502,8 @@ func _build_ui() -> void:
 	var hud := _hbox(10)
 	hud_frame.add_child(hud)
 	var brand := _vbox(0)
-	brand.add_child(_label("WORD DEFENSE", 13, GOLD))
-	brand.add_child(_label("단어 성벽", 23))
+	brand.add_child(_label("Word Zombie", 17, GOLD))
+	brand.add_child(_label("Defence", 22))
 	brand.custom_minimum_size.x = 124
 	hud.add_child(brand)
 	_hud_wave = _label("", 20, HINT)
@@ -320,15 +523,15 @@ func _build_ui() -> void:
 	study.add_child(_hud_study)
 	study.add_child(_study_bar)
 	hud.add_child(study)
-	_upgrade_button = _button("무기 능력치", _open_upgrade, "strong")
+	_upgrade_button = _button(UI.text("무기 능력치"), _open_upgrade, "strong")
 	_upgrade_button.custom_minimum_size.x = 116
 	_upgrade_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_upgrade_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_upgrade_button.add_theme_font_size_override("font_size", 16)
 	hud.add_child(_upgrade_button)
-	_effects_button = _button("효과음 ON", _toggle_effects)
-	_music_button = _button("배경음 ON", _toggle_music)
-	_motion_button = _button("흔들림 ON", _toggle_motion)
+	_effects_button = _button(UI.text("효과음 ON"), _toggle_effects)
+	_music_button = _button(UI.text("배경음 ON"), _toggle_music)
+	_motion_button = _button(UI.text("흔들림 ON"), _toggle_motion)
 	for setting in [_effects_button, _music_button, _motion_button]:
 		setting.size_flags_horizontal = Control.SIZE_SHRINK_END
 		setting.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -344,6 +547,16 @@ func _build_ui() -> void:
 	layout.add_child(field_frame)
 	field = DefenseBattleView.new()
 	field_frame.add_child(field)
+	_pause_button = _button(UI.text("일시정지"), _pause_battle, "normal", false)
+	_pause_button.name = "PauseBattle"
+	_pause_button.tooltip_text = UI.text("전투와 문제 풀이를 멈춥니다. (Esc)")
+	_pause_button.add_theme_font_size_override("font_size", 17)
+	field.add_child(_pause_button)
+	_pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_pause_button.offset_left = -130
+	_pause_button.offset_right = -12
+	_pause_button.offset_top = 12
+	_pause_button.offset_bottom = 57
 	_barricade_panel = _panel(Color("#162338", 0.90), EDGE, 10)
 	_barricade_panel.position = Vector2(12, 12)
 	_barricade_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -355,16 +568,16 @@ func _build_ui() -> void:
 	_barricade_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_barricade_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	barricade_row.add_child(_barricade_info)
-	_barricade_button = _button("수리", _repair_barricade, "strong")
+	_barricade_button = _button(UI.text("수리"), _repair_barricade, "strong", false)
 	_barricade_button.custom_minimum_size.y = 43
 	_barricade_button.add_theme_font_size_override("font_size", 15)
-	_barricade_button.tooltip_text = "코인을 사용해 바리케이드를 완전히 복구합니다."
+	_barricade_button.tooltip_text = UI.text("코인을 사용해 바리케이드를 완전히 복구합니다.")
 	barricade_row.add_child(_barricade_button)
 
 	var controls := _hbox(7)
 	layout.add_child(controls)
 	for id in WEAPONS:
-		var weapon_control := _button("", _weapon_pressed.bind(id), "strong" if id == "crossbow" else "normal")
+		var weapon_control := _button("", _weapon_pressed.bind(id), "strong" if id == "crossbow" else "normal", false)
 		weapon_control.custom_minimum_size.y = 76
 		weapon_control.icon = load("res://assets/icons/%s.svg" % id) as Texture2D
 		weapon_control.add_theme_constant_override("icon_max_width", 31)
@@ -389,7 +602,7 @@ func _build_ui() -> void:
 	_dock_idle.alignment = BoxContainer.ALIGNMENT_CENTER
 	dock_contents.add_child(_dock_idle)
 	_dock_idle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_idle_title = _label("무기를 선택하세요", 24, GOLD)
+	_idle_title = _label(UI.text("무기를 선택하세요"), 24, GOLD)
 	_idle_status = _label("", 18, MUTED)
 	_idle_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dock_idle.add_child(_idle_title)
@@ -408,8 +621,8 @@ func _build_ui() -> void:
 	_quiz_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quiz_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	quiz_head.add_child(_quiz_feedback)
-	_quiz_replay = _button("다시 듣기", _replay_question)
-	_quiz_cancel = _button("닫기", _close_quiz)
+	_quiz_replay = _button(UI.text("다시 듣기"), _replay_question, "normal", false)
+	_quiz_cancel = _button(UI.text("닫기"), _close_quiz)
 	for quiz_control in [_quiz_replay, _quiz_cancel]:
 		quiz_control.custom_minimum_size = Vector2(94, 32)
 		quiz_control.add_theme_font_size_override("font_size", 15)
@@ -427,14 +640,15 @@ func _build_ui() -> void:
 	_answer_grid.add_theme_constant_override("v_separation", 5)
 	_dock_quiz.add_child(_answer_grid)
 	for i in 6:
-		var answer_button := _button("", _answer_pressed.bind(i))
+		var answer_button := _button("", _answer_pressed.bind(i), "normal", false)
 		answer_button.custom_minimum_size.y = 39
 		answer_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		answer_button.add_theme_font_size_override("font_size", 17)
+		answer_button.add_theme_font_size_override("font_size", ANSWER_FONT_SIZE)
 		_answer_grid.add_child(answer_button)
 		_answer_buttons.append(answer_button)
 
 	_combat_overlay = _make_screen_overlay(_game_screen)
+	_build_pause_overlay()
 	_overlay = _menu_overlay
 	_voice = AudioStreamPlayer.new()
 	add_child(_voice)
@@ -452,6 +666,66 @@ func _build_ui() -> void:
 		_headless_voice_timer.timeout.connect(_voice_finished)
 
 
+func _build_pause_overlay() -> void:
+	_pause_overlay = PauseOverlay.new()
+	_pause_overlay.name = "PauseOverlay"
+	_pause_overlay.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	_pause_overlay.resume_requested.connect(_resume_battle)
+	_game_screen.add_child(_pause_overlay)
+	_pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_overlay.hide()
+
+	var dimmer := ColorRect.new()
+	dimmer.color = Color("#0b1224c2")
+	dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_overlay.add_child(dimmer)
+	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	_pause_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := _panel(SURFACE, HINT)
+	panel.custom_minimum_size.x = 342
+	center.add_child(panel)
+	var content := _vbox(11)
+	panel.add_child(content)
+	var title := _label(UI.text("일시정지"), 35, GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(title)
+	var hint := _label(UI.text("전투와 문제 풀이를 멈췄어요."), 18, HINT)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(hint)
+	_resume_button = _button(UI.text("계속하기"), _resume_battle, "strong", false)
+	_resume_button.name = "ResumeBattle"
+	_resume_button.tooltip_text = UI.text("멈춘 지점부터 다시 시작합니다. (Esc)")
+	content.add_child(_resume_button)
+
+
+func _pause_battle() -> void:
+	if battle == null or battle.phase != "wave" or _upgrade_open or get_tree().paused:
+		return
+	_prior_focus = get_viewport().gui_get_focus_owner()
+	_battle_paused = true
+	_play_menu_click("retro_click")
+	_pause_overlay.show()
+	get_tree().paused = true
+	_resume_button.grab_focus()
+
+
+func _resume_battle() -> void:
+	if not _battle_paused:
+		return
+	_battle_paused = false
+	_pause_overlay.hide()
+	get_tree().paused = false
+	_play_menu_click("retro_click")
+	# Godot resumes paused AudioStreamPlayers, including music already muted by the user.
+	_music.stream_paused = not music_on
+	_boss_music.stream_paused = not music_on
+	if is_instance_valid(_prior_focus) and _prior_focus.is_visible_in_tree():
+		_prior_focus.grab_focus()
+	_prior_focus = null
+
+
 func _make_music_player(player_name: String, path: String, volume: float) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = player_name
@@ -465,7 +739,7 @@ func _make_music_player(player_name: String, path: String, volume: float) -> Aud
 
 
 func _reset_run() -> void:
-	_activate_run(DefenseBattle.new(), DefenseQuizBank.new(), {"id": "default", "name": "기본 단어장", "entries": []})
+	_activate_run(DefenseBattle.new(), DefenseQuizBank.new(), {"id": "default", "name": UI.text("기본 단어장"), "entries": []})
 
 
 func _activate_run(new_battle: DefenseBattle, new_bank: DefenseQuizBank, source: Dictionary) -> void:
@@ -479,20 +753,21 @@ func _activate_run(new_battle: DefenseBattle, new_bank: DefenseQuizBank, source:
 	_required_upgrade = false
 	_resume_listening = false
 	_boss_clear_delay = 0.0
+	_last_wave_reward = 0
 	_last_wall_repair = 0
 	field.reset_feedback()
 	_unlocked_preview.clear()
 	_shop_choice = "bow"
 	_shop_status = ""
 	_phase_seen = ""
-	_status = "무기는 자동으로 발사해요. 탄약이 줄면 무기를 눌러 보급하세요."
+	_status = UI.text("무기는 자동으로 발사해요. 탄약이 줄면 무기를 눌러 보급하세요.")
 	_close_quiz()
 	_apply_stage_focus()
 	_refresh()
 
 
 func _apply_stage_focus() -> void:
-	bank.set_stage_focus(StageCatalog.get_stage(battle.stage_number())["words"])
+	bank.apply_campaign_stage(StageCatalog.get_stage(battle.stage_number()), battle.stage_wave(), battle.stage_limit())
 
 
 func _make_bank_for(source: Dictionary) -> DefenseQuizBank:
@@ -508,7 +783,7 @@ func _start_with_wordbook(book: Dictionary) -> void:
 		return
 	var new_bank := _make_bank_for(book)
 	if new_bank == null or book.get("entries", []).is_empty():
-		_menu_notice = "사용할 수 있는 단어와 뜻이 각각 4개 이상 있어야 합니다."
+		_menu_notice = UI.text("사용할 수 있는 단어와 뜻이 각각 4개 이상 있어야 합니다.")
 		_open_menu_page("home")
 		return
 	_activate_run(DefenseBattle.new(), new_bank, book)
@@ -523,11 +798,11 @@ func _continue_saved_game() -> void:
 	var new_battle := DefenseBattle.new()
 	var new_bank := _make_bank_for(source)
 	if new_bank == null or not _stage_store.restore(checkpoint, new_battle, new_bank):
-		_menu_notice = "저장된 진행 상황을 불러올 수 없습니다."
+		_menu_notice = UI.text("저장된 진행 상황을 불러올 수 없습니다.")
 		_refresh_overlay()
 		return
 	_activate_run(new_battle, new_bank, source)
-	_checkpoint_notice = "저장한 진행 상황을 불러왔어요."
+	_checkpoint_notice = UI.text("저장한 진행 상황을 불러왔어요.")
 	_refresh_overlay()
 
 
@@ -536,17 +811,18 @@ func _save_checkpoint() -> void:
 		return
 	if _stage_store.save_checkpoint(battle, bank, _active_source):
 		_saved_progress = _stage_store.load_progress()
-		_checkpoint_notice = "진행 상황을 저장했어요."
+		_checkpoint_notice = UI.text("진행 상황을 저장했어요.")
 	else:
-		_checkpoint_notice = "진행 상황을 저장하지 못했어요."
+		_checkpoint_notice = UI.text("진행 상황을 저장하지 못했어요.")
 
 
 func _process(delta: float) -> void:
-	if battle == null:
+	if battle == null or _battle_paused:
 		return
 	_update_music_mix(delta)
-	if _upgrade_open:
-		_refresh()
+	# There is no simulation to advance on these screens. Their input callbacks
+	# update the UI without repeatedly rebuilding labels on slower devices.
+	if battle.phase == "ready" or _upgrade_open:
 		return
 	var reading := not quiz.is_empty()
 	var step_time := minf(delta, 0.08)
@@ -573,18 +849,25 @@ func _refresh() -> void:
 	_menu_screen.visible = in_menu
 	_game_screen.visible = not in_menu
 	_overlay = _menu_overlay if in_menu else _combat_overlay
-	_hud_wave.text = "스테이지 %d\n웨이브 %d/%d" % [battle.stage_number(), battle.stage_wave(), battle.stage_limit()]
-	_hud_wall.text = "성벽 %d / %d" % [battle.wall_hp, battle.max_wall_hp]
-	_hud_coins.text = "코인 %d" % battle.coins
-	_hud_kills.text = "남은 적 %d" % battle.remaining_enemies() if battle.phase == "wave" else "격퇴 %d" % battle.kills
-	_hud_study.text = "학습 Lv.%d  ·  %d/%d XP" % [battle.study_level, battle.xp, battle.xp_needed()]
+	_hud_wave.text = UI.text("스테이지 %d\n웨이브 %d/%d") % [battle.stage_number(), battle.stage_wave(), battle.stage_limit()]
+	_hud_wall.text = UI.text("성벽 %d / %d") % [battle.wall_hp, battle.max_wall_hp]
+	_hud_coins.text = UI.text("코인 %d") % battle.coins
+	_hud_kills.text = UI.text("남은 적 %d") % battle.remaining_enemies() if battle.phase == "wave" else UI.text("격퇴 %d") % battle.kills
+	_hud_study.text = UI.text("학습 Lv.%d  ·  %d/%d XP") % [battle.study_level, battle.xp, battle.xp_needed()]
 	_study_bar.max_value = maxi(1, battle.xp_needed())
 	_study_bar.value = battle.xp
-	_upgrade_button.text = "강화 %d점" % battle.upgrade_points if battle.upgrade_points > 0 else "무기 능력치"
+	_upgrade_button.text = UI.text("강화 %d점") % battle.upgrade_points if battle.upgrade_points > 0 else UI.text("무기 능력치")
 	_upgrade_button.disabled = battle.phase != "wave" or _answer_locked or _upgrade_open
+	_pause_button.visible = battle.phase == "wave"
+	_pause_button.disabled = _upgrade_open
 	field.set_state(battle.enemies, CENTER_TRACK, battle.traps, battle.wall_hp, battle.max_wall_hp,
 		battle.barricade_hp, DefenseBattle.BARRICADE_MAX_HP)
-	field.set_emplacements(battle.weapons)
+	field.sync_projectile_flight(battle.projectiles_in_flight())
+	field.set_emplacements(battle.weapons, {
+		"bow": battle.weapon_cooldown_progress("bow"),
+		"sling": battle.weapon_cooldown_progress("sling"),
+		"crossbow": battle.weapon_cooldown_progress("crossbow"),
+	})
 	_refresh_barricade()
 
 	for i in WEAPONS.size():
@@ -594,6 +877,8 @@ func _refresh() -> void:
 	if not quiz.is_empty() and not _answer_locked:
 		_refresh_supply_preview()
 
+	if _required_upgrade:
+		return
 	if battle.phase != _phase_seen:
 		_phase_seen = battle.phase
 		if battle.phase != "wave":
@@ -611,31 +896,31 @@ func _refresh_weapon(index: int) -> void:
 	var id := WEAPONS[index]
 	var gear: Dictionary = battle.weapons[id]
 	var level := int(gear["level"])
-	var caption := "상점에서 도입"
+	var caption := UI.text("상점에서 도입")
 	var ammo_out := false
 	var bar := _ammo_bars[index]
 	bar.visible = id != "trap" and level > 0
 	if id == "trap" and level > 0:
 		var left := DefenseBattle.MAX_TRAPS_PER_WAVE - int(battle.trap_uses.get(CENTER_TRACK, 0))
-		caption = "설치됨  ·  남은 %d개" % left if battle.traps.has(CENTER_TRACK) else "남은 덫 %d개" % left
+		caption = UI.text("설치됨  ·  남은 %d개") % left if battle.traps.has(CENTER_TRACK) else UI.text("남은 덫 %d개") % left
 	elif level > 0:
 		var ammo := int(gear["ammo"])
 		var capacity := int(gear["ammo_capacity"])
 		ammo_out = ammo <= 0
 		bar.max_value = maxi(1, capacity)
 		bar.value = ammo
-		caption = "탄약 %d / %d" % [ammo, capacity]
+		caption = UI.text("탄약 %d / %d") % [ammo, capacity]
 		if ammo_out:
-			caption += "  ·  보급 필요"
+			caption += UI.text("  ·  보급 필요")
 	var control := _weapons[index]
-	control.text = ("%s  ·  Lv.%d" % [WEAPON_NAMES[id], level] if level > 0 else WEAPON_NAMES[id]) + "\n" + caption
+	control.text = ("%s  ·  Lv.%d" % [UI.text(WEAPON_NAMES[id]), level] if level > 0 else UI.text(WEAPON_NAMES[id])) + "\n" + caption
 	if id in AUTOMATIC_WEAPONS:
 		var amount := int(DefenseBattle.WEAPON_SPECS[id]["reload"])
-		var details := "사거리 %d%%  ·  공격력 %.2f" % [
+		var details := UI.text("사거리 %d%%  ·  공격력 %.2f") % [
 			roundi(100.0 * battle.weapon_reach(id) / DefenseBattle.SPAWN_REACH), battle.weapon_damage(id)]
-		control.tooltip_text = "%s\n정답 한 개로 최대 %d발 보급" % [details, amount]
+		control.tooltip_text = UI.text("%s\n정답 한 개로 최대 %d발 보급") % [details, amount]
 	elif id == "trap":
-		control.tooltip_text = "문제 없이 설치하며, 웨이브가 시작할 때 덫 2개가 보충됩니다."
+		control.tooltip_text = UI.text("문제 없이 설치하며, 웨이브가 시작할 때 덫 2개가 보충됩니다.")
 	control.disabled = battle.phase != "wave" or level == 0 or _answer_locked or _upgrade_open
 	if ammo_out == bool(_ammo_empty_states.get(id, false)):
 		return
@@ -651,51 +936,52 @@ func _refresh_weapon(index: int) -> void:
 func _set_quiz_dock(active: bool) -> void:
 	if _dock_frame == null:
 		return
-	_dock_idle.visible = not active
-	_dock_quiz.visible = active
+	_dock_idle.visible = not active and battle.phase == "wave" and not _upgrade_open
+	_dock_quiz.visible = active and battle.phase == "wave" and not _upgrade_open
 
 
 func _refresh_supply_preview() -> void:
 	var rounds := battle.reload_preview(quiz_weapon)
-	_quiz_supply.text = "·  정답 시 +%d발" % rounds
+	_quiz_supply.text = UI.text("·  정답 시 +%d발") % rounds
 
 
 func _weapon_pressed(weapon: String) -> void:
-	if battle.phase != "wave" or _answer_locked or _upgrade_open or int(battle.weapons[weapon]["level"]) == 0:
+	if _battle_paused or battle.phase != "wave" or _answer_locked or _upgrade_open or int(battle.weapons[weapon]["level"]) == 0:
 		return
 	if weapon == "trap":
 		_close_quiz()
 		if battle.strike("trap", CENTER_TRACK):
-			_status = "진입로에 덫을 설치했어요."
+			_status = UI.text("진입로에 덫을 설치했어요.")
 			_deliver_events()
 		elif battle.traps.has(CENTER_TRACK):
-			_status = "설치한 덫이 아직 남아 있어요."
+			_status = UI.text("설치한 덫이 아직 남아 있어요.")
 		else:
-			_status = "이번 웨이브의 덫을 모두 썼어요. 다음 웨이브에 2개 보충됩니다."
+			_status = UI.text("이번 웨이브의 덫을 모두 썼어요. 다음 웨이브에 2개 보충됩니다.")
 		return
 	if weapon == quiz_weapon and not quiz.is_empty():
 		return
 	var gear: Dictionary = battle.weapons[weapon]
 	if int(gear["ammo"]) >= int(gear["ammo_capacity"]):
 		_close_quiz()
-		_status = "%s의 탄약이 가득 찼어요. 발사 후에 보급할 수 있습니다." % WEAPON_NAMES[weapon]
+		_status = UI.text("%s의 탄약이 가득 찼어요. 발사 후에 보급할 수 있습니다.") % UI.text(WEAPON_NAMES[weapon])
 		return
 	quiz_weapon = weapon
+	_play_menu_click()
 	_show_question()
 
 
 func _quiz_header() -> void:
-	_quiz_step.text = "%s 보급  ·  %s" % [WEAPON_NAMES[quiz_weapon], quiz["mode_name"]]
+	_quiz_step.text = UI.text("%s 보급  ·  %s") % [UI.text(WEAPON_NAMES[quiz_weapon]), quiz["mode_name"]]
 
 
 func _show_question() -> void:
 	_stop_voice()
 	_answer_locked = false
 	_quiz_feedback.text = ""
-	var mode: String = QUIZ_MODES[quiz_weapon]
+	var mode: String = Course.crossbow_mode() if quiz_weapon == "crossbow" else QUIZ_MODES[quiz_weapon]
 	quiz = bank.make_question(mode)
 	if quiz.is_empty():
-		_status = "출제할 단어를 찾지 못했어요."
+		_status = UI.text("출제할 단어를 찾지 못했어요.")
 		_close_quiz()
 		return
 	_quiz_header()
@@ -705,12 +991,17 @@ func _show_question() -> void:
 	_quiz_replay.visible = not str(quiz.get("audio", "")).is_empty()
 	_quiz_cancel.disabled = false
 	_answer_grid.columns = 3 if quiz["options"].size() > 4 else 2
+	var answer_size := ANSWER_FONT_SIZE
+	if Course.is_vietnamese() and quiz["mode"] != "meaning":
+		answer_size = VI_TONE_FONT_SIZE if quiz["mode"] == "tone" else VI_WORD_FONT_SIZE
 	for i in _answer_buttons.size():
 		var item := _answer_buttons[i]
 		var options: Array = quiz["options"]
+		item.add_theme_font_size_override("font_size", answer_size)
 		item.visible = i < options.size()
 		if item.visible:
-			item.text = "%s   %s" % [String.chr(65 + i), str(options[i])]
+			var gap := " " if answer_size > ANSWER_FONT_SIZE else "   "
+			item.text = String.chr(65 + i) + gap + str(options[i])
 			item.tooltip_text = str(options[i])
 		item.add_theme_stylebox_override("disabled", _style(Color("#131d2e"), Color("#25344b")))
 		item.add_theme_color_override("font_disabled_color", DISABLED_INK)
@@ -721,7 +1012,7 @@ func _show_question() -> void:
 
 
 func _answer_pressed(index: int) -> void:
-	if quiz.is_empty() or _answer_locked or _audio_blocks_choices or _upgrade_open or battle.phase != "wave":
+	if _battle_paused or quiz.is_empty() or _answer_locked or _audio_blocks_choices or _upgrade_open or battle.phase != "wave":
 		return
 	var options: Array = quiz["options"]
 	if index < 0 or index >= options.size():
@@ -736,13 +1027,13 @@ func _answer_pressed(index: int) -> void:
 	if not correct:
 		field.play_interface_feedback(false)
 		_quiz_feedback.add_theme_color_override("font_color", BAD)
-		_quiz_feedback.text = "오답  ·  정답은 %s" % quiz["hint"]
+		_quiz_feedback.text = UI.text("오답  ·  정답은 %s") % quiz["hint"]
 		var rejected := _answer_buttons[index]
-		rejected.text += "  ·  오답"
+		rejected.text += UI.text("  ·  오답")
 		rejected.add_theme_stylebox_override("disabled", _style(Color("#532b32"), BAD))
 		rejected.add_theme_color_override("font_disabled_color", BAD)
 		var accepted := _answer_buttons[int(quiz["answer_index"])]
-		accepted.text += "  ·  정답"
+		accepted.text += UI.text("  ·  정답")
 		accepted.add_theme_stylebox_override("disabled", _style(Color("#26463a"), GOOD))
 		accepted.add_theme_color_override("font_disabled_color", GOOD)
 		_schedule("continue", WRONG_FEEDBACK_SECONDS)
@@ -754,8 +1045,8 @@ func _answer_pressed(index: int) -> void:
 	_quiz_feedback.add_theme_color_override("font_color", GOOD)
 	var rounds := battle.reload_weapon(quiz_weapon)
 	field.play_interface_feedback()
-	_quiz_feedback.text = "탄약 +%d발  ·  %s" % [rounds, study_gain]
-	_status = "%s 보급 완료  ·  %s" % [WEAPON_NAMES[quiz_weapon], _quiz_feedback.text]
+	_quiz_feedback.text = UI.text("탄약 +%d발  ·  %s") % [rounds, study_gain]
+	_status = UI.text("%s 보급 완료  ·  %s") % [UI.text(WEAPON_NAMES[quiz_weapon]), _quiz_feedback.text]
 	_schedule("resupply", 0.32)
 	_finish_correct_answer(last_level)
 	_play_voice(spoken, true)
@@ -772,10 +1063,10 @@ func _credit_study_answer() -> String:
 	if not battle.award_study_xp(1):
 		return "+1 XP"
 	var opened := bank.unlock_more(1)
-	_unlocked_preview.append_array(opened)
+	_unlocked_preview.assign(opened)
 	if opened.is_empty():
-		return "학습 Lv.%d  ·  강화 +1점" % battle.study_level
-	return "Lv.%d  ·  새 단어 %s  ·  강화 +1점" % [battle.study_level, opened[0]["word"]]
+		return UI.text("학습 Lv.%d  ·  강화 +1점") % battle.study_level
+	return UI.text("Lv.%d  ·  새 단어 %s  ·  강화 +1점") % [battle.study_level, opened[0]["word"]]
 
 
 func _schedule(action: String, duration: float) -> void:
@@ -804,7 +1095,7 @@ func _replay_question() -> void:
 		for item in _answer_buttons:
 			item.disabled = true
 	else:
-		_quiz_context.text = "음성을 불러오지 못했어요. 다시 듣기를 눌러 주세요."
+		_quiz_context.text = UI.text("음성을 불러오지 못했어요. 다시 듣기를 눌러 주세요.")
 		_quiz_context.show()
 		_audio_blocks_choices = true
 		for item in _answer_buttons:
@@ -858,25 +1149,26 @@ func _stop_voice() -> void:
 func _deliver_events() -> void:
 	for event in battle.drain_events():
 		if event.get("type") == "wave_end":
+			_last_wave_reward = int(event["coins"])
 			_last_wall_repair = int(event.get("repair", 0))
 			_save_checkpoint()
 			if DefenseBattle.is_boss_wave(battle.wave):
 				# Keep the board visible until the last boss has finished collapsing.
 				_boss_clear_delay = 0.86
-		elif event.get("type") == "spawn" and event.get("kind") == "boss":
-			_status = "보스 좀비가 나타났어요!"
+		elif event.get("type") == "spawn" and DefenseBattle.is_boss_kind(str(event.get("kind"))):
+			_status = UI.text("보스 등장 · %s") % UI.text(DefenseBattle.enemy_name(str(event["kind"])))
 		elif event.get("type") == "barricade_broken":
-			_status = "바리케이드가 부서졌어요. %d코인으로 수리할 수 있어요." % DefenseBattle.BARRICADE_REPAIR_COST
+			_status = UI.text("바리케이드가 부서졌어요. %d코인으로 수리할 수 있어요.") % DefenseBattle.BARRICADE_REPAIR_COST
 		field.consume_event(event)
 
 
 func _refresh_barricade() -> void:
 	var cost := battle.barricade_repair_cost()
 	var broken := battle.barricade_hp <= 0
-	var label := "바리케이드 %d/%d%s" % [battle.barricade_hp, DefenseBattle.BARRICADE_MAX_HP,
-		" · 파괴됨" if broken else ""]
+	var label := UI.text("바리케이드 %d/%d%s") % [battle.barricade_hp, DefenseBattle.BARRICADE_MAX_HP,
+		UI.text(" · 파괴됨") if broken else ""]
 	var show_repair := cost > 0 and battle.phase == "wave"
-	var price := "수리 %d코인" % cost
+	var price := UI.text("수리 %d코인") % cost
 	if label != _barricade_info.text or show_repair != _barricade_button.visible or price != _barricade_button.text:
 		_barricade_info.text = label
 		_barricade_info.add_theme_color_override("font_color", BAD if broken else GOLD if cost > 0 else HINT)
@@ -892,7 +1184,7 @@ func _repair_barricade() -> void:
 	var cost := battle.barricade_repair_cost()
 	if not battle.repair_barricade():
 		return
-	_status = "바리케이드를 수리했어요.  ·  %d코인 사용" % cost
+	_status = UI.text("바리케이드를 수리했어요.  ·  %d코인 사용") % cost
 	_deliver_events()
 	if battle.phase in ["intermission", "stage_clear"]:
 		_save_checkpoint()
@@ -902,14 +1194,15 @@ func _repair_barricade() -> void:
 
 
 func _begin_wave() -> void:
-	if _required_upgrade or _boss_clear_delay > 0.0 or _menu_page != "home":
+	if _upgrade_open or _boss_clear_delay > 0.0 or _menu_page != "home":
 		return
 	var started := battle.begin_next_stage() if battle.phase == "stage_clear" else battle.begin_next_wave()
 	if started:
+		field.prepare_wave_art(battle.wave_enemy_kinds())
 		_apply_stage_focus()
 		_unlocked_preview.clear()
 		_last_wall_repair = 0
-		_status = "사거리 안의 좀비를 자동 공격해요. 무기를 눌러 탄약을 보급하세요."
+		_status = UI.text("사거리 안의 좀비를 자동 공격해요. 무기를 눌러 탄약을 보급하세요.")
 		_overlay.hide()
 		_refresh()
 
@@ -919,6 +1212,14 @@ func _open_upgrade() -> void:
 		return
 	_open_upgrade_panel(false)
 	_refresh()
+
+
+func _open_armory() -> void:
+	if battle.phase != "intermission" or _upgrade_open or _boss_clear_delay > 0.0:
+		return
+	_upgrade_open = true
+	_shop_status = ""
+	_refresh_overlay()
 
 
 func _open_upgrade_panel(required: bool) -> void:
@@ -944,56 +1245,109 @@ func _close_upgrade() -> void:
 		_replay_question()
 	_resume_listening = false
 	_refresh()
+	if battle.phase == "intermission" and _boss_clear_delay <= 0.0:
+		_refresh_overlay()
 
 
 func _open_menu_page(page: String) -> void:
-	if battle.phase != "ready" or page not in ["home", "options", "stages", "wordbooks"]:
+	if battle.phase != "ready" or page not in ["home", "options", "credits", "stages", "wordbooks"]:
 		return
+	if page == "stages":
+		_stage_page = 0
 	_menu_page = page
 	_refresh_overlay()
 
 
 func _checkpoint_line(checkpoint: Dictionary) -> String:
 	if checkpoint.get("phase", "") == "stage_clear":
-		return "이어서 하기  ·  스테이지 %d 클리어" % int(checkpoint["stage"])
-	return "이어서 하기  ·  스테이지 %d  ·  웨이브 %d/%d" % [
+		return UI.text("이어서 하기  ·  스테이지 %d 클리어") % int(checkpoint["stage"])
+	return UI.text("이어서 하기  ·  스테이지 %d  ·  웨이브 %d/%d") % [
 		int(checkpoint["stage"]), int(checkpoint["stage_wave"]), int(checkpoint["wave_count"])]
 
 
 func _show_home_menu() -> void:
-	_overlay_body.add_child(_label("단어 성벽", 44))
-	_overlay_body.add_child(_label("베트남어  ·  10스테이지  ·  %d웨이브" % DefenseBattle.MAX_WAVES, 19, HINT))
+	_overlay_body.add_child(_label("Word Zombie Defence", 44))
+	_overlay_body.add_child(_label(UI.text("%s  ·  %d스테이지  ·  %d웨이브") % [
+		Course.label(), DefenseBattle.stage_count(), DefenseBattle.total_waves()], 19, HINT))
 	var checkpoint: Dictionary = _saved_progress.get("checkpoint", {})
 	if checkpoint.get("phase", "") in ["intermission", "stage_clear"]:
 		var resume := _button(_checkpoint_line(checkpoint), _continue_saved_game, "strong")
 		resume.name = "ContinueGame"
 		_overlay_body.add_child(resume)
 		var source: Dictionary = checkpoint.get("source", {})
-		_overlay_body.add_child(_label("저장한 단어장  ·  %s" % source.get("name", "기본 단어장"), 16, MUTED))
-	var start := _button("새 게임", _begin_wave, "strong" if not _overlay_body.has_node("ContinueGame") else "normal")
+		_overlay_body.add_child(_label(UI.text("저장한 단어장  ·  %s") % source.get("name", UI.text("기본 단어장")), 16, MUTED))
+	var start := _button(UI.text("새 게임"), _begin_wave, "strong" if not _overlay_body.has_node("ContinueGame") else "normal", false)
 	start.name = "NewGame"
 	start.custom_minimum_size.y = 54
 	_overlay_body.add_child(start)
 	var menu := _hbox(8)
 	_overlay_body.add_child(menu)
-	for link in [["내 단어장", "wordbooks", "WordbooksMenu"], ["스테이지 안내", "stages", "StagesMenu"], ["옵션", "options", "OptionsMenu"]]:
+	for link in [[UI.text("내 단어장"), "wordbooks", "WordbooksMenu"], [UI.text("스테이지 안내"), "stages", "StagesMenu"], [UI.text("옵션"), "options", "OptionsMenu"]]:
 		var item := _button(link[0], _open_menu_page.bind(link[1]))
 		item.name = link[2]
 		menu.add_child(item)
 	var record: Dictionary = _saved_progress.get("last_clear", {})
 	if not record.is_empty():
-		_overlay_body.add_child(_label("최근 클리어  ·  스테이지 %d  ·  %s" % [
+		_overlay_body.add_child(_label(UI.text("최근 클리어  ·  스테이지 %d  ·  %s") % [
 			int(record["stage"]), record["source_name"]], 17, GOOD))
 	if not _menu_notice.is_empty():
 		_overlay_body.add_child(_label(_menu_notice, 17, BAD))
 
 
 func _show_options_menu() -> void:
-	_overlay_body.add_child(_label("옵션", 37))
-	_overlay_body.add_child(_button("배경음  ·  %s" % ("켜짐" if music_on else "꺼짐"), _change_menu_option.bind(_toggle_music)))
-	_overlay_body.add_child(_button("효과음  ·  %s" % ("켜짐" if effects_on else "꺼짐"), _change_menu_option.bind(_toggle_effects)))
-	_overlay_body.add_child(_button("화면 흔들림  ·  %s" % ("줄임" if motion_reduced else "켜짐"), _change_menu_option.bind(_toggle_motion)))
-	_overlay_body.add_child(_button("메인 메뉴", _open_menu_page.bind("home")))
+	_overlay_body.add_child(_label(UI.text("옵션"), 37))
+	_overlay_body.add_child(_button(UI.text("배경음  ·  %s") % (UI.text("켜짐") if music_on else UI.text("꺼짐")), _change_menu_option.bind(_toggle_music)))
+	_overlay_body.add_child(_button(UI.text("효과음  ·  %s") % (UI.text("켜짐") if effects_on else UI.text("꺼짐")), _change_menu_option.bind(_toggle_effects)))
+	_overlay_body.add_child(_button(UI.text("화면 흔들림  ·  %s") % (UI.text("줄임") if motion_reduced else UI.text("켜짐")), _change_menu_option.bind(_toggle_motion)))
+	var credits := _button(UI.text("음원 크레딧"), _open_menu_page.bind("credits"))
+	credits.name = "SoundCredits"
+	_overlay_body.add_child(credits)
+	_overlay_body.add_child(_button(UI.text("메인 메뉴"), _open_menu_page.bind("home")))
+
+
+func _show_sound_credits() -> void:
+	_overlay_body.add_child(_label(UI.text("음원 크레딧"), 37))
+	_overlay_body.add_child(_label(UI.text("링크를 누르면 브라우저에서 원본과 라이선스를 볼 수 있어요."), 16, HINT))
+	var scroll := ScrollContainer.new()
+	scroll.name = "SoundCreditScroll"
+	scroll.custom_minimum_size.y = minf(430.0, get_viewport_rect().size.y * 0.48)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_overlay_body.add_child(scroll)
+	var credits_list := _vbox(8)
+	credits_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(credits_list)
+	for index in SOUND_CREDITS.size():
+		var credit: Dictionary = SOUND_CREDITS[index]
+		var frame := _panel(Color("#121e30"), EDGE, 10)
+		frame.name = "SoundCredit%d" % (index + 1)
+		credits_list.add_child(frame)
+		var details := _vbox(3)
+		frame.add_child(details)
+		details.add_child(_label("%s  ·  %s" % [credit["title"], credit["creator"]], 20))
+		details.add_child(_label(UI.text(credit["usage"]), 16, MUTED))
+		var links := _hbox(24)
+		details.add_child(links)
+		links.add_child(_credit_link(UI.text("원본 음원"), credit["origin"], "Origin"))
+		links.add_child(_credit_link(credit["license"], credit["license_url"], "License"))
+	var back := _button(UI.text("옵션으로 돌아가기"), _open_menu_page.bind("options"))
+	back.name = "BackToOptions"
+	_overlay_body.add_child(back)
+
+
+func _credit_link(title: String, url: String, link_name: String) -> LinkButton:
+	var link := LinkButton.new()
+	link.name = link_name
+	link.text = title
+	link.uri = url
+	link.pressed.connect(_play_menu_click)
+	link.tooltip_text = url
+	link.custom_minimum_size.y = 39
+	link.add_theme_font_size_override("font_size", 17)
+	link.add_theme_color_override("font_color", HINT)
+	link.add_theme_color_override("font_hover_color", GOLD)
+	link.add_theme_color_override("font_focus_color", GOLD)
+	return link
 
 
 func _change_menu_option(action: Callable) -> void:
@@ -1002,32 +1356,65 @@ func _change_menu_option(action: Callable) -> void:
 
 
 func _show_stage_menu() -> void:
-	_overlay_body.add_child(_label("스테이지 안내", 37))
-	_overlay_body.add_child(_label("주제 단어를 먼저 연습하고, 이전 단어도 함께 복습해요.", 17, HINT))
+	_overlay_body.add_child(_label(UI.text("스테이지 안내"), 37))
+	_overlay_body.add_child(_label(UI.text("주제 단어를 먼저 연습하고, 이전 단어도 함께 복습해요."), 17, HINT))
 	var list := _vbox(4)
 	_overlay_body.add_child(list)
-	for index in DefenseBattle.STAGE_WAVES.size():
-		var stage := StageCatalog.get_stage(index + 1)
+	var count := DefenseBattle.stage_count()
+	var first := _stage_page * STAGES_PER_PAGE + 1
+	for number_in_course in range(first, mini(count, first + STAGES_PER_PAGE - 1) + 1):
+		var stage := StageCatalog.get_stage(number_in_course)
 		var line := _hbox(10)
-		var number := _label("스테이지 %d" % (index + 1), 17, GOLD)
+		line.name = "StageRow%d" % number_in_course
+		var number := _label(UI.text("스테이지 %d") % number_in_course, 17, GOLD)
 		number.custom_minimum_size.x = 107
 		line.add_child(number)
 		var theme_name := _label(stage["name"], 17)
-		theme_name.custom_minimum_size.x = 164
+		theme_name.custom_minimum_size.x = 212
+		theme_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		theme_name.tooltip_text = stage["name"]
 		line.add_child(theme_name)
 		var sample := _label(stage["sample"], 15, MUTED)
 		sample.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sample.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sample.tooltip_text = stage["sample"]
 		line.add_child(sample)
-		line.add_child(_label("%d웨이브" % DefenseBattle.STAGE_WAVES[index], 17, HINT))
+		line.add_child(_label(UI.text("%d웨이브") % DefenseBattle.waves_in_stage(number_in_course), 17, HINT))
 		list.add_child(line)
-	_overlay_body.add_child(_button("메인 메뉴", _open_menu_page.bind("home")))
+	var pages := ceili(float(count) / STAGES_PER_PAGE)
+	if pages > 1:
+		var nav := _hbox(12)
+		nav.alignment = BoxContainer.ALIGNMENT_CENTER
+		_overlay_body.add_child(nav)
+		var prev := _button(UI.text("이전"), _change_stage_page.bind(-1))
+		prev.name = "PreviousStages"
+		prev.disabled = _stage_page == 0
+		nav.add_child(prev)
+		nav.add_child(_label("%d / %d" % [_stage_page + 1, pages], 17, MUTED))
+		var next := _button(UI.text("다음"), _change_stage_page.bind(1))
+		next.name = "NextStages"
+		next.disabled = _stage_page + 1 >= pages
+		nav.add_child(next)
+	var source: Dictionary = Course.data.get("source", {})
+	if Course.english_interface() and source.has("url"):
+		var reference := _credit_link(source.title, source.url, "CurriculumSource")
+		reference.tooltip_text = "%s\n%s" % [source.edition, source.scope]
+		_overlay_body.add_child(reference)
+		_overlay_body.add_child(_label("%s  ·  %s" % [source.author, source.license], 15, MUTED))
+	_overlay_body.add_child(_button(UI.text("메인 메뉴"), _open_menu_page.bind("home")))
+
+
+func _change_stage_page(delta: int) -> void:
+	var pages := ceili(float(DefenseBattle.stage_count()) / STAGES_PER_PAGE)
+	_stage_page = clampi(_stage_page + delta, 0, pages - 1)
+	_refresh_overlay()
 
 
 func _add_repair_action() -> void:
 	var repair_cost := battle.barricade_repair_cost()
 	if repair_cost <= 0:
 		return
-	var repair := _button("바리케이드 수리 %d코인" % repair_cost, _repair_barricade, "strong")
+	var repair := _button(UI.text("바리케이드 수리 %d코인") % repair_cost, _repair_barricade, "strong", false)
 	repair.name = "RepairBarricade"
 	repair.disabled = battle.coins < repair_cost
 	_overlay_body.add_child(repair)
@@ -1041,72 +1428,134 @@ func _refresh_overlay() -> void:
 	if battle.phase == "ready" and _menu_page == "wordbooks":
 		var editor := WordbookMenu.new()
 		editor.setup(_wordbooks)
+		editor.menu_clicked.connect(_play_menu_click)
 		editor.back_requested.connect(_open_menu_page.bind("home"))
 		editor.start_requested.connect(_start_with_wordbook)
 		_overlay.add_child(editor)
 		return
-	var frame := _panel(Color("#162338"), GOLD, 20)
-	frame.custom_minimum_size.x = 810 if _upgrade_open or battle.phase == "intermission" or _menu_page == "stages" else 675
-	_overlay.add_child(frame)
-	_overlay_body = _vbox(11)
-	frame.add_child(_overlay_body)
-	var kicker := _label("LEVEL UP  /  새 단어와 강화점" if _required_upgrade else "황혼의 성문  /  베트남어", 16, GOLD)
-	_overlay_body.add_child(kicker)
 	if battle.phase == "ready":
+		_start_overlay_panel("MenuPanel", 810 if _menu_page == "stages" else 675, Color("#162338"), GOLD)
+		_overlay_body.add_child(_label(UI.text("황혼의 성문  /  ") + Course.label(), 16, GOLD))
 		match _menu_page:
 			"options":
 				_show_options_menu()
+			"credits":
+				_show_sound_credits()
 			"stages":
 				_show_stage_menu()
 			_:
 				_show_home_menu()
 		return
+	if _required_upgrade:
+		_show_level_up()
+		return
+	if _upgrade_open:
+		_show_armory()
+		return
+	if battle.phase == "intermission":
+		_show_wave_result()
+		return
 	if battle.phase in ["stage_clear", "won", "lost"]:
+		_start_overlay_panel("StageResult", 675, Color("#152c36"), GOOD if battle.phase != "lost" else BAD)
 		var failed := battle.phase == "lost"
 		var stage := StageCatalog.get_stage(battle.stage_number())
-		_overlay_body.add_child(_label("성문이 무너졌어요" if failed else "스테이지 %d 클리어!" % battle.stage_number(),
+		_overlay_body.add_child(_label(UI.text("성문이 무너졌어요") if failed else UI.text("스테이지 %d 클리어!") % battle.stage_number(),
 			39, INK if failed else GOLD))
-		_overlay_body.add_child(_label("%s  ·  웨이브 %d/%d  ·  누적 %d마리 격퇴" % [
+		_overlay_body.add_child(_label(UI.text("%s  ·  웨이브 %d/%d  ·  누적 %d마리 격퇴") % [
 			stage["name"], battle.stage_wave(), battle.stage_limit(), battle.kills], 19, MUTED))
 		if battle.phase == "won":
-			_overlay_body.add_child(_label("10스테이지를 모두 방어했어요!", 20, GOOD))
+			_overlay_body.add_child(_label(UI.text("%d스테이지를 모두 방어했어요!") % DefenseBattle.stage_count(), 20, GOOD))
 		if not failed and not _checkpoint_notice.is_empty():
 			_overlay_body.add_child(_label(_checkpoint_notice, 17, HINT))
 		if battle.phase == "stage_clear":
 			_add_repair_action()
-			_overlay_body.add_child(_button("다음 스테이지 시작", _begin_wave, "strong"))
+			_overlay_body.add_child(_button(UI.text("다음 스테이지 시작"), _begin_wave, "strong", false))
 		elif failed and _saved_progress.get("checkpoint", {}).get("phase", "") in ["intermission", "stage_clear"]:
-			_overlay_body.add_child(_button("마지막 저장 지점부터 다시", _continue_saved_game, "strong"))
-		_overlay_body.add_child(_button("메인 메뉴", _reset_run))
+			_overlay_body.add_child(_button(UI.text("마지막 저장 지점부터 다시"), _continue_saved_game, "strong"))
+		_overlay_body.add_child(_button(UI.text("메인 메뉴"), _reset_run))
 		return
 
-	var between_waves := battle.phase == "intermission"
-	if not between_waves and not _upgrade_open:
-		_overlay.hide()
-		return
-	var heading := "무기 능력치  ·  일시 정지"
-	if _required_upgrade:
-		heading = "학습 Lv.%d 달성!" % battle.study_level
-	elif between_waves:
-		heading = "웨이브 %d 방어 성공" % battle.stage_wave()
-	_overlay_body.add_child(_label(heading, 35, GOLD if _required_upgrade else INK))
-	if between_waves and _last_wall_repair > 0:
-		_overlay_body.add_child(_label("성벽 +%d 회복 · %d / %d" % [_last_wall_repair, battle.wall_hp, battle.max_wall_hp], 17, GOOD))
-	if between_waves and not _checkpoint_notice.is_empty():
+	_overlay.hide()
+
+
+func _start_overlay_panel(panel_name: String, width: int, color: Color, border: Color) -> void:
+	var frame := _panel(color, border, 16)
+	frame.name = panel_name
+	frame.custom_minimum_size.x = width
+	_overlay.add_child(frame)
+	_overlay_body = _vbox(11)
+	frame.add_child(_overlay_body)
+
+
+func _show_wave_result() -> void:
+	_start_overlay_panel("WaveResult", 525, Color("#142e35"), Color("#65cdb6"))
+	_overlay_body.add_child(_label(UI.text("스테이지 %d  ·  웨이브 %d/%d") % [
+		battle.stage_number(), battle.stage_wave(), battle.stage_limit()], 17, HINT))
+	_overlay_body.add_child(_label(UI.text("웨이브 방어 성공"), 39, GOOD))
+	var report := _hbox(22)
+	_overlay_body.add_child(report)
+	report.add_child(_label(UI.text("성벽  %d / %d") % [battle.wall_hp, battle.max_wall_hp], 22))
+	if _last_wave_reward > 0:
+		report.add_child(_label(UI.text("방어 보상  +%d코인") % _last_wave_reward, 22, GOLD))
+	if _last_wall_repair > 0:
+		_overlay_body.add_child(_label(UI.text("성벽 +%d 회복") % _last_wall_repair, 17, GOOD))
+	if not _checkpoint_notice.is_empty():
 		_overlay_body.add_child(_label(_checkpoint_notice, 17, HINT))
-	if _required_upgrade:
-		_overlay_body.add_child(_label("전투를 계속하려면 무기 하나와 강화할 능력치 하나를 선택하세요.", 19, HINT))
-	else:
-		_overlay_body.add_child(_label("보유 %d 코인  ·  남은 강화 %d점" % [battle.coins, battle.upgrade_points], 19, GOLD))
-		_overlay_body.add_child(_label("새 무기는 코인으로 도입하고, 능력치 하나를 올리는 데 강화점 1점이 들어요." if between_waves else
-			"레벨이 오르면 원하는 무기의 능력치 하나를 강화할 수 있어요.", 17, MUTED))
+	_add_repair_action()
+	var advance := _button(UI.text("다음 웨이브 시작"), _begin_wave, "normal", false)
+	advance.add_theme_stylebox_override("normal", _style(Color("#22594f"), GOOD))
+	advance.add_theme_stylebox_override("hover", _style(Color("#30695e"), GOOD))
+	_overlay_body.add_child(advance)
+	var navigation := _hbox()
+	_overlay_body.add_child(navigation)
+	var armory := _button(UI.text("정비소"), _open_armory)
+	armory.name = "OpenArmory"
+	navigation.add_child(armory)
+	navigation.add_child(_button(UI.text("메인 메뉴"), _reset_run))
+
+
+func _show_level_up() -> void:
+	_start_overlay_panel("LevelUpPanel", 810, Color("#352532"), GOLD)
+	_overlay_body.add_child(_label(UI.text("레벨 업!"), 40, GOLD))
+	_overlay_body.add_child(_label(UI.text("학습 Lv.%d  →  Lv.%d") % [battle.study_level - 1, battle.study_level], 24))
+	if not _unlocked_preview.is_empty():
+		var newest: Dictionary = _unlocked_preview.back()
+		var entry := _hbox(12)
+		_overlay_body.add_child(entry)
+		var word := _label(UI.text("새 단어  ·  %s  /  %s") % [newest["word"], newest["meaning"]], 23, GOOD)
+		word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		entry.add_child(word)
+		if not str(newest.get("audio", "")).is_empty():
+			var listen := _button(UI.text("새 단어 발음 듣기"), _play_voice.bind(str(newest["audio"])), "normal", false)
+			listen.size_flags_horizontal = Control.SIZE_SHRINK_END
+			entry.add_child(listen)
+	_overlay_body.add_child(_label(UI.text("무기를 고르고 강화할 능력치 하나를 선택하세요."), 19))
+	_add_weapon_choices(false)
+
+
+func _show_armory() -> void:
+	var between_waves := battle.phase == "intermission"
+	_start_overlay_panel("WeaponArmory", 810, SURFACE, EDGE)
+	_overlay_body.add_child(_label(UI.text("정비소") if between_waves else UI.text("무기 능력치  ·  일시 정지"), 32))
+	_overlay_body.add_child(_label(UI.text("보유 %d코인  ·  남은 강화 %d점") % [battle.coins, battle.upgrade_points], 19, HINT))
+	_add_weapon_choices(between_waves)
+	if not _shop_status.is_empty():
+		_overlay_body.add_child(_label(_shop_status, 17, GOOD))
+	var back := _button(UI.text("방어 결과로 돌아가기") if between_waves else UI.text("전투로 돌아가기"), _close_upgrade)
+	if between_waves:
+		back.name = "BackToWaveResult"
+	_overlay_body.add_child(back)
+
+
+func _add_weapon_choices(between_waves: bool) -> void:
 	var inventory := _hbox(6)
 	_overlay_body.add_child(inventory)
 	for id in AUTOMATIC_WEAPONS:
 		var level: int = battle.weapons[id]["level"]
 		if not between_waves and level == 0:
 			continue
-		var gear := _button("%s %s" % [WEAPON_NAMES[id], "Lv.%d" % level if level > 0 else "미보유"],
+		var gear := _button("%s %s" % [UI.text(WEAPON_NAMES[id]), "Lv.%d" % level if level > 0 else UI.text("미보유")],
 			_select_shop.bind(id), "strong" if id == _shop_choice else "normal")
 		inventory.add_child(gear)
 	var branches := _hbox(6)
@@ -1114,35 +1563,22 @@ func _refresh_overlay() -> void:
 	var selected: Dictionary = battle.weapons[_shop_choice]
 	if int(selected["level"]) == 0:
 		var cost := battle.get_cost(_shop_choice)
-		var buy := _button("%s 도입  ·  %d 코인" % [WEAPON_NAMES[_shop_choice], cost], _purchase.bind(_shop_choice, "unlock"))
+		var buy := _button(UI.text("%s 도입  ·  %d 코인") % [UI.text(WEAPON_NAMES[_shop_choice]), cost], _purchase.bind(_shop_choice, "unlock"), "normal", false)
 		buy.disabled = not between_waves or cost < 0 or battle.coins < cost
 		branches.add_child(buy)
 	else:
 		for branch in UPGRADE_BRANCHES:
-			var upgrade := _button(_upgrade_caption(_shop_choice, branch), _purchase.bind(_shop_choice, branch), "strong" if _required_upgrade and branch == "range" else "normal")
+			var upgrade := _button(_upgrade_caption(_shop_choice, branch), _purchase.bind(_shop_choice, branch), "normal", false)
 			upgrade.name = "Upgrade_" + branch
 			upgrade.disabled = not battle.can_upgrade_weapon(_shop_choice, branch)
 			upgrade.custom_minimum_size = Vector2(128, 68)
 			upgrade.add_theme_font_size_override("font_size", 17)
 			upgrade.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			if branch == "range":
-				upgrade.tooltip_text = "성문부터 적 진입로까지의 길이를 기준으로 한 사거리입니다."
+				upgrade.tooltip_text = UI.text("성문부터 적 진입로까지의 길이를 기준으로 한 사거리입니다.")
 			elif branch == "capacity":
-				upgrade.tooltip_text = "보유할 수 있는 최대 탄약입니다. 지금 든 탄약은 그대로 유지됩니다."
+				upgrade.tooltip_text = UI.text("보유할 수 있는 최대 탄약입니다. 지금 든 탄약은 그대로 유지됩니다.")
 			branches.add_child(upgrade)
-	if not _shop_status.is_empty():
-		_overlay_body.add_child(_label(_shop_status, 17, GOOD))
-	if not _unlocked_preview.is_empty():
-		var newest: Dictionary = _unlocked_preview.back()
-		_overlay_body.add_child(_label("새 단어  ·  " + str(newest["word"]) + "  /  " + str(newest["meaning"]), 21, GOOD))
-		if not str(newest.get("audio", "")).is_empty():
-			_overlay_body.add_child(_button("새 단어 발음 듣기", _play_voice.bind(str(newest["audio"]))))
-	if between_waves:
-		_add_repair_action()
-		_overlay_body.add_child(_button("다음 웨이브 시작", _begin_wave, "strong"))
-		_overlay_body.add_child(_button("메인 메뉴", _reset_run))
-	elif not _required_upgrade:
-		_overlay_body.add_child(_button("전투로 돌아가기", _close_upgrade, "strong"))
 
 
 func _upgrade_caption(weapon: String, branch: String) -> String:
@@ -1151,37 +1587,39 @@ func _upgrade_caption(weapon: String, branch: String) -> String:
 		var reach := battle.weapon_reach(weapon) / DefenseBattle.SPAWN_REACH
 		var next := battle.next_weapon_reach(weapon) / DefenseBattle.SPAWN_REACH
 		if is_equal_approx(reach, next):
-			return "사거리 강화\n%d%% · 최대" % roundi(reach * 100.0)
-		return "사거리 강화\n%d%% → %d%%" % [roundi(reach * 100.0), roundi(next * 100.0)]
+			return UI.text("사거리 강화\n%d%% · 최대") % roundi(reach * 100.0)
+		return UI.text("사거리 강화\n%d%% → %d%%") % [roundi(reach * 100.0), roundi(next * 100.0)]
 	if branch == "power":
-		return "공격력 강화\n%.2f → %.2f" % [battle.weapon_damage(weapon), battle.next_weapon_damage(weapon)]
+		return UI.text("공격력 강화\n%.2f → %.2f") % [battle.weapon_damage(weapon), battle.next_weapon_damage(weapon)]
 	if branch == "capacity":
 		var cap := int(gear["ammo_capacity"])
 		var bonus := battle.ammo_capacity_bonus(weapon)
-		return "최대 탄약 +%d발\n%d → %d발" % [bonus, cap, cap + bonus]
-	return "%s +1\n현재 강화 %d" % [BRANCH_NAMES[branch], int(gear[branch])]
+		return UI.text("최대 탄약 +%d발\n%d → %d발") % [bonus, cap, cap + bonus]
+	return UI.text("%s +1\n현재 강화 %d") % [UI.text(BRANCH_NAMES[branch]), int(gear[branch])]
 
 
 func _select_shop(weapon: String) -> void:
-	if weapon not in AUTOMATIC_WEAPONS or (_upgrade_open and int(battle.weapons[weapon]["level"]) == 0):
+	if not _upgrade_open or weapon not in AUTOMATIC_WEAPONS or (battle.phase != "intermission" and int(battle.weapons[weapon]["level"]) == 0):
 		return
 	_shop_choice = weapon
 	_refresh_overlay()
 
 
 func _purchase(weapon: String, branch: String) -> void:
+	if not _upgrade_open:
+		return
 	if branch == "unlock":
-		if battle.phase != "intermission" or not battle.purchase(weapon, "unlock"):
+		if _required_upgrade or battle.phase != "intermission" or not battle.purchase(weapon, "unlock"):
 			return
-		_shop_status = "%s 도입 완료" % WEAPON_NAMES[weapon]
+		_shop_status = UI.text("%s 도입 완료") % UI.text(WEAPON_NAMES[weapon])
 	else:
-		if battle.phase != "intermission" and not _upgrade_open:
-			return
 		if not battle.upgrade_weapon(weapon, branch):
 			return
-		_shop_status = "%s %s 강화 완료" % [WEAPON_NAMES[weapon], BRANCH_NAMES[branch]]
+		_shop_status = UI.text("%s %s 강화 완료") % [UI.text(WEAPON_NAMES[weapon]), UI.text(BRANCH_NAMES[branch])]
 		if _required_upgrade:
 			_required_upgrade = false
+			if battle.phase in ["intermission", "stage_clear"]:
+				_save_checkpoint()
 			_deliver_events()
 			_close_upgrade()
 			return
@@ -1195,21 +1633,21 @@ func _purchase(weapon: String, branch: String) -> void:
 func _toggle_effects() -> void:
 	effects_on = not effects_on
 	field.sound_enabled = effects_on
-	_effects_button.text = "효과음 ON" if effects_on else "효과음 OFF"
+	_effects_button.text = UI.text("효과음 ON") if effects_on else UI.text("효과음 OFF")
 
 
 func _toggle_music() -> void:
 	music_on = not music_on
 	_music.stream_paused = not music_on
 	_boss_music.stream_paused = not music_on
-	_music_button.text = "배경음 ON" if music_on else "배경음 OFF"
+	_music_button.text = UI.text("배경음 ON") if music_on else UI.text("배경음 OFF")
 
 
 func _update_music_mix(delta: float) -> void:
 	var has_boss := _boss_clear_delay > 0.0
 	if not has_boss and battle.phase == "wave":
 		for enemy in battle.enemies:
-			if enemy["kind"] == "boss" and float(enemy["hp"]) > 0.0:
+			if DefenseBattle.is_boss_kind(enemy["kind"]) and float(enemy["hp"]) > 0.0:
 				has_boss = true
 				break
 	if has_boss and not _boss_music_active and not _boss_music.playing:
@@ -1229,11 +1667,11 @@ func _update_music_mix(delta: float) -> void:
 func _toggle_motion() -> void:
 	motion_reduced = not motion_reduced
 	field.reduced_motion = motion_reduced
-	_motion_button.text = "흔들림 OFF" if motion_reduced else "흔들림 ON"
+	_motion_button.text = UI.text("흔들림 OFF") if motion_reduced else UI.text("흔들림 ON")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if _battle_paused or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode
 	if _upgrade_open:
@@ -1242,13 +1680,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if battle.phase == "ready" and _menu_page != "home":
 		if key == KEY_ESCAPE:
-			_open_menu_page("home")
+			_open_menu_page("options" if _menu_page == "credits" else "home")
 		return
 	var answer := ANSWER_KEYS.find(key)
 	if answer >= 0:
 		_answer_pressed(answer)
 		return
 	match key:
+		KEY_ESCAPE:
+			if battle.phase == "wave":
+				get_viewport().set_input_as_handled()
+				_pause_battle()
 		KEY_SPACE:
 			if battle.phase in ["ready", "intermission", "stage_clear"]:
 				_begin_wave()

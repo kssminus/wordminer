@@ -2,6 +2,8 @@ class_name DefenseWordbooks
 extends RefCounted
 ## Local-only catalog. The writable path is independent of the packaged deck.
 
+const UI = preload("res://game/interface_text.gd")
+const Course = preload("res://game/course.gd")
 const QuizBank = preload("res://game/quiz_bank.gd")
 const SAVE_VERSION := 1
 
@@ -71,17 +73,17 @@ func put_entry(id: String, word: String, meaning: String, index: int = -1) -> bo
 		return _unknown_book()
 	var current: Array = _books[book_index].entries
 	if index < -1 or index >= current.size():
-		last_error = "수정할 단어를 찾을 수 없어요."
+		last_error = UI.text("수정할 단어를 찾을 수 없어요.")
 		return false
 	var clean_word := QuizBank.clean_wordbook_text(word)
 	var clean_meaning := QuizBank.clean_wordbook_text(meaning)
 	if clean_word.is_empty() or clean_meaning.is_empty():
-		last_error = "베트남어 단어와 한국어 뜻을 모두 입력해주세요."
+		last_error = UI.text("%s 단어와 한국어 뜻을 모두 입력해주세요.") % Course.label()
 		return false
 	var key := QuizBank.wordbook_word_key(clean_word)
 	for position in current.size():
 		if position != index and key == QuizBank.wordbook_word_key(current[position].word):
-			last_error = "이미 단어장에 있는 단어예요."
+			last_error = UI.text("이미 단어장에 있는 단어예요.")
 			return false
 	var changed := _books.duplicate(true)
 	var row := {"word": clean_word, "meaning": clean_meaning}
@@ -98,7 +100,7 @@ func delete_entry(id: String, index: int) -> bool:
 	if book_index < 0:
 		return _unknown_book()
 	if index < 0 or index >= _books[book_index].entries.size():
-		last_error = "삭제할 단어를 찾을 수 없어요."
+		last_error = UI.text("삭제할 단어를 찾을 수 없어요.")
 		return false
 	var changed := _books.duplicate(true)
 	changed[book_index].entries.remove_at(index)
@@ -119,17 +121,17 @@ func _index_of(id: String) -> int:
 
 func _check_name(name: String, ignored_id: String = "") -> bool:
 	if name.is_empty():
-		last_error = "단어장 이름을 입력해주세요."
+		last_error = UI.text("단어장 이름을 입력해주세요.")
 		return false
 	for book in _books:
 		if book.id != ignored_id and String(book.name).to_lower() == name.to_lower():
-			last_error = "같은 이름의 단어장이 이미 있어요."
+			last_error = UI.text("같은 이름의 단어장이 이미 있어요.")
 			return false
 	return true
 
 
 func _unknown_book() -> bool:
-	last_error = "단어장을 찾을 수 없어요."
+	last_error = UI.text("단어장을 찾을 수 없어요.")
 	return false
 
 
@@ -176,7 +178,7 @@ func _load() -> void:
 
 
 func _invalid_source() -> void:
-	last_error = "저장한 단어장을 읽을 수 없어요. 새로 저장할 때 원본을 별도 보관해요."
+	last_error = UI.text("저장한 단어장을 읽을 수 없어요. 새로 저장할 때 원본을 별도 보관해요.")
 	_preserve_source = true
 
 
@@ -198,7 +200,7 @@ func _commit(changed: Array[Dictionary]) -> bool:
 		var backup := _path + ".unreadable-" + _crypto.generate_random_bytes(8).hex_encode()
 		if DirAccess.copy_absolute(_path, backup) != OK:
 			DirAccess.remove_absolute(temp)
-			last_error = "이전 단어장 파일을 보관할 수 없어 새 내용을 저장하지 않았어요."
+			last_error = UI.text("이전 단어장 파일을 보관할 수 없어 새 내용을 저장하지 않았어요.")
 			return false
 	# Rename a completely written sibling into place, preserving the original
 	# file and the in-memory catalog if writing or replacing it fails.
@@ -211,5 +213,5 @@ func _commit(changed: Array[Dictionary]) -> bool:
 
 
 func _save_failed() -> bool:
-	last_error = "단어장을 저장할 수 없어요. 이전 내용은 그대로 남아 있어요."
+	last_error = UI.text("단어장을 저장할 수 없어요. 이전 내용은 그대로 남아 있어요.")
 	return false

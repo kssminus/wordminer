@@ -101,14 +101,14 @@ func _test_custom_pack() -> void:
 		{"word": "rau", "meaning": "채소"},
 		{"word": "bánh mì", "meaning": "빵"},
 	]
-	_check(not bank.set_custom_words(rows.slice(0, 8)) and bank.turn == 1 and bank.entries.size() == 26,
+	_check(not bank.set_custom_words(rows.slice(0, 8)) and bank.turn == 1 and bank.entries.size() == QuizBank.Course.data.entries.size(),
 		"insufficient distinct meanings reject a deck without mutating the built-in run")
 	_check(bank.set_custom_words(rows) and bank.turn == 0 and bank.stats.is_empty() and bank.unlocked_count == 8,
 		"replacing the deck resets progress, turn and initial range")
 	var lookup := {}
 	for row in bank.entries:
 		lookup[row.word] = row
-	_check(lookup["BẠN"].audio == "res://content/audio/ban.mp3" and lookup["cơm"].audio.is_empty(),
+	_check(lookup["BẠN"].audio == "res://content/audio/ban.mp3" and lookup["cơm"].audio == "res://content/audio/com.mp3",
 		"bundled audio matches actual normalized words; custom audio paths cannot be injected")
 	var first := bank.make_question("reverse")
 	var seen := {}

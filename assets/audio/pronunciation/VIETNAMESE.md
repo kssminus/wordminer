@@ -2,6 +2,8 @@
 
 웹과 Android는 같은 Google Cloud Text-to-Speech MP3를 사용한다. Android에는 파일이 포함되어 오프라인에서도 재생된다. [Google Cloud 지원 음성](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types)
 
+베트남어 단어·예문·성조 샘플은 재생할 때만 원본의 0.75배속으로 느리게 하고 음높이는 유지한다. MP3를 다시 합성하거나 다른 언어의 재생 속도를 바꾸지 않는다.
+
 | 과정 | 음성 | 학습 항목 | 예문 | 서로 다른 예문 MP3 |
 | --- | --- | ---: | ---: | ---: |
 | 영어 | `en-US-Chirp3-HD-Kore` | 3,000 | 3,000 | 2,999 |

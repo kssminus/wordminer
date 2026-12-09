@@ -156,6 +156,10 @@ func _run() -> void:
 	_expect(game._menu_page == "stages" and _contains_visible_label(game, DefenseStageCatalog.get_stage(1)["name"])
 		and _contains_visible_label(game, "스테이지 10") and _contains_visible_label(game, DefenseStageCatalog.get_stage(10)["name"]),
 		"The stage list exposes vocabulary themes from the first through the tenth stage")
+	await _click(game, "NextStages")
+	_expect(game._overlay.find_child("StageRow11", true, false) != null and _contains_visible_label(game, DefenseStageCatalog.get_stage(11).name),
+		"page two lists playable expansion stages")
+	await _click(game, "PreviousStages")
 	_expect_screen(game, false, "Stage guide")
 	game._open_menu_page("home")
 	await _settle()
@@ -224,6 +228,9 @@ func _run() -> void:
 		and game.battle.study_level == 2 and game.battle.xp == 1 and game.battle.upgrade_points == 1,
 		"Reopening and continuing restores resource, equipment and study state at intermission")
 	_expect_screen(game, true, "Continue at intermission")
+	_expect(game._overlay.find_child("WaveResult", true, false) != null and _button(game, "OpenArmory") != null
+		and _button(game, "Upgrade_range") == null and game._overlay.find_child("LevelUpPanel", true, false) == null,
+		"Continuing a checkpoint with an unspent point opens the wave result")
 	var studied: Dictionary = game.bank.stats.get(studied_id, {})
 	_expect(not studied_id.is_empty() and int(studied.get("streak", 0)) == 1 and game.bank.turn == 1,
 		"Continuing restores the prior quiz turn and correct-answer history")
@@ -259,12 +266,12 @@ func _run() -> void:
 		and game.bank._stage_focus.has("an") and not game.bank._stage_focus.has("xin-chao"),
 		"Continuing after the clear enters stage 2 wave 1 with its own vocabulary theme")
 
-	_complete_boss_fixture(game, DefenseBattle.MAX_WAVES)
+	_complete_boss_fixture(game, DefenseBattle.total_waves())
 	_advance(game, 0.94)
 	progress = disk.load_progress()
-	_expect(game.battle.phase == "won" and game.battle.wave == 76 and _where(game, 10, 10, 10)
-		and _contains_visible_label(game, "스테이지 10 클리어!"), "The final boss produces the stage 10 completion screen")
-	_expect(progress["last_clear"].get("stage") == 10 and progress["last_clear"].get("wave") == 76,
+	_expect(game.battle.phase == "won" and game.battle.wave == DefenseBattle.total_waves() and _where(game, DefenseBattle.stage_count(), 5, 5)
+		and _contains_visible_label(game, "스테이지 %d 클리어!" % DefenseBattle.stage_count()), "The final boss produces the stage 10 completion screen")
+	_expect(progress["last_clear"].get("stage") == DefenseBattle.stage_count() and progress["last_clear"].get("wave") == DefenseBattle.total_waves(),
 		"The final clear remains available as a record")
 	game.queue_free()
 	await _settle()
@@ -277,9 +284,9 @@ func _run() -> void:
 	continue_button = _button(game, "ContinueGame")
 	game._continue_saved_game()
 	_expect((continue_button == null or continue_button.disabled) and game.battle.phase == "ready"
-		and disk.load_progress()["last_clear"].get("stage") == 10,
+		and disk.load_progress()["last_clear"].get("stage") == DefenseBattle.stage_count(),
 		"A completed campaign cannot be resumed, but its record persists")
-	_expect(_contains_visible_label(game, "최근 클리어") and _contains_visible_label(game, "스테이지 10"),
+	_expect(_contains_visible_label(game, "최근 클리어") and _contains_visible_label(game, "스테이지 %d" % DefenseBattle.stage_count()),
 		"The main menu displays the final clear as a record")
 
 	var fixture: DefenseWordbooks = game._wordbooks
@@ -293,7 +300,7 @@ func _run() -> void:
 		and game._active_source.get("id") == id and game.bank.entries.size() == 4,
 		"Starting through the real Wordbooks page runs the chosen personal vocabulary")
 	_expect_screen(game, true, "Personal wordbook start")
-	_expect(disk.load_progress()["last_clear"].get("stage") == 10,
+	_expect(disk.load_progress()["last_clear"].get("stage") == DefenseBattle.stage_count(),
 		"The previous completion record remains while a personal campaign starts")
 	game.queue_free()
 	await process_frame

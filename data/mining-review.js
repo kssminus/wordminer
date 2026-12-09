@@ -44,7 +44,7 @@
 
   function makePlan({
     level, hardness, words, misses = {}, lastPracticed = {}, checkpoints = {}, wordStats = {}, turn = 0,
-    reviewOnly = false, learningHits, veinsRemaining, seed = 0,
+    reviewOnly = false, learningHits, veinsRemaining, questionCount, seed = 0,
   }) {
     const current = new Set();
     const earlier = new Set();
@@ -53,8 +53,9 @@
       (word.level === level ? current : earlier).add(word.id);
     }
 
+    const hasQuestionCount = Number.isInteger(questionCount) && questionCount > 0;
     const standardReviewCount = reviewCount(level, hardness);
-    if (standardReviewCount === 0) return [...current];
+    if (!hasQuestionCount && standardReviewCount === 0) return [...current];
 
     const candidates = [];
     for (const id of earlier) {
@@ -73,7 +74,8 @@
       candidates.push({ id, elapsed, priority, dueLevel: due ? dueLevel : Infinity });
     }
 
-    const targetSize = MIN_VEIN_SIZE + standardReviewCount;
+    const targetSize = hasQuestionCount ? Math.min(questionCount, current.size + earlier.size) :
+      MIN_VEIN_SIZE + standardReviewCount;
     const adaptive = !reviewOnly && learningHits && Number.isInteger(veinsRemaining) && veinsRemaining > 0;
     let selectedCurrent = reviewOnly ? [] : [...current];
     if (adaptive) {
@@ -90,7 +92,16 @@
       }
     }
 
-    const budget = adaptive || reviewOnly ? targetSize - selectedCurrent.length : standardReviewCount;
+    if (hasQuestionCount) {
+      selectedCurrent = selectedCurrent.slice(0, targetSize);
+      // A review-only request may not have enough earlier words in the first few levels.
+      const shortage = targetSize - selectedCurrent.length - candidates.length;
+      if (shortage > 0) {
+        const unselected = [...current].filter(id => !selectedCurrent.includes(id));
+        selectedCurrent.push(...unselected.slice(0, shortage));
+      }
+    }
+    const budget = hasQuestionCount || adaptive || reviewOnly ? targetSize - selectedCurrent.length : standardReviewCount;
     candidates.sort((a, b) => {
       if (a.dueLevel !== b.dueLevel) return a.dueLevel - b.dueLevel;
       return b.priority - a.priority || b.elapsed - a.elapsed;
@@ -102,7 +113,7 @@
       if (!selected.includes(oldest)) selected[budget - 1] = oldest;
     }
     const reviews = selected.map(word => word.id);
-    if (reviewOnly && reviews.length === 0) return [...current];
+    if (!hasQuestionCount && reviewOnly && reviews.length === 0) return [...current];
 
     const total = selectedCurrent.length + reviews.length;
     const currentSlots = new Map(selectedCurrent.map((id, index) => [

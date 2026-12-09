@@ -4,6 +4,8 @@ extends SceneTree
 const AMBIENT_TRACK := "res://assets/music/dread-watch.ogg"
 const BOSS_TRACK := "res://assets/music/boss-siege.ogg"
 const ENEMY_KINDS := ["walker", "runner", "armor", "dog", "shield", "bear", "boss"]
+const GroundedGait = preload("res://game/grounded_gait.gd")
+const BipedWalk = preload("res://game/biped_walk.gd")
 
 var _checks := 0
 var _failures := 0
@@ -56,7 +58,9 @@ func _layout_rects(game: Control) -> Array[Rect2]:
 func _same_layout(game: Control, expected: Array[Rect2], step: String) -> void:
 	await _settle_layout()
 	_expect(_layout_rects(game) == expected, "%s keeps the dock and battlefield rectangles fixed" % step)
-	if not game.quiz.is_empty():
+	if game._upgrade_open:
+		_expect(not game._dock_quiz.is_visible_in_tree(), "%s keeps quiz choices behind the modal hidden" % step)
+	elif not game.quiz.is_empty():
 		var answer_rects: Array[Rect2] = []
 		for answer in game._answer_buttons:
 			if not answer.is_visible_in_tree():
@@ -100,13 +104,24 @@ func _has_mount_shot(game: Control, weapon: String) -> bool:
 func _expect_enemy_gaits(game: Control) -> void:
 	const FIXED_X := 0.74
 	const ENEMY_ID := 17
+	_expect(GroundedGait.frame_index(-0.01, 12) == 11 and GroundedGait.frame_index(1.0, 12) == 0
+		and GroundedGait.frame_index(1.99, 12) == 11 and GroundedGait.frame_index(0.98, 6) == 5,
+		"Both smooth and legacy gait indices wrap by distance, including a negative phase")
+	_expect_planted_runner()
+	_expect_biped_footfalls()
 	var planted: Dictionary = {}
 	for kind in ENEMY_KINDS:
+		_expect_gait_atlas(kind)
 		var pose := game.field._walk_sprite(kind, FIXED_X, ENEMY_ID) as AtlasTexture
-		_expect(game.field.get_gait_frame_count(kind) == 6 and pose != null and pose.atlas != null
-			and pose.atlas.resource_path == "res://assets/arena/walk/%s.png" % kind,
-			"Enemy %s loads all six poses from its own atlas, not the static fallback" % kind)
+		_expect(game.field.get_gait_frame_count(kind) == 12 and pose != null and pose.atlas != null
+			and pose.atlas.resource_path == "res://assets/arena/walk_smooth/%s.png" % kind,
+			"Enemy %s loads all twelve poses from its own smooth atlas, not a fallback" % kind)
+		var cycles: float = game.field._gait_cycles(kind, FIXED_X, ENEMY_ID)
+		var expected_region: int = GroundedGait.frame_index(cycles, 12)
 		planted[kind] = game.field.gait_frame_index(kind, FIXED_X, ENEMY_ID)
+		_expect(pose != null and planted[kind] == expected_region
+			and is_equal_approx(pose.region.position.x, expected_region * pose.region.size.x),
+			"Enemy %s draws the atlas cell selected by the grounded phase" % kind)
 	var before: float = game.field._clock
 	for _tick in 16:
 		game.field._process(0.04)
@@ -127,6 +142,84 @@ func _expect_enemy_gaits(game: Control) -> void:
 		_expect(game.field.gait_frame_index(kind, 0.31, ENEMY_ID) == 0 and still_pose != null
 			and is_zero_approx(still_pose.region.position.x), "Reduced motion uses atlas pose zero for %s" % kind)
 	game._motion_button.pressed.emit()
+
+
+func _expect_biped_footfalls() -> void:
+	for kind in ["walker", "runner", "armor", "shield", "boss"]:
+		var near_first := BipedWalk.sample_feet(kind, 0.04)
+		var far_first := BipedWalk.sample_feet(kind, 0.54)
+		var near: Vector2 = near_first["near"]
+		var far: Vector2 = near_first["far"]
+		_expect(near.x < far.x and far_first["far"].x < far_first["near"].x
+			and near.is_equal_approx(far_first["far"]),
+			"%s swaps which physical foot leads after half a cycle" % kind)
+		var planted := BipedWalk.sample_feet(kind, 0.20)
+		var planted_next := BipedWalk.sample_feet(kind, 0.28)
+		var step: Vector2 = planted_next["near"] - planted["near"]
+		_expect(planted["near_planted"] and planted_next["near_planted"] and is_zero_approx(step.y)
+			and is_equal_approx(step.x, GroundedGait.stride_fraction(kind) * 0.08),
+			"%s keeps the same foot on the ground as the sprite travels left" % kind)
+		var swing := BipedWalk.sample_feet(kind, 0.80)
+		_expect(not swing["near_planted"] and swing["near"].y < BipedWalk.SOLE_Y and swing["far_planted"],
+			"%s raises the unweighted foot while the other foot supports the body" % kind)
+	_expect(not BipedWalk.supports("dog") and not BipedWalk.supports("bear"),
+		"Quadrupeds retain their distinct four-legged walk")
+
+
+func _expect_gait_atlas(kind: String) -> void:
+	# Compare source PNG pixels, before texture import fixes transparent fringes.
+	var original := _source_png("res://assets/arena/walk/%s.png" % kind)
+	var smooth := _source_png("res://assets/arena/walk_smooth/%s.png" % kind)
+	var aligned := original != null and smooth != null and not original.is_empty() and not smooth.is_empty() \
+		and original.get_width() % 6 == 0 and smooth.get_width() == original.get_width() * 2 \
+		and smooth.get_height() == original.get_height()
+	_expect(aligned, "The smooth atlas for %s doubles frame count without scaling its originals" % kind)
+	if not aligned:
+		return
+	var cell := Vector2i(floori(float(original.get_width()) / 6.0), original.get_height())
+	var original_pixels: Array[PackedByteArray] = []
+	var smooth_pixels: Array[PackedByteArray] = []
+	for pose in 6:
+		original_pixels.append(original.get_region(Rect2i(Vector2i(cell.x * pose, 0), cell)).get_data())
+	for pose in 12:
+		var image := smooth.get_region(Rect2i(Vector2i(cell.x * pose, 0), cell))
+		smooth_pixels.append(image.get_data())
+		var grounding := GroundedGait.sample(kind, (float(pose) + 0.5) / 12.0, 12)
+		var painted_ground := float(image.get_used_rect().end.y) / float(cell.y)
+		_expect(grounding.is_finite() and int(grounding.x) == pose
+			and absf(grounding.y - painted_ground) <= 0.04 and absf(grounding.z) <= 0.20,
+			"Frame %d of %s uses an in-range contact near its painted feet with bounded horizontal compensation" % [pose, kind])
+	for pose in 6:
+		_expect(smooth_pixels[pose * 2] == original_pixels[pose],
+			"Smooth pose %d preserves the pixels of original %s pose %d" % [pose * 2, kind, pose])
+		_expect(smooth_pixels[pose * 2 + 1] != original_pixels[pose]
+			and smooth_pixels[pose * 2 + 1] != original_pixels[(pose + 1) % 6],
+			"Odd %s pose %d is a new in-between, not a duplicate of either neighbor" % [kind, pose * 2 + 1])
+
+
+func _source_png(path: String) -> Image:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var image := Image.new()
+	return image if not bytes.is_empty() and image.load_png_from_buffer(bytes) == OK else null
+
+
+func _expect_planted_runner() -> void:
+	# The first stance has heel x=.158 in key pose zero and sole x=.362 in
+	# key pose one. Compare the 1→2 smooth poses, both inside that stance.
+	const A := 1.5 / 12.0
+	const B := 2.5 / 12.0
+	const CONTACT_A := (0.158 + 0.362) * 0.5
+	const CONTACT_B := 0.362
+	var lane_delta := -GroundedGait.stride_fraction("runner") * (B - A)
+	var ungrounded_slip := CONTACT_B - CONTACT_A + lane_delta
+	var pose_a := GroundedGait.sample("runner", A, 12)
+	var pose_b := GroundedGait.sample("runner", B, 12)
+	var grounded_slip := ungrounded_slip + pose_b.z - pose_a.z
+	_expect(absf(ungrounded_slip) > 0.01 and absf(grounded_slip) < absf(ungrounded_slip) * 0.25,
+		"The grounded correction removes most visible runner foot slip within one stance")
+	_expect(is_zero_approx(GroundedGait.sample("runner", 5.5 / 12.0, 12).z)
+		and is_zero_approx(GroundedGait.sample("runner", 11.5 / 12.0, 12).z),
+		"The runner releases its old contact at both stance handoffs instead of pinning a different foot")
 
 
 func _correct(game: Control) -> void:
@@ -233,7 +326,8 @@ func _has_tone_spellings(game: Control) -> bool:
 		var spelling := String(options[index])
 		var button: Button = game._answer_buttons[index]
 		if spelling.is_empty() or spelling.contains("·") or spelling.split(" ", false).size() != syllables \
-				or not button.is_visible_in_tree() or not button.text.ends_with(spelling) or button.tooltip_text != spelling:
+				or not button.is_visible_in_tree() or not button.text.ends_with(spelling) or button.tooltip_text != spelling \
+				or button.get_theme_font_size("font_size") < 28:
 			return false
 		found[spelling] = true
 	return found.size() == options.size()
@@ -272,6 +366,20 @@ func _expect_tone_spelling_layouts() -> void:
 			"The written choices for ‘%s’ still wait for the original recording" % fixture["word"])
 		await _same_layout(chapter, stable_layout, "%d-choice spelling question for %s" % [spellings.size(), fixture["word"]])
 		chapter._close_quiz()
+	var long_phrase: Array[Dictionary] = []
+	for entry in content:
+		if entry.word == "gửi tiền vào tài khoản":
+			long_phrase.append(entry)
+	_expect(long_phrase.size() == 1, "The full campaign contains the long tone phrase")
+	chapter.bank.entries = long_phrase
+	chapter.bank.unlocked_count = long_phrase.size()
+	chapter._weapon_pressed("crossbow")
+	_expect(_has_tone_spellings(chapter) and chapter.quiz.options.size() == 6,
+		"Six enlarged full-length phrases retain their tone marks")
+	await _same_layout(chapter, stable_layout, "Six long Vietnamese phrase options")
+	chapter._voice_finished()
+	chapter._answer_pressed((int(chapter.quiz.answer_index) + 1) % 6)
+	await _same_layout(chapter, stable_layout, "Vietnamese phrases with both verdict badges")
 	chapter.queue_free()
 
 
@@ -283,6 +391,22 @@ func _branch_button(game: Control, branch: String) -> Button:
 	return game._overlay.find_child("Upgrade_" + branch, true, false) as Button
 
 
+func _overlay_button(game: Control, prefix: String) -> Button:
+	for button: Button in game._overlay.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree() and button.text.begins_with(prefix):
+			return button
+	return null
+
+
+func _click_overlay_button(button: Button, description: String) -> void:
+	await _settle_layout()
+	if button == null or not button.is_visible_in_tree() or button.disabled:
+		_expect(false, description + " must be visible and enabled")
+		return
+	_mouse_click(button)
+	await _settle_layout()
+
+
 func _offer(game: Control) -> String:
 	var supply := game.get("_quiz_supply") as Label
 	return supply.text.strip_edges().trim_prefix("·").strip_edges() if supply != null and supply.is_visible_in_tree() else ""
@@ -292,11 +416,14 @@ func _expect_level_up_effect(game: Control, step: String) -> void:
 	var age: Variant = game.field.get("_celebration_age")
 	_expect(age != null and is_equal_approx(float(age), 0.0), "%s triggers the battlefield celebration on the answer frame" % step)
 	var latest_word: String = game.bank.entries[game.bank.unlocked_count - 1]["word"]
-	var new_word_visible := false
+	_expect(_overlay_shows_text(game, latest_word), "%s previews the new word in the required upgrade panel" % step)
+
+
+func _overlay_shows_text(game: Control, value: String) -> bool:
 	for label: Label in game._overlay.find_children("*", "Label", true, false):
-		if label.is_visible_in_tree() and label.text.contains("새 단어") and label.text.contains(latest_word):
-			new_word_visible = true
-	_expect(new_word_visible, "%s previews the new word in the required upgrade panel" % step)
+		if label.is_visible_in_tree() and label.text.contains(value):
+			return true
+	return false
 
 
 func _shows_barricade_health(game: Control, hp: int) -> bool:
@@ -430,6 +557,43 @@ func _expect_required_frozen(game: Control) -> void:
 		"A required upgrade freezes both the wave and the completed answer's transition timer")
 
 
+func _expect_level_then_wave_result() -> void:
+	var game := _instantiate_without_saves()
+	if game == null:
+		return
+	root.add_child(game)
+	game.set_process(false)
+	game._begin_wave()
+	_targets(game, 0.40)
+	game.battle.enemies[0]["hp"] = 1.0
+	game.battle._spawn_index = game.battle._active_schedule.size()
+	game.battle.weapons["sling"]["ammo"] = 0
+	game.battle.xp = game.battle.xp_needed() - 1
+	game._weapon_pressed("bow")
+	_advance(game, 0.04)
+	_expect(not game.battle.projectiles_in_flight().is_empty(), "An arrow is airborne toward the last enemy")
+	await _settle_layout()
+	_mouse_click(game._answer_buttons[int(game.quiz["answer_index"])])
+	_advance(game, 0.80)
+	_expect(game._overlay.find_child("LevelUpPanel", true, false) != null and _required_modal(game)
+		and game.battle.phase == "wave" and game.battle.remaining_enemies() == 1,
+		"The level-up panel holds the airborne last shot until a stat is chosen")
+	_expect(game._overlay.find_child("OpenArmory", true, false) == null
+		and _overlay_button(game, "다음 웨이브") == null and _overlay_button(game, "메인 메뉴") == null,
+		"A mandatory upgrade exposes only its own actions")
+	await _click_overlay_button(_branch_button(game, "range"), "The required range choice")
+	_advance(game, 0.8)
+	var newest_word: String = game.bank.entries[game.bank.unlocked_count - 1]["word"]
+	_expect(game.battle.phase == "intermission" and game._overlay.find_child("WaveResult", true, false) != null
+		and not _overlay_shows_text(game, newest_word) and game._overlay.find_child("LevelUpPanel", true, false) == null and _branch_button(game, "range") == null
+		and _overlay_button(game, "새 단어") == null and _overlay_button(game, "다음 웨이브") != null,
+		"The last hit opens only the wave result with its next-wave action")
+	_expect(game.battle.upgrade_points == 0 and game.battle.weapons["bow"]["range"] == 1
+		and game.battle.study_level == 2 and game.bank.unlocked_count == 9,
+		"Closing both events in sequence preserves one level, one word and one spent upgrade")
+	game.queue_free()
+
+
 func _expect_boss_music_blend() -> void:
 	var chapter := _instantiate_without_saves()
 	if chapter == null:
@@ -487,14 +651,16 @@ func _expect_boss_clear_hold() -> void:
 		return
 	root.add_child(chapter)
 	chapter.set_process(false)
-	for boss_wave in [5, 20, 76]:
+	var finale := DefenseBattle.total_waves()
+	for boss_wave in [5, 10, 15, 20, 27, finale]:
 		_expect(DefenseBattle.is_boss_wave(boss_wave), "The chosen fixture wave %d is a stage-local boss wave" % boss_wave)
 		chapter._reset_run()
 		chapter.battle.wave = boss_wave - 1
 		chapter._begin_wave()
 		# Jump to the last enemy. Use the model's regular lethal hit and
 		# end-of-wave events, leaving an answer sound active over the clear.
-		_targets(chapter, 1.12, "boss")
+		var boss_kind := DefenseBattle.boss_kind_for_wave(boss_wave)
+		_targets(chapter, 1.12, boss_kind)
 		chapter.battle._spawn_index = chapter.battle._active_schedule.size()
 		_advance(chapter, 1.65)
 		chapter._weapon_pressed("bow")
@@ -503,12 +669,12 @@ func _expect_boss_clear_hold() -> void:
 		chapter.battle._apply_hit(chapter.battle.enemies[0], "bow", 100.0)
 		_advance(chapter, 0.02)
 		var expected_phase := "intermission"
-		if boss_wave == DefenseBattle.MAX_WAVES:
+		if boss_wave == finale:
 			expected_phase = "won"
 		elif chapter.battle.stage_wave() == chapter.battle.stage_limit():
 			expected_phase = "stage_clear"
 		var has_collapse: bool = chapter.field._effects.any(func(effect: Dictionary) -> bool:
-			return effect["type"] == "collapse" and effect["text"] == "boss")
+			return effect["type"] == "collapse" and effect["text"] == boss_kind)
 		_expect(chapter.battle.phase == expected_phase and chapter._boss_clear_delay > 0.0
 			and not chapter._overlay.visible and has_collapse, "Wave %d shows its boss collapse before the result panel" % boss_wave)
 		_expect(chapter.quiz.is_empty() and not answer_audio.is_empty() and _answer_voice_path(chapter) == answer_audio,
@@ -525,7 +691,7 @@ func _expect_boss_clear_hold() -> void:
 		_advance(chapter, 1.65)
 		_expect(not chapter._boss_music_active and chapter._boss_music_mix < 0.03,
 			"Boss wave %d fades back to the ambient soundtrack after the result panel appears" % boss_wave)
-		if boss_wave < DefenseBattle.MAX_WAVES:
+		if boss_wave < finale:
 			chapter._begin_wave()
 			_expect(chapter.battle.wave == boss_wave + 1 and not chapter._overlay.visible,
 				"Wave %d can start normally once the boss result is shown" % (boss_wave + 1))
@@ -580,6 +746,10 @@ func _run() -> void:
 		"The field mounts bow at the top, sling in the middle and crossbow below")
 	_expect(game.field.is_weapon_mounted("bow") and game.field.is_weapon_mounted("sling")
 		and not game.field.is_weapon_mounted("crossbow"), "Initial field mounts reflect owned weapons and the locked crossbow")
+	_expect(is_equal_approx(game.field.weapon_gauge_fill("bow"), 1.0)
+		and is_equal_approx(game.field.weapon_gauge_fill("sling"), 1.0)
+		and is_zero_approx(game.field.weapon_gauge_fill("crossbow")),
+		"The two loaded mounts start with filled gauges; the locked crossbow has none")
 	game._begin_wave()
 	_expect(game.battle.wave == 1 and not game._overlay.visible and game.battle.remaining_enemies() > 0
 		and game._hud_kills.text == "남은 적 %d" % game.battle.remaining_enemies(),
@@ -594,14 +764,18 @@ func _run() -> void:
 	_advance(game, 0.3)
 	_expect(_ammo(game, "bow") == 6 and game.battle.kills == 0, "The first enemy starts beyond the shorter bow range")
 	var bow_mount_fired := false
+	var bow_charge_seen := false
 	for _tick in 380:
 		if game.battle.kills > 0:
 			break
 		_advance(game, 0.04)
 		bow_mount_fired = bow_mount_fired or _has_mount_shot(game, "bow")
+		var bow_charge: float = game.field.weapon_gauge_fill("bow")
+		bow_charge_seen = bow_charge_seen or (bow_charge > 0.08 and bow_charge < 0.88)
 	_expect(_ammo(game, "bow") <= 4 and game.battle.kills == 1 and game.quiz.is_empty(),
 		"The first enemy must approach, then takes at least two automatic bow shots without a quiz")
 	_expect(bow_mount_fired, "An actual autonomous bow shot and flash start at the upper mount")
+	_expect(bow_charge_seen, "The bow gauge visibly advances during its actual fire interval")
 	_expect(game.battle.xp == 0, "Automatic kills do not unlock vocabulary")
 	game._weapon_pressed("trap")
 	_expect(game.battle.trap_lanes() == [0] and game.quiz.is_empty(), "Trap still places manually without a quiz")
@@ -767,7 +941,7 @@ func _run() -> void:
 		if _ammo(game, "bow") <= 4:
 			game.battle.reload_weapon("bow")
 		_advance(game, 0.18)
-	_expect(game.battle.phase == "intermission" and game._overlay.visible, "Wave ends in the intermission shop")
+	_expect(game.battle.phase == "intermission" and game._overlay.visible, "Wave ends on the separate result screen")
 	await _expect_intermission_repair(game, stable_layout)
 	if not game.battle.weapons.has("crossbow"):
 		push_error("The crossbow must be available in the loadout")
@@ -776,7 +950,12 @@ func _run() -> void:
 	var unlock_cost: int = game.battle.get_cost("crossbow")
 	var saved_coins: int = game.battle.coins
 	_expect(unlock_cost == 24 and not game.battle.weapons.has("cannon"), "The crossbow replaces the old third weapon at a fixed 24 coins")
-	game._purchase("crossbow", "unlock")
+	await _click_overlay_button(game._overlay.find_child("OpenArmory", true, false) as Button, "Open the armory")
+	_expect(game._overlay.find_child("WeaponArmory", true, false) != null and
+		game._overlay.find_child("WaveResult", true, false) == null and _overlay_button(game, "다음 웨이브") == null,
+		"The optional armory has its own controls and does not display wave navigation")
+	await _click_overlay_button(_overlay_button(game, "쇠뇌"), "Select the unowned crossbow")
+	await _click_overlay_button(_overlay_button(game, "쇠뇌 도입"), "Purchase the crossbow")
 	_expect(game.battle.weapons["crossbow"]["level"] == 1 and _ammo(game, "crossbow") == 1
 		and _capacity(game, "crossbow") == 6 and game.battle.coins == saved_coins - 24,
 		"Buying the crossbow spends its coin cost and starts with one loaded bolt out of six")
@@ -784,7 +963,10 @@ func _run() -> void:
 		"Buying the crossbow immediately fills the lower mount on the field")
 	_expect(game.bank.unlocked_count == 9 and game.battle.study_level == 2,
 		"Buying the crossbow does not open new vocabulary")
-	game._begin_wave()
+	await _click_overlay_button(game._overlay.find_child("BackToWaveResult", true, false) as Button, "Leave the armory")
+	_expect(game._overlay.find_child("WaveResult", true, false) != null and game.battle.wave == 1,
+		"Returning from the armory restores the same wave result")
+	await _click_overlay_button(_overlay_button(game, "다음 웨이브"), "Start the next wave")
 	await _expect_barricade_repair(game, stable_layout)
 	_targets(game, 1.12)
 	game.field.reset_feedback()
@@ -870,6 +1052,11 @@ func _run() -> void:
 	_expect(_ammo(game, "crossbow") == 2 and game.field._shots.size() == 1 and game.field._shots[0]["weapon"] == "crossbow",
 		"Crossbow automatically consumes one loaded bolt when a target enters range")
 	_expect(_has_mount_shot(game, "crossbow"), "An actual autonomous crossbow shot and flash start at the lower mount")
+	_expect(not game.field._shots.is_empty() and is_equal_approx(float(game.field._shots[0]["flight"]), 0.66),
+		"The arena gives each displayed bolt the model's readable flight duration")
+	_expect(game.field.weapon_gauge_fill("crossbow") <= 0.05 and game.field.weapon_gauge_fill("bow") == 0.0
+		and game.field.weapon_gauge_fill("sling") == 0.0,
+		"The live crossbow gauge empties on fire while unstocked weapons stay empty")
 
 	_targets(game, 1.12)
 	game.battle.weapons["bow"]["ammo"] = 1
@@ -917,6 +1104,8 @@ func _run() -> void:
 	game.queue_free()
 	await process_frame
 	await _expect_tone_spelling_layouts()
+	await process_frame
+	await _expect_level_then_wave_result()
 	await process_frame
 	_expect_boss_music_blend()
 	await process_frame

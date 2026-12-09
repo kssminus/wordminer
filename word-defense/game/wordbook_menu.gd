@@ -1,10 +1,13 @@
 class_name DefenseWordbookMenu
 extends PanelContainer
-## Standalone editor for the locally stored Vietnamese wordbooks.
+## Editor for locally stored wordbooks in the active course.
 
 signal back_requested
 signal start_requested(book: Dictionary)
+signal menu_clicked
 
+const UI = preload("res://game/interface_text.gd")
+const Course = preload("res://game/course.gd")
 const INK := Color("#ecf3ff")
 const MUTED := Color("#9eafc8")
 const GOLD := Color("#ffbf73")
@@ -46,9 +49,9 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", _panel_style(Color("#162338"), GOLD, 20, 20))
 	var content := _vbox(11)
 	add_child(content)
-	content.add_child(_label("학습 모드  /  베트남어", 15, GOLD))
-	content.add_child(_label("내 단어장", 31))
-	content.add_child(_label("베트남어와 한국어 뜻을 짝지어 나만의 보급 퀴즈를 만들어요.", 16, MUTED))
+	content.add_child(_label(UI.text("학습 모드  /  ") + Course.label(), 15, GOLD))
+	content.add_child(_label(UI.text("내 단어장"), 31))
+	content.add_child(_label(UI.text("%s 단어와 한국어 뜻을 짝지어 나만의 보급 퀴즈를 만들어요.") % Course.label(), 16, MUTED))
 
 	var body := _hbox(12)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -63,14 +66,14 @@ func _ready() -> void:
 	content.add_child(_status)
 	var footer := _hbox(10)
 	content.add_child(footer)
-	footer.add_child(_button("BackFromWordbooks", "메인 메뉴", func() -> void: back_requested.emit(), Vector2(119, 44)))
+	footer.add_child(_button("BackFromWordbooks", UI.text("메인 메뉴"), func() -> void: back_requested.emit(), Vector2(119, 44)))
 	_requirement = _label("", 15, MUTED)
 	_requirement.name = "WordbookRequirement"
 	_requirement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_requirement.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(_requirement)
-	_start = _button("StartWordbook", "이 단어장으로 시작", _start_selected, Vector2(206, 44), true)
+	_start = _button("StartWordbook", UI.text("이 단어장으로 시작"), _start_selected, Vector2(206, 44), true, false, false)
 	footer.add_child(_start)
 	_choose_initial_book()
 
@@ -83,17 +86,17 @@ func _build_library(body: HBoxContainer) -> void:
 	frame.add_child(library)
 	var title := _hbox(5)
 	library.add_child(title)
-	var heading := _label("단어장 목록", 18)
+	var heading := _label(UI.text("단어장 목록"), 18)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(heading)
 	_count = _label("", 14, MUTED)
 	title.add_child(_count)
 	_book_rows = _scroll_rows(library, "WordbookRows", 125)
-	library.add_child(_label("새 단어장", 15, MUTED))
-	_new_name = _make_input("NewWordbookName", "예: 여행 베트남어")
+	library.add_child(_label(UI.text("새 단어장"), 15, MUTED))
+	_new_name = _make_input("NewWordbookName", UI.text("예: 여행 ") + Course.label())
 	_new_name.text_submitted.connect(func(_text: String) -> void: _create_book())
 	library.add_child(_new_name)
-	library.add_child(_button("CreateWordbook", "단어장 만들기", _create_book))
+	library.add_child(_button("CreateWordbook", UI.text("단어장 만들기"), _create_book))
 
 
 func _build_editor(body: HBoxContainer) -> void:
@@ -104,7 +107,7 @@ func _build_editor(body: HBoxContainer) -> void:
 	frame.add_child(editor)
 	var header := _hbox(7)
 	editor.add_child(header)
-	var heading := _label("단어장 편집", 18)
+	var heading := _label(UI.text("단어장 편집"), 18)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(heading)
 	_entry_caption = _label("", 14, MUTED)
@@ -112,29 +115,29 @@ func _build_editor(body: HBoxContainer) -> void:
 
 	var name_row := _hbox(7)
 	editor.add_child(name_row)
-	_book_name = _make_input("EditWordbookName", "단어장 이름")
+	_book_name = _make_input("EditWordbookName", UI.text("단어장 이름"))
 	_book_name.text_submitted.connect(func(_text: String) -> void: _rename_selected())
 	name_row.add_child(_book_name)
-	_rename = _button("RenameWordbook", "이름 저장", _rename_selected, Vector2(94, 38))
+	_rename = _button("RenameWordbook", UI.text("이름 저장"), _rename_selected, Vector2(94, 38))
 	name_row.add_child(_rename)
-	_delete_book = _button("DeleteWordbook", "단어장 삭제", _ask_delete_book, Vector2(102, 38), false, true)
+	_delete_book = _button("DeleteWordbook", UI.text("단어장 삭제"), _ask_delete_book, Vector2(102, 38), false, true)
 	name_row.add_child(_delete_book)
 
 	_confirmation = _hbox(6)
 	_confirmation.name = "ConfirmWordbookDeletion"
 	editor.add_child(_confirmation)
-	var warning := _label("등록한 단어도 함께 삭제돼요.", 14, RED)
+	var warning := _label(UI.text("등록한 단어도 함께 삭제돼요."), 14, RED)
 	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_confirmation.add_child(warning)
-	_confirmation.add_child(_button("ConfirmDeleteWordbook", "삭제하기", _remove_selected, Vector2(84, 36), false, true))
-	_confirmation.add_child(_button("CancelDeleteWordbook", "취소", func() -> void: _confirmation.hide(), Vector2(58, 36)))
+	_confirmation.add_child(_button("ConfirmDeleteWordbook", UI.text("삭제하기"), _remove_selected, Vector2(84, 36), false, true))
+	_confirmation.add_child(_button("CancelDeleteWordbook", UI.text("취소"), func() -> void: _confirmation.hide(), Vector2(58, 36)))
 	_confirmation.hide()
 
 	var columns := _hbox(8)
 	editor.add_child(columns)
-	columns.add_child(_column("베트남어", 14, MUTED))
-	columns.add_child(_column("한국어 뜻", 14, MUTED))
+	columns.add_child(_column(Course.label(), 14, MUTED))
+	columns.add_child(_column(UI.text("한국어 뜻"), 14, MUTED))
 	var actions := Control.new()
 	actions.custom_minimum_size.x = 107
 	columns.add_child(actions)
@@ -142,15 +145,15 @@ func _build_editor(body: HBoxContainer) -> void:
 
 	var entry_form := _hbox(7)
 	editor.add_child(entry_form)
-	_word = _make_input("VietnameseWord", "베트남어 단어 또는 구절")
+	_word = _make_input("VietnameseWord", Course.label() + UI.text(" 단어 또는 구절"))
 	_word.text_submitted.connect(func(_text: String) -> void: _meaning.grab_focus())
 	entry_form.add_child(_word)
-	_meaning = _make_input("KoreanMeaning", "한국어 뜻")
+	_meaning = _make_input("KoreanMeaning", UI.text("한국어 뜻"))
 	_meaning.text_submitted.connect(func(_text: String) -> void: _save_word())
 	entry_form.add_child(_meaning)
-	_save_entry = _button("SaveWord", "단어 추가", _save_word, Vector2(93, 38), true)
+	_save_entry = _button("SaveWord", UI.text("단어 추가"), _save_word, Vector2(93, 38), true)
 	entry_form.add_child(_save_entry)
-	_cancel_edit = _button("CancelWordEdit", "취소", _reset_entry_form, Vector2(58, 38))
+	_cancel_edit = _button("CancelWordEdit", UI.text("취소"), _reset_entry_form, Vector2(58, 38))
 	entry_form.add_child(_cancel_edit)
 	_cancel_edit.hide()
 
@@ -195,16 +198,16 @@ func _refresh_all() -> void:
 	var entries: Array = selected.get("entries", [])
 	var exists := not selected.is_empty()
 	_clear_rows(_book_rows)
-	_count.text = "%d개" % books.size()
+	_count.text = UI.text("%d개") % books.size()
 	if books.is_empty():
-		var empty := _label("아직 단어장이 없어요.\n아래에 이름을 입력해 만들어 보세요.", 15, MUTED)
+		var empty := _label(UI.text("아직 단어장이 없어요.\n아래에 이름을 입력해 만들어 보세요."), 15, MUTED)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_book_rows.add_child(empty)
 	else:
 		for index in books.size():
 			var book := books[index]
 			var id := str(book["id"])
-			var choose := _button("ChooseWordbook_%d" % index, "%s · %d개" % [book["name"], book["entries"].size()],
+			var choose := _button("ChooseWordbook_%d" % index, UI.text("%s · %d개") % [book["name"], book["entries"].size()],
 				_select_book.bind(id), Vector2(0, 39), id == _selected_id)
 			choose.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			choose.tooltip_text = str(book["name"])
@@ -217,21 +220,21 @@ func _refresh_all() -> void:
 	_word.editable = exists
 	_meaning.editable = exists
 	_save_entry.disabled = not exists
-	_entry_caption.text = "%d개 등록" % entries.size() if exists else "단어장을 선택하세요"
+	_entry_caption.text = UI.text("%d개 등록") % entries.size() if exists else UI.text("단어장을 선택하세요")
 	_clear_rows(_entry_rows)
 	if entries.is_empty():
-		_entry_rows.add_child(_label("아래 입력칸에서 첫 단어를 추가하세요." if exists else "왼쪽에서 단어장을 만들거나 선택하세요.", 15, MUTED))
+		_entry_rows.add_child(_label(UI.text("아래 입력칸에서 첫 단어를 추가하세요.") if exists else UI.text("왼쪽에서 단어장을 만들거나 선택하세요."), 15, MUTED))
 	for index in entries.size():
 		var entry: Dictionary = entries[index]
 		var row := _hbox(7)
 		_entry_rows.add_child(row)
 		row.add_child(_column(str(entry["word"]), 16))
 		row.add_child(_column(str(entry["meaning"]), 16, MUTED))
-		row.add_child(_button("EditWord_%d" % index, "수정", _edit_word.bind(index), Vector2(50, 34)))
-		row.add_child(_button("DeleteWord_%d" % index, "삭제", _remove_word.bind(index), Vector2(50, 34), false, true))
+		row.add_child(_button("EditWord_%d" % index, UI.text("수정"), _edit_word.bind(index), Vector2(50, 34)))
+		row.add_child(_button("DeleteWord_%d" % index, UI.text("삭제"), _remove_word.bind(index), Vector2(50, 34), false, true))
 	var can_start := exists and _store.is_playable(_selected_id)
 	_start.disabled = not can_start
-	_requirement.text = "단어장 퀴즈를 시작할 수 있어요." if can_start else "서로 다른 베트남어 단어와 한국어 뜻이 각각 4개 필요해요."
+	_requirement.text = UI.text("단어장 퀴즈를 시작할 수 있어요.") if can_start else UI.text("서로 다른 %s 단어와 한국어 뜻이 각각 4개 필요해요.") % Course.label()
 	_requirement.add_theme_color_override("font_color", GREEN if can_start else MUTED)
 
 
@@ -244,7 +247,7 @@ func _create_book() -> void:
 		return
 	_new_name.clear()
 	_select_book(id)
-	_notice("새 단어장을 만들었어요.", GREEN)
+	_notice(UI.text("새 단어장을 만들었어요."), GREEN)
 	_word.grab_focus()
 
 
@@ -255,7 +258,7 @@ func _rename_selected() -> void:
 		_notice_store_error()
 		return
 	_refresh_all()
-	_notice("단어장 이름을 저장했어요.", GREEN)
+	_notice(UI.text("단어장 이름을 저장했어요."), GREEN)
 
 
 func _ask_delete_book() -> void:
@@ -270,7 +273,7 @@ func _remove_selected() -> void:
 		_notice_store_error()
 		return
 	_choose_initial_book()
-	_notice("단어장을 삭제했어요.", GREEN)
+	_notice(UI.text("단어장을 삭제했어요."), GREEN)
 
 
 func _edit_word(index: int) -> void:
@@ -281,9 +284,9 @@ func _edit_word(index: int) -> void:
 	_edit_index = index
 	_word.text = str(entries[index]["word"])
 	_meaning.text = str(entries[index]["meaning"])
-	_save_entry.text = "변경 저장"
+	_save_entry.text = UI.text("변경 저장")
 	_cancel_edit.show()
-	_notice("단어 또는 뜻을 고친 뒤 변경 내용을 저장하세요.")
+	_notice(UI.text("단어 또는 뜻을 고친 뒤 변경 내용을 저장하세요."))
 	_word.grab_focus()
 	_word.caret_column = _word.text.length()
 
@@ -297,7 +300,7 @@ func _save_word() -> void:
 		return
 	_reset_entry_form()
 	_refresh_all()
-	_notice("단어 변경 내용을 저장했어요." if editing else "단어를 추가했어요.", GREEN)
+	_notice(UI.text("단어 변경 내용을 저장했어요.") if editing else UI.text("단어를 추가했어요."), GREEN)
 	_word.grab_focus()
 
 
@@ -312,14 +315,14 @@ func _remove_word(index: int) -> void:
 	elif _edit_index > index:
 		_edit_index -= 1
 	_refresh_all()
-	_notice("단어를 삭제했어요.", GREEN)
+	_notice(UI.text("단어를 삭제했어요."), GREEN)
 
 
 func _reset_entry_form() -> void:
 	_edit_index = -1
 	_word.clear()
 	_meaning.clear()
-	_save_entry.text = "단어 추가"
+	_save_entry.text = UI.text("단어 추가")
 	_cancel_edit.hide()
 
 
@@ -335,7 +338,7 @@ func _notice(value: String, tint := MUTED) -> void:
 
 
 func _notice_store_error() -> void:
-	_notice(_store.last_error if not _store.last_error.is_empty() else "변경 내용을 저장하지 못했어요.", RED)
+	_notice(_store.last_error if not _store.last_error.is_empty() else UI.text("변경 내용을 저장하지 못했어요."), RED)
 
 
 func _clear_rows(rows: VBoxContainer) -> void:
@@ -396,7 +399,7 @@ func _make_input(node_name: String, placeholder: String) -> LineEdit:
 
 
 func _button(node_name: String, value: String, action: Callable, floor_size := Vector2(0, 38),
-		primary := false, danger := false) -> Button:
+		primary := false, danger := false, menu_click := true) -> Button:
 	var control := Button.new()
 	control.name = node_name
 	control.text = value
@@ -413,6 +416,8 @@ func _button(node_name: String, value: String, action: Callable, floor_size := V
 	var focus := _panel_style(Color.TRANSPARENT, GOLD, 8, 7)
 	focus.set_border_width_all(2)
 	control.add_theme_stylebox_override("focus", focus)
+	if menu_click:
+		control.pressed.connect(menu_clicked.emit)
 	control.pressed.connect(action)
 	return control
 

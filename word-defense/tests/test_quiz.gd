@@ -1,12 +1,14 @@
 extends SceneTree
 
 const QuizBank = preload("res://game/quiz_bank.gd")
+const Course = preload("res://game/course.gd")
 var failures := 0
 
 
 func _initialize() -> void:
 	var bank := QuizBank.new(12345)
-	_check(bank.entries.size() == 26, "26 Vietnamese words are bundled")
+	_check(bank.entries.size() > 810 and bank.entries.size() == int(Course.data.stages.back().unlockThrough),
+		"the final Vietnamese review includes all original and extension words")
 	_check(bank.unlocked_count == 8, "initially eight words are open")
 	for mode in ["meaning", "listening", "cloze", "reverse"]:
 		var previous := ""
@@ -57,7 +59,8 @@ func _initialize() -> void:
 		bank.record(question, true)
 		newly_tested = newly_tested or question.id == unlocked[0].id or question.id == unlocked[1].id
 	_check(newly_tested, "new words enter the rotating question pool")
-	_check(bank.unlock_more(99).size() == 16 and bank.unlocked_count == 26, "unlock never exceeds pack size")
+	_check(bank.unlock_more(9999).size() == bank.entries.size() - 10 and bank.unlocked_count == bank.entries.size(), "unlock never exceeds pack size")
+	_test_expansion_words(bank)
 	if failures == 0:
 		print("QuizBank: all modes, Vietnamese tones, choice audio, unlocks, and spaced retries verified.")
 	quit(1 if failures else 0)
@@ -68,6 +71,38 @@ func _has_open_word(bank: DefenseQuizBank, question_id: String) -> bool:
 		if bank.entries[index].id == question_id:
 			return true
 	return false
+
+
+func _test_expansion_words(bank: DefenseQuizBank) -> void:
+	var phrase_index := -1
+	bank.set_stage_focus([])
+	var unfocused := bank._tone_candidates()
+	for index in range(810, bank.entries.size()):
+		var card := bank.entries[index]
+		_check(ResourceLoader.exists(card.audio), "each extension word has its own pronunciation: " + card.id)
+		if phrase_index < 0 and not unfocused.has(index) and QuizBank._syllable_parts(card.word).size() > 1:
+			phrase_index = index
+		if not card.cloze.is_empty():
+			_check(String(card.cloze).replace("_____", card.word).nocasecmp_to(card.example) == 0,
+				"the cloze answer reconstructs the real example: " + card.word)
+	_check(phrase_index >= 0, "the extension includes phrases normally omitted when single words cover all six tones")
+	if phrase_index < 0:
+		return
+	var phrase := bank.entries[phrase_index]
+	bank.set_stage_focus([phrase.id])
+	var eligible := bank._tone_candidates()
+	_check(eligible.has(phrase_index), "a change of focus adds a phrase to the tone pool even without a vocabulary unlock")
+	var found := false
+	for attempt in 12:
+		var question := bank.make_question("tone")
+		if question.id == phrase.id:
+			_check(question.audio == phrase.audio and question.options.size() in [2, 6]
+				and question.options[question.answer_index] == phrase.word, "the focused phrase plays its own recording with legal spellings")
+			found = true
+			break
+	_check(found, "the crossbow actually serves the newly focused phrase")
+	bank.set_stage_focus([])
+	_check(not bank._tone_candidates().has(phrase_index), "clearing focus restores normal tone review")
 
 
 func _test_choice_audio() -> void:
@@ -167,7 +202,7 @@ func _test_tones() -> void:
 	_check(seen.size() == 6, "the initially unlocked words cover all six tones via phrase fallback")
 	_check(answer_slots.size() == 6, "shuffling can move the right answer to any slot")
 
-	bank.unlock_more(99)
+	bank.unlock_more(26 - bank.unlocked_count)
 	var eligible := bank._tone_candidates()
 	_check(not eligible.has(0) and not eligible.has(1) and eligible.has(2),
 		"unlocked single-syllable huyền and hỏi are preferred, but ngã still uses its phrase")
@@ -176,7 +211,9 @@ func _test_tones() -> void:
 		var parts := QuizBank._syllable_parts(word)
 		for selected in parts.size():
 			var profile := QuizBank._target_profile(parts, selected)
-			_check(not profile.is_empty(), "every bundled syllable has a tone profile in " + word)
+			if profile.is_empty():
+				_check(parts[selected].text in ["X-quang", "Wi-Fi"], "only loan tokens skip tone practice in " + word)
+				continue
 			var options := QuizBank._tone_spelling_options(word, profile)
 			_check(options.count(word) == 1 and options.size() == (2 if profile.checked else 6),
 				"every bundled syllable has one exact answer among its legal spellings in " + word)

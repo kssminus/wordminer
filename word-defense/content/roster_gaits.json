@@ -1,0 +1,11 @@
+{
+  "courier":   { "stride": 0.66, "lift": 0.083, "bob": 0.014, "sway": 0.014, "swing": 0.050 },
+  "herbalist": { "stride": 0.38, "lift": 0.043, "bob": 0.009, "sway": 0.018, "swing": 0.029 },
+  "smith":     { "stride": 0.44, "lift": 0.048, "bob": 0.016, "sway": 0.023, "swing": 0.027 },
+  "ferryman":  { "stride": 0.46, "lift": 0.056, "bob": 0.010, "sway": 0.017, "swing": 0.032 },
+  "pilgrim":   { "stride": 0.40, "lift": 0.041, "bob": 0.009, "sway": 0.020, "swing": 0.038 },
+  "banshee":   { "stride": 0.51, "lift": 0.066, "bob": 0.010, "sway": 0.025, "swing": 0.045 },
+  "matriarch": { "stride": 0.34, "lift": 0.036, "bob": 0.008, "sway": 0.017, "swing": 0.030 },
+  "warden":    { "stride": 0.37, "lift": 0.045, "bob": 0.017, "sway": 0.019, "swing": 0.027 },
+  "staglord":  { "stride": 0.55, "lift": 0.072, "bob": 0.014, "sway": 0.024, "swing": 0.038 }
+}

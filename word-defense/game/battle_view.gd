@@ -2,7 +2,13 @@ class_name DefenseBattleView
 extends Control
 ## Procedural 2D stage. World coordinates are presentation-only; the model owns hits.
 
+const UI = preload("res://game/interface_text.gd")
 const AudioFeedback = preload("res://game/feedback_audio.gd")
+const GroundedGait = preload("res://game/grounded_gait.gd")
+const RosterMotion = preload("res://game/roster_motion.gd")
+const BipedWalk = preload("res://game/biped_walk.gd")
+const ArenaAtmosphere = preload("res://game/arena_atmosphere.gd")
+const CombatVisuals = preload("res://game/combat_visuals.gd")
 const BOARD := Vector2(1000.0, 420.0)
 const WALL_X := 158.0
 const SPAWN_X := 978.0
@@ -13,9 +19,21 @@ const EMPLACEMENT_MUZZLES := {
 	"sling": Vector2(153.0, 185.0),
 	"crossbow": Vector2(187.0, 239.0),
 }
+const EMPLACEMENT_GAUGES := {
+	"bow": Vector2(109.0, 150.0),
+	"sling": Vector2(108.0, 218.0),
+	"crossbow": Vector2(131.0, 271.0),
+}
 const FALLBACK_MUZZLE := Vector2(146.0, 256.0)
 const EMPLACEMENT_KICK := {"bow": 3.1, "sling": 3.8, "crossbow": 5.1}
+# Board-space heights leave the tallest antlers beneath the boss HUD even in the back row.
+const BOSS_HEIGHTS := [140.0, 160.0, 180.0, 200.0, 220.0]
+const ENEMY_HEIGHTS := {"dog": 45.0, "runner": 83.0, "courier": 83.0, "herbalist": 89.0,
+	"smith": 99.0, "ferryman": 99.0, "pilgrim": 88.0, "armor": 99.0, "shield": 100.0}
 const RECOIL_TIME := 0.23
+const HIT_RECOIL_TIME := 0.22
+const ENEMY_LUNGE_TIME := 0.25
+const CROWD_DEPTHS := [-7.0, -3.5, 0.0, 3.5, 7.0]
 const BATTLEMENT_LAMP := Vector2(67.0, 215.0)
 const AMMO_MARK := Vector2(94.0, 217.0)
 const BARRICADE_X := 0.18
@@ -40,10 +58,9 @@ const LEVEL_BURSTS := [
 	[Vector2(934.0, 212.0), 0.98, 0.20, 0.85, LEVEL_LILAC, LEVEL_ROSE],
 	[Vector2(153.0, 128.0), 1.17, 0.24, 0.96, LEVEL_GOLD, LEVEL_MINT],
 ]
-const WALK_FRAME_COUNT := 6
-# Distance along the road for a full cycle, in logical board pixels.
-const GAIT_STRIDE := {"walker": 25.0, "runner": 22.0, "armor": 32.0, "dog": 23.0,
-	"shield": 33.0, "bear": 29.0, "boss": 46.0}
+const WALK_FRAME_COUNT := 12
+const MOBILE_WALK_GRID := 6
+const MOBILE_WALK_GUTTER := 3.0
 const ENEMY_SPRITES := {
 	"walker": preload("res://assets/arena/walker-1.png"),
 	"runner": preload("res://assets/arena/runner-1.png"),
@@ -66,6 +83,9 @@ var _traps: Dictionary = {}
 var _shots: Array[Dictionary] = []
 var _effects: Array[Dictionary] = []
 var _hurt: Dictionary = {}
+var _hit_force: Dictionary = {}
+var _attack_lunge: Dictionary = {}
+var _boss_active := false
 var _wall_hp := 1
 var _max_wall_hp := 1
 var _clock := 0.0
@@ -78,40 +98,57 @@ var _barricade_hit_time := 0.0
 var _barricade_repair_time := 0.0
 var _emplacement_levels := {"bow": 1, "sling": 1, "crossbow": 0}
 var _emplacement_ammo := {"bow": 1, "sling": 1, "crossbow": 0}
+var _emplacement_cooldown := {"bow": 1.0, "sling": 1.0, "crossbow": 0.0}
 var _emplacement_recoil := {"bow": 0.0, "sling": 0.0, "crossbow": 0.0}
 var _walk_frames: Dictionary = {}
+var _mobile_walk_frames: Dictionary = {}
+
+
+# All art uses one camera scale. Wider fields reveal more road, taller ones more sky.
+var _world := Rect2(Vector2.ZERO, BOARD)
+var _zoom := 1.0
+var _backdrop: TwilightBackdrop
 
 
 class TwilightBackdrop extends Control:
-	const BASE := Vector2(1000.0, 420.0)
 	const VALLEY = preload("res://assets/arena/twilight-valley.jpg")
 	var route_y := 302.0
+	var world := Rect2(0, 0, 1000, 420)
+	var zoom := 1.0
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		draw_set_transform(Vector2.ZERO, 0.0, size / BASE)
+		draw_set_transform(-world.position * zoom, 0.0, Vector2.ONE * zoom)
 		_sky()
 		_terrain()
 		_rampart()
 
 	func _sky() -> void:
-		draw_texture_rect(VALLEY, Rect2(0, 0, 1000, 208), false)
+		var sky := Rect2(world.position, Vector2(world.size.x, 200.0 - world.position.y))
+		var region := sky_region(sky.size)
+		draw_texture_rect_region(VALLEY, sky, region)
 		# Fog makes the painting meet the playable foreground without a hard horizon.
 		for band in 18:
 			var fade := smoothstep(0.0, 1.0, band / 17.0)
-			draw_rect(Rect2(0, 163.0 + band * 1.8, 1000, 2.0), Color("#222d35", fade))
+			draw_rect(Rect2(0, 163.0 + band * 1.8, world.size.x, 2.0), Color("#222d35", fade))
+
+	# Favor the painted moon in the upper right when a tall viewport crops the sides.
+	static func sky_region(destination: Vector2) -> Rect2:
+		var original: Vector2 = VALLEY.get_size()
+		var crop := destination / maxf(destination.x / original.x, destination.y / original.y)
+		return Rect2((original - crop) * Vector2(0.96, 0.025), crop)
 
 	func _terrain() -> void:
-		draw_rect(Rect2(0, 193, 1000, 227), Color("#222d35"))
+		draw_rect(Rect2(0, 193, world.size.x, 227), Color("#222d35"))
 		# The road narrows towards the valley. No horizontal divider or selectable lane markers.
 		var upper := PackedVector2Array()
 		var lower := PackedVector2Array()
 		for i in 23:
 			var t := i / 22.0
-			var x := lerpf(126.0, 1002.0, t)
+			var x := lerpf(126.0, world.end.x + 2.0, t)
 			var half_width := lerpf(57.0, 43.0, t)
 			upper.push_back(Vector2(x, route_y - half_width + sin(i * 1.7) * 2.6))
 			lower.push_back(Vector2(x, route_y + half_width + sin(i * 1.1 + 0.8) * 2.9))
@@ -121,11 +158,12 @@ class TwilightBackdrop extends Control:
 		draw_colored_polygon(outline, Color("#584d42"))
 		draw_polyline(upper, Color("#8a775d"), 2.3, true)
 		draw_polyline(lower, Color("#343937"), 4.2, true)
-		_poly([Vector2(130, route_y + 13), Vector2(1000, route_y + 9),
-			Vector2(1000, route_y + 38), Vector2(130, route_y + 49)], Color("#4f4640"))
+		_poly([Vector2(130, route_y + 13), Vector2(world.end.x, route_y + 9),
+			Vector2(world.end.x, route_y + 38), Vector2(130, route_y + 49)], Color("#4f4640"))
 		# Individual irregular cobbles instead of a continuous stripe across the stream.
-		for i in 96:
-			var x := float(130 + (i * 173 + i * i * 13) % 859)
+		var cobble_span := maxi(1, int(world.end.x - 141.0))
+		for i in ceili(cobble_span * 96.0 / 859.0):
+			var x := float(130 + (i * 173 + i * i * 13) % cobble_span)
 			var y := route_y - 34.0 + float((i * 57 + i * i * 17) % 70)
 			var center := Vector2(x, y)
 			var width := 2.0 + float((i * 17) % 15)
@@ -133,18 +171,19 @@ class TwilightBackdrop extends Control:
 			_poly([center - Vector2(width * 0.5, 0), center - Vector2(width * 0.2, rise),
 				center + Vector2(width * 0.36, -rise * 0.75), center + Vector2(width * 0.52, 1.0),
 				center + Vector2(width * 0.08, rise)], Color(0.85, 0.73, 0.57, 0.08 + (i % 5) * 0.023))
-		for i in 27:
-			var t := i / 26.0
-			var x := lerpf(154.0, 992.0, t) + (i * 9) % 11
+		var tufts := ceili(world.size.x / 37.5)
+		for i in tufts:
+			var t := float(i) / (tufts - 1)
+			var x := lerpf(154.0, world.end.x - 8.0, t) + (i * 9) % 11
 			var half_width := lerpf(57.0, 43.0, t)
 			_grass(x, route_y - half_width - 7.0 - (i * 7) % 20, i * 31)
 			_grass(x + 4, route_y + half_width + 7.0 + (i * 11) % 30, i * 17)
 		for i in 15:
 			var x := float(170 + i * 57 + (i * 9) % 11)
 			_grass(x, 199 + (i * 17) % 23, i * 11)
-		draw_rect(Rect2(0, 409, 1000, 11), Color("#1b2632"))
-		draw_line(Vector2(0, 408), Vector2(1000, 408), Color("#25343e"), 2.0)
-		for i in 12:
+		draw_rect(Rect2(0, 409, world.size.x, 11), Color("#1b2632"))
+		draw_line(Vector2(0, 408), Vector2(world.end.x, 408), Color("#25343e"), 2.0)
+		for i in ceili((world.end.x - 211.0) / 72.0):
 			var x := float(211 + i * 72)
 			draw_line(Vector2(x, 393), Vector2(x + 24, 393), Color(0.46, 0.55, 0.49, 0.17), 1.0)
 
@@ -227,35 +266,92 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	_load_walk_frames()
-	var backdrop := TwilightBackdrop.new()
-	backdrop.route_y = ROUTE_Y
+	if OS.has_feature("android"):
+		_load_mobile_walk_frames()
+	_backdrop = TwilightBackdrop.new()
+	_backdrop.route_y = ROUTE_Y
 	# The backdrop is drawn behind this Control and redrawn only when resized.
-	backdrop.show_behind_parent = true
-	add_child(backdrop)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop.show_behind_parent = true
+	add_child(_backdrop)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_audio = AudioFeedback.new()
 	add_child(_audio)
 	_audio.set_enabled(sound_enabled)
-	resized.connect(queue_redraw)
+	resized.connect(_resize_arena)
+	_resize_arena()
+
+
+func _resize_arena() -> void:
+	if size.x < 1.0 or size.y < 1.0:
+		return
+	_zoom = minf(size.x / BOARD.x, size.y / BOARD.y)
+	var extent := size / _zoom
+	_world = Rect2(Vector2(0, BOARD.y - extent.y), extent)
+	_backdrop.zoom = _zoom
+	_backdrop.world = _world
+	_backdrop.queue_redraw()
+	queue_redraw()
 
 
 func _load_walk_frames() -> void:
 	for kind in ENEMY_SPRITES:
-		var path := "res://assets/arena/walk/%s.png" % kind
+		var frames := _read_walk_atlas("res://assets/arena/walk_smooth/%s.png" % kind, WALK_FRAME_COUNT)
+		if frames.is_empty():
+			frames = _read_walk_atlas("res://assets/arena/walk/%s.png" % kind, 6)
+		if not frames.is_empty():
+			_walk_frames[kind] = frames
+
+
+func _read_walk_atlas(path: String, count: int) -> Array[AtlasTexture]:
+	var frames: Array[AtlasTexture] = []
+	if not ResourceLoader.exists(path, "Texture2D"):
+		return frames
+	var atlas := ResourceLoader.load(path, "Texture2D") as Texture2D
+	if atlas == null or atlas.get_width() < count or atlas.get_width() % count != 0:
+		return frames
+	var cell_size := Vector2(float(atlas.get_width()) / count, atlas.get_height())
+	for frame_index in count:
+		var frame := AtlasTexture.new()
+		frame.atlas = atlas
+		frame.region = Rect2(Vector2(cell_size.x * frame_index, 0), cell_size)
+		frame.filter_clip = true
+		frames.append(frame)
+	return frames
+
+
+func _load_mobile_walk_frames() -> void:
+	for kind in ENEMY_SPRITES:
+		if not BipedWalk.supports(kind):
+			continue
+		var path := "res://assets/arena/walk_mobile/%s.png" % kind
 		if not ResourceLoader.exists(path, "Texture2D"):
 			continue
 		var atlas := ResourceLoader.load(path, "Texture2D") as Texture2D
-		if atlas == null or atlas.get_width() < WALK_FRAME_COUNT or atlas.get_width() % WALK_FRAME_COUNT != 0:
+		if atlas == null or atlas.get_width() % MOBILE_WALK_GRID != 0 or atlas.get_height() % MOBILE_WALK_GRID != 0:
 			continue
-		var cell_size := Vector2(float(atlas.get_width()) / WALK_FRAME_COUNT, atlas.get_height())
+		var cell := atlas.get_size() / float(MOBILE_WALK_GRID)
+		if minf(cell.x, cell.y) <= MOBILE_WALK_GUTTER * 2.0:
+			continue
 		var frames: Array[AtlasTexture] = []
-		for frame_index in WALK_FRAME_COUNT:
+		for i in MOBILE_WALK_GRID * MOBILE_WALK_GRID:
 			var frame := AtlasTexture.new()
 			frame.atlas = atlas
-			frame.region = Rect2(Vector2(cell_size.x * frame_index, 0), cell_size)
+			frame.region = Rect2(Vector2(i % MOBILE_WALK_GRID, floori(float(i) / MOBILE_WALK_GRID)) * cell, cell)
 			frame.filter_clip = true
 			frames.append(frame)
-		_walk_frames[kind] = frames
+		_mobile_walk_frames[kind] = frames
+
+
+# Keep only the new atlases needed for this wave, especially on 32-bit tablets.
+func prepare_wave_art(kinds: Array[String]) -> void:
+	for kind in _walk_frames.keys():
+		if RosterMotion.supports(kind) and kind not in kinds:
+			_walk_frames.erase(kind)
+	for kind in kinds:
+		if RosterMotion.supports(kind) and not _walk_frames.has(kind):
+			var frames := RosterMotion.load_frames(kind)
+			if not frames.is_empty():
+				_walk_frames[kind] = frames
 
 
 func get_gait_frame_count(kind: String) -> int:
@@ -267,15 +363,23 @@ func get_gait_frame_count(kind: String) -> int:
 func gait_frame_index(kind: String, x: float, id: int, count: int = WALK_FRAME_COUNT) -> int:
 	if reduced_motion or count <= 1:
 		return 0
-	var stride: float = GAIT_STRIDE.get(kind, GAIT_STRIDE["walker"])
-	var travel := (1.0 - clampf(x, 0.0, 1.0)) * (SPAWN_X - WALL_X)
+	return GroundedGait.frame_index(_gait_cycles(kind, x, id), count)
+
+
+func _gait_cycles(kind: String, x: float, id: int) -> float:
+	var first: Texture2D = _walk_frames[kind][0] if _walk_frames.has(kind) else ENEMY_SPRITES.get(kind, ENEMY_SPRITES["walker"])
+	var fraction := RosterMotion.stride_fraction(kind) if RosterMotion.supports(kind) else GroundedGait.stride_fraction(kind)
+	var stride := maxf(1.0, fraction * _zombie_width(kind, first))
+	var travel := (1.0 - clampf(x, 0.0, 1.0)) * (_lane_point(_at(1.0)).x - WALL_X)
 	# Position, not animation time, drives the feet. A stun or a paused quiz
 	# leaves x alone, so a planted contact pose never snaps to a different one.
-	return posmod(floori(travel / stride * count) + posmod(id * 5, count), count)
+	return travel / stride + posmod(id * 5, WALK_FRAME_COUNT) / float(WALK_FRAME_COUNT)
 
 
 func _process(delta: float) -> void:
 	_clock += minf(delta, 0.05)
+	if not is_visible_in_tree():
+		return
 	_shake = move_toward(_shake, 0.0, delta * 23.0)
 	_barricade_hit_time = maxf(0.0, _barricade_hit_time - delta)
 	_barricade_repair_time = maxf(0.0, _barricade_repair_time - delta)
@@ -287,10 +391,12 @@ func _process(delta: float) -> void:
 			_celebration_age = -1.0
 	for i in range(_shots.size() - 1, -1, -1):
 		var shot := _shots[i]
-		shot["age"] = float(shot["age"]) + delta
-		# The model controls contact. Keep the projectile at its endpoint until the hit is reported.
-		if float(shot["age"]) > float(shot["flight"]) * 3.8 + 0.22:
-			_shots.remove_at(i)
+		# Standalone visual probes can emit a shot without a model identifier.
+		# Real shots synchronize from the model rather than running a second timer.
+		if int(shot["shot_id"]) < 0:
+			shot["age"] = float(shot["age"]) + delta
+			if float(shot["age"]) > float(shot["flight"]):
+				_shots.remove_at(i)
 	for i in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[i]
 		effect["age"] = float(effect["age"]) + delta
@@ -300,14 +406,26 @@ func _process(delta: float) -> void:
 		var remaining := float(_hurt[id]) - delta
 		if remaining <= 0.0:
 			_hurt.erase(id)
+			_hit_force.erase(id)
 		else:
 			_hurt[id] = remaining
+	for id in _attack_lunge.keys():
+		var remaining := float(_attack_lunge[id]) - delta
+		if remaining <= 0.0:
+			_attack_lunge.erase(id)
+		else:
+			_attack_lunge[id] = remaining
 	queue_redraw()
 
 
 func set_state(enemies: Array[Dictionary], _lane: int, traps: Dictionary, wall_hp: int, max_wall_hp: int,
 		barricade_hp: int = BARRICADE_MAX_HP, barricade_max_hp: int = BARRICADE_MAX_HP) -> void:
 	_enemies = enemies
+	_boss_active = false
+	for enemy in _enemies:
+		if DefenseBattle.is_boss_kind(enemy["kind"]):
+			_boss_active = true
+			break
 	_traps = traps
 	_wall_hp = wall_hp
 	_max_wall_hp = maxi(1, max_wall_hp)
@@ -315,12 +433,42 @@ func set_state(enemies: Array[Dictionary], _lane: int, traps: Dictionary, wall_h
 	_barricade_hp = clampi(barricade_hp, 0, _barricade_max_hp)
 
 
-func set_emplacements(weapons: Dictionary) -> void:
+func sync_projectile_flight(in_flight: Array[Dictionary]) -> void:
+	if _shots.is_empty():
+		return
+	var time_left := {}
+	for shot in in_flight:
+		time_left[int(shot["shot_id"])] = float(shot["remaining"])
+	var targets := {}
+	for enemy in _enemies:
+		var id := int(enemy["id"])
+		targets[id] = _body_target(_foe_feet(float(enemy["x"]), id), String(enemy["kind"]))
+	for i in range(_shots.size() - 1, -1, -1):
+		var shot := _shots[i]
+		var shot_id := int(shot["shot_id"])
+		if shot_id < 0:
+			continue
+		if not time_left.has(shot_id):
+			# Its hit event already retired the shot, or it missed after the enemy fell.
+			_shots.remove_at(i)
+			continue
+		shot["age"] = clampf(float(shot["flight"]) - float(time_left[shot_id]), 0.0, float(shot["flight"]))
+		shot["target"] = targets.get(int(shot["enemy_id"]), shot["target"])
+
+
+func set_emplacements(weapons: Dictionary, cooldowns: Dictionary = {}) -> void:
 	for weapon in EMPLACEMENT_WEAPONS:
 		var state: Variant = weapons.get(weapon)
 		if state is Dictionary:
 			_emplacement_levels[weapon] = maxi(0, int(state.get("level", 0)))
 			_emplacement_ammo[weapon] = maxi(0, int(state.get("ammo", 0)))
+		_emplacement_cooldown[weapon] = clampf(float(cooldowns.get(weapon, 1.0)), 0.0, 1.0)
+
+
+func weapon_gauge_fill(weapon: String) -> float:
+	if not is_weapon_mounted(weapon) or int(_emplacement_ammo.get(weapon, 0)) <= 0:
+		return 0.0
+	return float(_emplacement_cooldown.get(weapon, 0.0))
 
 
 func is_weapon_mounted(weapon: String) -> bool:
@@ -336,6 +484,8 @@ func reset_feedback() -> void:
 	_shots.clear()
 	_effects.clear()
 	_hurt.clear()
+	_hit_force.clear()
+	_attack_lunge.clear()
 	_shake = 0.0
 	_celebration_age = -1.0
 	_barricade_x = BARRICADE_X
@@ -360,11 +510,32 @@ func _at(x: float) -> Vector2:
 	return Vector2(lerpf(WALL_X, SPAWN_X, x), ROUTE_Y)
 
 
+# Keep saved shots and impacts in design coordinates, even across a rotation.
+func _lane_point(point: Vector2) -> Vector2:
+	var distance := inverse_lerp(WALL_X, SPAWN_X, point.x)
+	return point + Vector2(distance * (_world.size.x - BOARD.x), 0)
+
+
+func _depth_slot(id: int) -> int:
+	return posmod(id * 3, CROWD_DEPTHS.size())
+
+
+func _foe_feet(x: float, id: int) -> Vector2:
+	# Stand across the width of the same road, not on different gameplay lanes.
+	var depth: float = CROWD_DEPTHS[_depth_slot(id)] if id >= 0 else 0.0
+	return _at(x) + Vector2(0.0, depth)
+
+
 func _target_at(feet: Vector2, enemy_id: int) -> Vector2:
 	for enemy in _enemies:
 		if int(enemy.get("id", -1)) == enemy_id:
-			return feet + Vector2(0, -_zombie_height(String(enemy.get("kind", "walker"))) * 0.54)
+			return _body_target(feet + Vector2(0.0, CROWD_DEPTHS[_depth_slot(enemy_id)]),
+				String(enemy.get("kind", "walker")))
 	return feet + Vector2(0, -46)
+
+
+func _body_target(feet: Vector2, kind: String) -> Vector2:
+	return feet + Vector2(0, -_zombie_height(kind) * 0.54)
 
 
 func _retire_projectile(weapon: String, event: Dictionary, enemy_id: int = -1) -> void:
@@ -392,6 +563,10 @@ func consume_event(event: Dictionary) -> void:
 	var at := _at(float(event.get("x", 0.0)))
 	var id := int(event.get("enemy_id", -1))
 	match String(event.get("type", "")):
+		"lost":
+			_play("game_over")
+		"wave_end":
+			_play("stage_clear" if event.get("stage_clear", false) else "wave_clear")
 		"fire":
 			var flight := maxf(0.06, float(event.get("flight", 0.16)))
 			var salvo_size := maxi(1, int(event.get("salvo_size", 1)))
@@ -406,26 +581,35 @@ func consume_event(event: Dictionary) -> void:
 				_add_effect("muzzle", origin, 0.19, weapon, str(salvo_size))
 				_play(weapon)
 		"hit":
-			_hurt[id] = 0.16
+			var damage := float(event.get("damage", 0.0))
+			var lethal := bool(event.get("lethal", false))
+			var material := _enemy_material(kind)
+			var stronger := weapon == "crossbow" or damage >= 2.4 or lethal
+			var feet := _foe_feet(float(event.get("x", 0.0)), id)
+			_hurt[id] = HIT_RECOIL_TIME
+			_hit_force[id] = _hit_impulse(kind, stronger)
 			if weapon != "trap":
 				_retire_projectile(weapon, event, id)
-				_play("metal_hit" if kind in ["armor", "shield", "boss"] else weapon + "_hit")
+				_play(_enemy_hit_sound(kind))
 				if not reduced_motion:
-					_shake = maxf(_shake, 1.50 if weapon == "crossbow" else 0.85)
-			_add_effect("spark", at + Vector2(0, -_zombie_height(kind) * 0.54), 0.27, weapon)
-			var damage := float(event.get("damage", 0.0))
+					_shake = maxf(_shake, 2.20 if stronger else 0.95)
+				_add_effect("impact", _body_target(feet, kind),
+					CombatVisuals.impact_duration(material, stronger), weapon, material, id, stronger)
 			if roundi(damage * 10.0) > 0:
-				_add_effect("damage", at + Vector2(12, -_zombie_height(kind) * 0.85), 0.56, weapon, _format_damage(damage))
-			if bool(event.get("lethal", false)):
-				_add_effect("collapse", at, _collapse_length(kind), weapon, kind, id)
+				_add_effect("damage", feet + Vector2(12, -_zombie_height(kind) * 0.85), 0.56, weapon,
+					_format_damage(damage), id, stronger)
+			if lethal:
+				var collapse := _add_effect("collapse", feet, _collapse_length(kind), weapon, kind, id)
+				if RosterMotion.supports(kind) and get_gait_frame_count(kind) > 0:
+					collapse["pose"] = _walk_sprite(kind, float(event["x"]), id)
 		"trap_trigger":
 			_add_effect("shock", at + Vector2(0, -6), 0.49, weapon)
 			if not reduced_motion:
 				_shake = maxf(_shake, 2.5)
-			_play("blast")
+			_play("trap_slow")
 		"spawn":
-			if kind == "boss":
-				_add_effect("spark", at + Vector2(-22.0, -128), 0.55, "crossbow")
+			if DefenseBattle.is_boss_kind(kind):
+				_add_effect("spark", at + Vector2(-22.0, -_zombie_height(kind) * 0.74), 0.55, "crossbow")
 				_play("boss_spawn")
 		"kill":
 			_add_effect("coin", at + Vector2(0, -20), 0.72, weapon, "+" + str(event.get("coins", 0)))
@@ -440,23 +624,27 @@ func consume_event(event: Dictionary) -> void:
 		"level_up":
 			_celebration_age = 0.0
 			_play("level_up")
+		"purchase", "upgrade":
+			_play(event["type"])
 		"barricade_hit":
 			_update_barricade_event(event)
 			_barricade_hit_time = 0.19
+			if id >= 0 and not reduced_motion:
+				_attack_lunge[id] = ENEMY_LUNGE_TIME
 			_add_effect("splinters", _at(_barricade_x), 0.30, "trap", "", id)
 			if _barricade_hp > 0:
-				_play("metal_hit")
+				_play("barricade_hit")
 		"barricade_broken":
 			_update_barricade_event(event)
 			_barricade_hp = 0
 			_barricade_hit_time = 0.0
 			_add_effect("splinters", _at(_barricade_x), 0.62, "trap", "broken", id)
-			_play("breach")
+			_play("barricade_break")
 		"barricade_repaired":
 			_update_barricade_event(event)
 			_barricade_repair_time = 0.62
 			_add_effect("repair", _at(_barricade_x), 0.64, "trap")
-			_play("ui")
+			_play("barricade_repair")
 		"breach":
 			_add_effect("breach", _at(0.0), 0.46, "trap")
 			if not reduced_motion:
@@ -467,6 +655,28 @@ func consume_event(event: Dictionary) -> void:
 func _play(key: String) -> void:
 	if is_instance_valid(_audio):
 		_audio.play(key)
+
+
+func _enemy_material(kind: String) -> String:
+	match kind:
+		"armor", "boss", "warden", "smith":
+			return "metal"
+		"shield":
+			return "wood"
+		_:
+			return "flesh"
+
+
+func _enemy_hit_sound(kind: String) -> String:
+	return _enemy_material(kind) + "_hit"
+
+
+func _hit_impulse(kind: String, strong: bool) -> Vector2:
+	var tier := DefenseBattle.boss_tier(kind)
+	var give: float = {"smith": 0.72, "armor": 0.67, "shield": 0.78, "bear": 0.56, "dog": 0.88}.get(kind, 1.0)
+	if tier > 0:
+		give = 0.56 - 0.04 * tier
+	return Vector2(11.5, -3.2) * give * (1.0 if strong else 0.55)
 
 
 func _format_damage(damage: float) -> String:
@@ -482,11 +692,14 @@ func _update_barricade_event(event: Dictionary) -> void:
 	_barricade_hp = clampi(int(event.get("hp", _barricade_hp)), 0, _barricade_max_hp)
 
 
-func _add_effect(type_name: String, at: Vector2, life: float, weapon: String, text: String = "", subject_id: int = -1) -> void:
+func _add_effect(type_name: String, at: Vector2, life: float, weapon: String, text: String = "",
+		subject_id: int = -1, stronger: bool = false) -> Dictionary:
 	if _effects.size() >= 64:
 		_effects.pop_front()
-	_effects.append({"type": type_name, "at": at, "age": 0.0, "life": life,
-		"weapon": weapon, "text": text, "subject_id": subject_id})
+	var effect := {"type": type_name, "at": at, "age": 0.0, "life": life,
+		"weapon": weapon, "text": text, "subject_id": subject_id, "stronger": stronger}
+	_effects.append(effect)
+	return effect
 
 
 func _show_ammo_gain(weapon: String, added: int) -> void:
@@ -501,28 +714,32 @@ func _show_ammo_gain(weapon: String, added: int) -> void:
 func _draw() -> void:
 	if size.x < 1.0 or size.y < 1.0:
 		return
-	var board_scale := size / BOARD
+	var board_scale := Vector2.ONE * _zoom
+	var origin := -_world.position * _zoom
 	var shake := Vector2.ZERO
 	if not reduced_motion and _shake > 0.0:
 		shake = Vector2(sin(_clock * 136.0), sin(_clock * 113.0 + 1.2)) * _shake * board_scale
-	draw_set_transform(shake, 0.0, board_scale)
+	draw_set_transform(origin + shake, 0.0, board_scale)
+	ArenaAtmosphere.draw_ambient(self, _clock, reduced_motion, _boss_active, _world.size.x)
 	var trap: Variant = _traps.get(0)
 	if trap is Dictionary:
-		_draw_trap(_at(float(trap.get("x", 0.26))))
+		_draw_trap(_lane_point(_at(float(trap.get("x", 0.26)))))
 	_draw_gate_lights()
 	_draw_emplacements()
 	_draw_barricade()
 	for effect in _effects:
 		if effect["type"] == "collapse":
 			_draw_effect(effect)
-	for enemy in _enemies:
-		_draw_enemy(enemy)
+	for row in CROWD_DEPTHS.size():
+		for enemy in _enemies:
+			if _depth_slot(int(enemy.get("id", 0))) == row:
+				_draw_enemy(enemy)
 	for shot in _shots:
 		_draw_projectile(shot)
 	for effect in _effects:
 		if effect["type"] != "collapse":
 			_draw_effect(effect)
-	draw_set_transform(Vector2.ZERO, 0.0, board_scale)
+	draw_set_transform(origin, 0.0, board_scale)
 	_draw_health()
 	_draw_boss_health()
 	_draw_level_up()
@@ -533,7 +750,7 @@ func _draw_level_up() -> void:
 		return
 	# The center stays clear for the decision modal. The fireworks are not in the camera-shake transform.
 	var left := Vector2(83.0, 132.0)
-	var right := Vector2(917.0, 125.0)
+	var right := Vector2(_world.end.x - 83.0, 125.0)
 	if reduced_motion:
 		_draw_quiet_celebration(left, LEVEL_GOLD)
 		_draw_quiet_celebration(right, LEVEL_MINT)
@@ -541,7 +758,10 @@ func _draw_level_up() -> void:
 	for index in LEVEL_BURSTS.size():
 		var burst: Array = LEVEL_BURSTS[index]
 		var airtime := float(burst[2])
-		_draw_party_burst(burst[0], burst[4], burst[5], _celebration_age - float(burst[1]) + airtime,
+		var position_value: Vector2 = burst[0]
+		if position_value.x > BOARD.x * 0.5:
+			position_value.x += _world.size.x - BOARD.x
+		_draw_party_burst(position_value, burst[4], burst[5], _celebration_age - float(burst[1]) + airtime,
 			float(burst[3]), 0.3 + index * 0.74, airtime)
 
 
@@ -640,6 +860,25 @@ func _draw_emplacements() -> void:
 				_draw_mounted_sling(position_value, loaded)
 			"crossbow":
 				_draw_mounted_crossbow(position_value, loaded)
+		_draw_cooldown_gauge(weapon, loaded)
+
+
+func _draw_cooldown_gauge(weapon: String, loaded: bool) -> void:
+	var at: Vector2 = EMPLACEMENT_GAUGES[weapon]
+	const TRACK := Vector2(48.0, 7.0)
+	var color := ARROW if weapon == "bow" else STONE if weapon == "sling" else BOLT
+	# Keep the indicator fixed to the platform during weapon recoil.
+	draw_rect(Rect2(at - Vector2(2, 2), TRACK + Vector2(4, 4)), Color("#121723"))
+	draw_rect(Rect2(at - Vector2.ONE, TRACK + Vector2(2, 2)), Color("#83735e"), false, 1.0)
+	draw_rect(Rect2(at, TRACK), Color("#363c45"))
+	var fill := weapon_gauge_fill(weapon)
+	if loaded and fill > 0.0:
+		var length := TRACK.x * fill
+		draw_rect(Rect2(at, Vector2(length, TRACK.y)), color.darkened(0.21 if fill < 1.0 else 0.0))
+		draw_line(at + Vector2(0, 1), at + Vector2(length, 1), color.lightened(0.32), 1.0)
+	elif not loaded:
+		# A stationary dash distinguishes no ammunition from freshly fired.
+		draw_rect(Rect2(at + Vector2(20, 3), Vector2(8, 1.5)), Color("#e39186"))
 
 
 func _draw_emplacement_mount(center: Vector2, width: float, stain: Color) -> void:
@@ -747,7 +986,7 @@ func _draw_trap(at: Vector2) -> void:
 
 
 func _draw_barricade() -> void:
-	var center := _at(_barricade_x)
+	var center := _lane_point(_at(_barricade_x))
 	if _barricade_hp <= 0:
 		_draw_barricade_remains(center)
 		return
@@ -776,7 +1015,7 @@ func _draw_barricade() -> void:
 	var tint := Color("#df805c").lerp(Color("#ecd495"), hp_fraction).lerp(LEVEL_MINT, repair * 0.72)
 	draw_rect(Rect2(bar, Vector2(width * hp_fraction, 5.0)), tint)
 	var font := get_theme_default_font()
-	_draw_float(font, bar + Vector2(0.0, -5.0), "바리케이드 %d/%d" % [_barricade_hp, _barricade_max_hp], tint, 13)
+	_draw_float(font, bar + Vector2(0.0, -5.0), UI.text("바리케이드 %d/%d") % [_barricade_hp, _barricade_max_hp], tint, 13)
 
 
 func _draw_barrier_stake(foot: Vector2, height: float, width: float, hit: float) -> void:
@@ -813,18 +1052,20 @@ func _draw_barricade_remains(center: Vector2) -> void:
 func _draw_enemy(enemy: Dictionary) -> void:
 	var id := int(enemy.get("id", 0))
 	var x := float(enemy.get("x", 0.0))
-	var position_value := _at(x)
+	var position_value := _lane_point(_foe_feet(x, id))
 	var kind := String(enemy.get("kind", "walker"))
-	var hurt := float(_hurt.get(id, 0.0)) / 0.16
+	var hurt := float(_hurt.get(id, 0.0)) / HIT_RECOIL_TIME
 	var stunned := float(enemy.get("stun", 0.0)) > 0.0
 	var slow_left := float(enemy.get("trap_slow", 0.0))
 	if slow_left > 0.0:
 		_draw_slow_status(position_value, kind, slow_left)
-	var recoil := Vector2(7.0 * hurt, -4.0 * hurt) if not reduced_motion else Vector2.ZERO
-	_draw_zombie(position_value, recoil, kind, x, id, hurt, 1.0)
+	var pose := _foe_reaction_pose(id)
+	_draw_zombie(position_value, Vector2(pose.x, pose.y), kind, x, id, hurt, 1.0, pose.z)
 	var hp := float(enemy.get("hp", 1))
 	var max_hp := maxf(1.0, float(enemy.get("max_hp", 1)))
-	var bar_width: float = {"dog": 36.0, "shield": 55.0, "bear": 64.0, "boss": 78.0, "armor": 54.0}.get(kind, 40.0)
+	var bar_width: float = {"dog": 36.0, "shield": 55.0, "bear": 64.0, "armor": 54.0}.get(kind, 40.0)
+	if DefenseBattle.is_boss_kind(kind):
+		bar_width = _zombie_height(kind) * 0.48
 	var above := position_value + Vector2(-bar_width * 0.5, -_zombie_height(kind) - 6.0)
 	draw_rect(Rect2(above - Vector2.ONE, Vector2(bar_width + 2.0, 6.0)), Color("#19242d"))
 	draw_rect(Rect2(above, Vector2(bar_width, 4.0)), Color("#39514c"))
@@ -835,6 +1076,18 @@ func _draw_enemy(enemy: Dictionary) -> void:
 			var glint := position_value + Vector2(-13.0 + i * 24.0, -_zombie_height(kind) + (i * 11) % 7)
 			draw_line(glint + Vector2(-3, 0), glint + Vector2(3, 0), STONE, 1.3, true)
 			draw_line(glint + Vector2(0, -3), glint + Vector2(0, 3), STONE, 1.3, true)
+
+
+func _foe_reaction_pose(id: int) -> Vector3:
+	if reduced_motion:
+		return Vector3.ZERO
+	var hurt := clampf(float(_hurt.get(id, 0.0)) / HIT_RECOIL_TIME, 0.0, 1.0)
+	var force: Vector2 = _hit_force.get(id, Vector2.ZERO)
+	var progress := 1.0 - hurt
+	var spring := minf(1.0, progress / 0.18) * pow(hurt, 1.8)
+	var attack := clampf(float(_attack_lunge.get(id, 0.0)) / ENEMY_LUNGE_TIME, 0.0, 1.0)
+	var commit := sin(PI * pow(1.0 - attack, 0.67)) if attack > 0.0 else 0.0
+	return Vector3(force.x * spring, force.y * spring, force.x * spring * 0.010 - commit * 0.125)
 
 
 func _draw_slow_status(feet: Vector2, kind: String, remaining: float) -> void:
@@ -852,30 +1105,39 @@ func _draw_slow_status(feet: Vector2, kind: String, remaining: float) -> void:
 
 
 func _zombie_height(kind: String) -> float:
-	return float({"dog": 45.0, "shield": 100.0, "bear": 90.0, "boss": 173.0, "armor": 99.0, "runner": 83.0}.get(kind, 90.0))
+	var tier := DefenseBattle.boss_tier(kind)
+	if tier > 0:
+		return BOSS_HEIGHTS[tier - 1]
+	return float(ENEMY_HEIGHTS.get(kind, 90.0))
 
 
 func _collapse_length(kind: String) -> float:
-	return float({"dog": 0.56, "bear": 0.75, "boss": 0.84}.get(kind, 0.65))
+	return float({"dog": 0.56, "bear": 0.75}.get(kind, 0.84 if DefenseBattle.is_boss_kind(kind) else 0.65))
 
 
-func _draw_collapse(p: Vector2, kind: String, t: float, subject_id: int) -> void:
+func _draw_collapse(p: Vector2, kind: String, t: float, subject_id: int, frame: AtlasTexture = null) -> void:
 	var sprite: Texture2D = ENEMY_SPRITES.get(kind, ENEMY_SPRITES["walker"])
+	var uv := Rect2(0.0, 0.0, 1.0, 1.0)
+	var sole := 1.0
+	if frame != null:
+		sprite = frame
+		uv = Rect2((frame.region.position + Vector2.ONE * 0.5) / frame.atlas.get_size(),
+			(frame.region.size - Vector2.ONE) / frame.atlas.get_size())
+		sole = RosterMotion.SOLE_Y
 	var image_size := sprite.get_size()
 	var height := _zombie_height(kind)
 	var width := height * image_size.x / maxf(image_size.y, 1.0)
-	var axis_scale := size / BOARD
-	var x_correction := axis_scale.y / maxf(axis_scale.x, 0.01)
 	var is_quadruped := kind in ["dog", "bear"]
-	var heavy := kind in ["bear", "boss"]
+	var heavy := kind == "bear" or DefenseBattle.is_boss_kind(kind)
 	var collapse := smoothstep(0.07 if heavy else 0.0, 0.58 if heavy else 0.45, t)
 	var contact := 0.40 if heavy else 0.32
 	var fade := 1.0 - smoothstep(0.51 if heavy else 0.45, 0.95, t)
 	var feet := p + Vector2(0, 1.5)
+	var paint_texture := (sprite as AtlasTexture).atlas if sprite is AtlasTexture else sprite
 	# Keep the feet on the collision point. The legs give in first, then the
 	# torso folds at the cropped waist or animal shoulder rather than sliding.
 	var split := float({"dog": 0.57, "bear": 0.62, "boss": 0.65, "shield": 0.66}.get(kind, 0.64))
-	var shadow_width := width * x_correction * lerpf(0.37, 0.48, collapse)
+	var shadow_width := width * lerpf(0.37, 0.48, collapse)
 	draw_line(feet + Vector2(-shadow_width, 1), feet + Vector2(shadow_width, 1.0), Color("#151c25", fade * 0.52), 5.0, true)
 	if fade > 0.0:
 		var tint := Color(1.11, 1.07, 1.03, fade)
@@ -888,25 +1150,27 @@ func _draw_collapse(p: Vector2, kind: String, t: float, subject_id: int) -> void
 		for i in rows.size() - 1:
 			var a: float = rows[i]
 			var b: float = rows[i + 1]
-			var from := _collapse_row(feet, a, split, height, x_correction, lower_scale, upper_scale, top_fold)
-			var to := _collapse_row(feet, b, split, height, x_correction, lower_scale, upper_scale, top_fold)
-			var half_width := Vector2(width * x_correction * 0.5, 0.0)
+			var from := _collapse_row(feet, a / sole, split, height * sole, lower_scale, upper_scale, top_fold)
+			var to := _collapse_row(feet, b / sole, split, height * sole, lower_scale, upper_scale, top_fold)
+			var half_width := Vector2(width * 0.5, 0.0)
 			draw_polygon(PackedVector2Array([from - half_width, from + half_width, to + half_width, to - half_width]),
-				PackedColorArray([tint]), PackedVector2Array([Vector2(0, a), Vector2(1, a), Vector2(1, b), Vector2(0, b)]), sprite)
+				PackedColorArray([tint]), PackedVector2Array([uv.position + Vector2(0, a * uv.size.y),
+					uv.position + Vector2(uv.size.x, a * uv.size.y), uv.position + Vector2(uv.size.x, b * uv.size.y),
+					uv.position + Vector2(0, b * uv.size.y)]), paint_texture)
 	if t >= contact:
 		var dust_time := (t - contact) / (1.0 - contact)
-		_draw_dust(feet + Vector2(-height * 0.16 * x_correction, 1.0), dust_time, width * x_correction,
-			kind == "boss", subject_id)
+		_draw_dust(feet + Vector2(-height * 0.16, 1.0), dust_time, width,
+			DefenseBattle.is_boss_kind(kind), subject_id)
 
 
-func _collapse_row(feet: Vector2, fraction: float, split: float, height: float, x_correction: float,
+func _collapse_row(feet: Vector2, fraction: float, split: float, height: float,
 		lower_scale: float, upper_scale: float, top_fold: float) -> Vector2:
 	if fraction >= split:
 		var leg := 1.0 - fraction
-		return feet - Vector2(height * top_fold * x_correction * leg * 0.17, height * leg * lower_scale)
+		return feet - Vector2(height * top_fold * leg * 0.17, height * leg * lower_scale)
 	var upper := split - fraction
 	var bend := 0.17 * (1.0 - split) + upper * (0.85 + upper * 0.20)
-	return feet - Vector2(height * top_fold * x_correction * bend,
+	return feet - Vector2(height * top_fold * bend,
 		height * ((1.0 - split) * lower_scale + upper * upper_scale))
 
 
@@ -938,35 +1202,109 @@ func _walk_sprite(kind: String, x: float, id: int) -> Texture2D:
 	return frames[gait_frame_index(kind, x, id, frames.size())]
 
 
-func _draw_zombie(p: Vector2, recoil: Vector2, kind: String, x: float, id: int, hit: float, alpha: float) -> void:
-	var sprite := _walk_sprite(kind, x, id)
+func _zombie_width(kind: String, sprite: Texture2D) -> float:
+	return _zombie_height(kind) * sprite.get_width() / maxf(sprite.get_height(), 1.0)
+
+
+func _draw_zombie(p: Vector2, recoil: Vector2, kind: String, x: float, id: int, hit: float, alpha: float,
+		reaction_lean: float = 0.0) -> void:
+	var count := get_gait_frame_count(kind)
+	var sprite: Texture2D
+	var cycles := 0.0
+	var shape := Vector3(0.0, 1.0, 0.0)
+	var roster_frame := RosterMotion.supports(kind) and count > 0
+	if roster_frame:
+		sprite = _walk_sprite(kind, x, id)
+		shape.y = RosterMotion.SOLE_Y
+	elif count == WALK_FRAME_COUNT or count == 6:
+		cycles = 0.0 if reduced_motion else _gait_cycles(kind, x, id)
+		shape = GroundedGait.sample(kind, cycles, count)
+		sprite = _walk_frames[kind][int(shape.x)]
+	else:
+		sprite = ENEMY_SPRITES.get(kind, ENEMY_SPRITES["walker"])
 	var height := _zombie_height(kind)
-	# The scene can expand horizontally on a phone or vertically on a tablet.
-	# Invert that stretch for the painted characters so they never get flattened.
-	var axis_scale := size / BOARD
-	var ratio := float(sprite.get_width()) / maxf(sprite.get_height(), 1.0)
-	var width := height * ratio * (axis_scale.y / maxf(axis_scale.x, 0.01))
+	var width := _zombie_width(kind, sprite)
 	var feet := p + recoil
 	var shadow_width := width * 0.37
 	draw_line(p + Vector2(-shadow_width, 1.0), p + Vector2(shadow_width, 1.0),
 		Color(0.03, 0.05, 0.10, alpha * 0.62), 5.0, true)
 	var flash := clampf(hit, 0.0, 1.0)
 	var tint := Color(1.16 + flash * 0.42, 1.12 + flash * 0.27, 1.10 + flash * 0.14, alpha)
-	draw_texture_rect(sprite,
-		Rect2(feet + Vector2(-width * 0.5, -height + 1.5), Vector2(width, height)), false, tint)
+	var rect := Rect2(feet + Vector2(-width * 0.5, -height * shape.y + 1.5), Vector2(width, height))
+	if roster_frame:
+		_draw_biped_frame(sprite as AtlasTexture, rect, tint, reaction_lean)
+	elif not reduced_motion and count == WALK_FRAME_COUNT and BipedWalk.supports(kind):
+		rect.position.y = feet.y - height * BipedWalk.SOLE_Y + 1.5
+		if _mobile_walk_frames.has(kind):
+			var frames: Array[AtlasTexture] = _mobile_walk_frames[kind]
+			var frame := frames[GroundedGait.frame_index(cycles, frames.size())]
+			_draw_mobile_biped(frame, rect, tint, reaction_lean)
+		else:
+			var frame := sprite as AtlasTexture
+			BipedWalk.draw_legs(self, kind, rect, cycles, tint)
+			BipedWalk.draw_torso(self, kind, rect, frame, tint, cycles, reaction_lean)
+	elif absf(shape.z) > 0.001:
+		var split := 0.64 if kind == "dog" or kind == "bear" else 0.62
+		var shift := clampf(shape.z * width, -11.0, 11.0) * (1.0 - split) / (shape.y - split)
+		_draw_planted_sprite(sprite as AtlasTexture, rect, split, shift, tint)
+	else:
+		draw_texture_rect(sprite, rect, false, tint)
+
+
+func _draw_mobile_biped(frame: AtlasTexture, rect: Rect2, tint: Color, lean: float) -> void:
+	var nominal := frame.region.size - Vector2.ONE * (MOBILE_WALK_GUTTER * 2.0)
+	var pad := rect.size / nominal * MOBILE_WALK_GUTTER
+	var box := Rect2(rect.position - pad, rect.size + pad * 2.0)
+	_draw_biped_frame(frame, box, tint, lean)
+
+
+func _draw_biped_frame(frame: AtlasTexture, box: Rect2, tint: Color, lean: float) -> void:
+	if absf(lean) <= 0.002:
+		draw_texture_rect(frame, box, false, tint)
+		return
+	# Single textured quad even during a stagger. Keep the base at the boots.
+	var shift := Vector2(box.size.x * lean * 0.88, 0.0)
+	var region := frame.region
+	var atlas_size := frame.atlas.get_size()
+	var a := (region.position + Vector2.ONE * 0.5) / atlas_size
+	var b := (region.end - Vector2.ONE * 0.5) / atlas_size
+	draw_polygon(PackedVector2Array([box.position + shift, Vector2(box.end.x, box.position.y) + shift,
+		box.end, Vector2(box.position.x, box.end.y)]), PackedColorArray([tint]),
+		PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), frame.atlas)
+
+
+func _draw_planted_sprite(frame: AtlasTexture, rect: Rect2, split: float, shift: float, tint: Color) -> void:
+	# Shear only the legs so correcting a foot doesn't also jerk the torso.
+	var source := frame.region
+	var divided := floorf(source.size.y * split)
+	var upper := rect.size.y * divided / source.size.y
+	var left := rect.position.x
+	var right := rect.end.x
+	var seam := rect.position.y + upper
+	var atlas_size := frame.atlas.get_size()
+	var x0 := (source.position.x + 0.5) / atlas_size.x
+	var x1 := (source.end.x - 0.5) / atlas_size.x
+	var y0 := (source.position.y + divided) / atlas_size.y
+	var y1 := (source.end.y - 0.5) / atlas_size.y
+	draw_texture_rect_region(frame.atlas, Rect2(rect.position, Vector2(rect.size.x, upper)),
+		Rect2(source.position, Vector2(source.size.x, divided)), tint)
+	draw_polygon(PackedVector2Array([Vector2(left, seam), Vector2(right, seam),
+		Vector2(right + shift, rect.end.y), Vector2(left + shift, rect.end.y)]),
+		PackedColorArray([tint]), PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0),
+		Vector2(x1, y1), Vector2(x0, y1)]), frame.atlas)
 
 
 func _draw_boss_health() -> void:
 	for enemy in _enemies:
-		if enemy["kind"] != "boss":
+		if not DefenseBattle.is_boss_kind(enemy["kind"]):
 			continue
 		var width := 360.0
-		var base := Vector2((BOARD.x - width) / 2.0, 19.0)
+		var base := Vector2((_world.size.x - width) / 2.0, _world.position.y + 19.0)
 		draw_rect(Rect2(base - Vector2(12, 4), Vector2(width + 24, 47)), Color("#231d26", 0.91))
 		draw_rect(Rect2(base - Vector2(12, 4), Vector2(width + 24, 47)), Color("#b77555"), false, 1.0)
 		var hp := maxf(0.0, float(enemy["hp"]))
 		var max_hp := maxf(1.0, float(enemy["max_hp"]))
-		var title := "보스 좀비  ·  %d / %d" % [ceili(hp), ceili(max_hp)]
+		var title := "%s  ·  %d / %d" % [UI.text(DefenseBattle.enemy_name(enemy["kind"])), ceili(hp), ceili(max_hp)]
 		var font := get_theme_default_font()
 		var heading_width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
 		_draw_float(font, base + Vector2((width - heading_width) / 2.0, 21.0), title, Color("#ffd7a3"), 23)
@@ -975,64 +1313,19 @@ func _draw_boss_health() -> void:
 		return
 
 
-func _projectile_position(origin: Vector2, end: Vector2, progress: float, arc: float, fan: float) -> Vector2:
-	var lift := maxf(0.0, sin(PI * progress))
-	return origin.lerp(end, progress) + Vector2(0.0, lift * arc + pow(lift, 0.58) * fan)
-
-
 func _draw_projectile(shot: Dictionary) -> void:
-	var weapon := String(shot["weapon"])
-	var origin: Vector2 = shot["origin"]
-	var end: Vector2 = shot["target"]
-	var age: float = shot["age"]
-	var flight: float = shot["flight"]
-	var t := clampf(age / flight, 0.0, 1.0)
-	var alpha := 1.0 - smoothstep(flight + 0.02, flight + 0.11, age)
-	if alpha <= 0.0:
-		return
-	var salvo_size := int(shot["salvo_size"])
-	var salvo_index := float(shot["salvo_index"])
-	var centered := salvo_index - (salvo_size - 1.0) * 0.5
-	# Salvo trajectories separate in the middle, then meet the model's unchanged hit points.
-	var fan_step := minf(22.0, 58.0 / maxf(1.0, salvo_size - 1.0))
-	var fan := centered * fan_step
-	var arc := 0.0
-	match weapon:
-		"sling":
-			arc -= 22.0
-		"crossbow":
-			arc -= 4.0
-	var p := _projectile_position(origin, end, t, arc, fan)
-	var trail_t := maxf(0.0, t - (0.48 if weapon == "bow" else 0.30))
-	var trail := _projectile_position(origin, end, trail_t, arc, fan)
-	var light := alpha * (0.68 if reduced_motion else 1.0)
-	match weapon:
-		"bow":
-			var direction := (_projectile_position(origin, end, minf(1.0, t + 0.03), arc, fan)
-				- _projectile_position(origin, end, maxf(0.0, t - 0.03), arc, fan)).normalized()
-			if direction.is_zero_approx():
-				direction = Vector2.RIGHT
-			var side := direction.orthogonal() * 3.0
-			draw_line(trail, p, Color(ARROW, 0.32 * light), 2.0, true)
-			draw_line(p - direction * 23.0, p, Color("#fff4c8", alpha), 2.6, true)
-			_poly([p + direction * 5.0, p - direction * 3.0 - side, p - direction * 3.0 + side], Color(ARROW, alpha))
-		"sling":
-			draw_line(trail, p, Color(STONE, 0.34 * light), 2.0, true)
-			draw_circle(p, 5.2, Color(STONE, 0.24 * light), true, -1.0, true)
-			draw_circle(p, 3.7, Color("#eef5cf", alpha), true, -1.0, true)
-		"crossbow":
-			var direction := (_projectile_position(origin, end, minf(1.0, t + 0.03), arc, fan)
-				- _projectile_position(origin, end, maxf(0.0, t - 0.03), arc, fan)).normalized()
-			if direction.is_zero_approx():
-				direction = Vector2.RIGHT
-			var edge := direction.orthogonal() * 4.0
-			draw_line(trail, p, Color(BOLT, 0.42 * light), 3.0, true)
-			draw_line(p - direction * 15.0, p, Color("#ffeee1", alpha), 3.5, true)
-			_poly([p + direction * 7.0, p - direction * 1.5 + edge, p - direction * 1.5 - edge], Color(BOLT, alpha))
+	var t := clampf(float(shot["age"]) / float(shot["flight"]), 0.0, 1.0)
+	var count := int(shot["salvo_size"])
+	var centered := float(shot["salvo_index"]) - (count - 1.0) * 0.5
+	var fan := centered * minf(22.0, 58.0 / maxf(1.0, count - 1.0))
+	CombatVisuals.draw_projectile(self, shot["origin"], _lane_point(shot["target"]), t,
+		String(shot["weapon"]), fan, 1.0, reduced_motion)
 
 
 func _draw_effect(effect: Dictionary) -> void:
 	var p: Vector2 = effect["at"]
+	if effect["type"] not in ["ammo", "muzzle"]:
+		p = _lane_point(p)
 	var t := clampf(float(effect["age"]) / float(effect["life"]), 0.0, 1.0)
 	var weapon := String(effect["weapon"])
 	var tint := BOLT if weapon == "crossbow" else STONE if weapon == "sling" or weapon == "trap" else ARROW
@@ -1047,6 +1340,9 @@ func _draw_effect(effect: Dictionary) -> void:
 			draw_circle(p, radius, Color(tint, amount * 0.26), true, -1.0, true)
 			_poly([p + Vector2(-2, -radius), p + Vector2(radius * 1.55, 0), p + Vector2(-2, radius)],
 				Color(tint.lerp(Color.WHITE, 0.60), amount * 0.67))
+		"impact":
+			CombatVisuals.draw_impact(self, p, float(effect["age"]), String(effect["text"]), weapon,
+				bool(effect["stronger"]), reduced_motion, int(effect["subject_id"]))
 		"spark":
 			var limit := 4 if reduced_motion else 8
 			for i in limit:
@@ -1081,7 +1377,7 @@ func _draw_effect(effect: Dictionary) -> void:
 				point + Vector2(1, 2), point + Vector2(-5, 2)], gold)
 			_draw_float(font, point + Vector2(8, 4), "+" + String(effect["text"]), gold, 12)
 		"collapse":
-			_draw_collapse(p, String(effect["text"]), t, int(effect["subject_id"]))
+			_draw_collapse(p, String(effect["text"]), t, int(effect["subject_id"]), effect.get("pose"))
 		"splinters":
 			_draw_barrier_splinters(p, t, effect["text"] == "broken")
 		"repair":

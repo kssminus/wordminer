@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,7 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     ).build()
     private val sounds = mutableMapOf<String, Int>()
     private val loaded = mutableSetOf<Int>()
+    private val recentStreams = ArrayDeque<Int>()
     private val effectsHandler = Handler(Looper.getMainLooper())
     private val playReward = Runnable { reward() }
     private val exampleSpeech = ExampleSpeech(context, speechAttributes)
@@ -34,6 +36,7 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     private var focus: AudioFocusRequest? = null
     private var completion: ((Boolean) -> Unit)? = null
     private var step = 0
+    private var effectsEnabled = true
 
     init {
         soundPool.setOnLoadCompleteListener { _, id, status -> if (status == 0) loaded.add(id) }
@@ -45,6 +48,7 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     }
 
     fun effect(action: Action, inMine: Boolean) {
+        if (!effectsEnabled) return
         when (action) {
             Action.MOVED -> {
                 val terrain = if (inMine) "stone" else "gravel"
@@ -61,6 +65,7 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     fun button() = cue("ui_click", 0.42f)
 
     fun answer(correct: Boolean, awardedOre: Boolean) {
+        if (!effectsEnabled) return
         cue(if (correct) "answer_correct" else "answer_wrong", 0.74f)
         if (awardedOre) {
             // Let the short correct-answer cue finish before playing the pickup.
@@ -69,16 +74,33 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     }
 
     private fun cue(name: String, volume: Float) {
+        if (!effectsEnabled) return
         val id = sounds[name] ?: return
         if (id in loaded) {
             val stream = soundPool.play(id, volume, volume, 1, 0, 1f)
+            if (stream != 0) {
+                if (recentStreams.size == 5) recentStreams.removeFirst()
+                recentStreams.addLast(stream)
+            }
             if (Log.isLoggable(AUDIO_LOG_TAG, Log.DEBUG)) {
                 Log.d(AUDIO_LOG_TAG, "$name stream=$stream")
             }
         }
     }
 
-    fun speak(path: String?, onResult: (Boolean) -> Unit = {}) {
+    fun setEffectsEnabled(enabled: Boolean) {
+        effectsEnabled = enabled
+        if (!enabled) stopEffects()
+    }
+
+    private fun stopEffects() {
+        effectsHandler.removeCallbacks(playReward)
+        soundPool.autoPause()
+        recentStreams.forEach(soundPool::stop)
+        recentStreams.clear()
+    }
+
+    fun speak(path: String?, course: Course, onResult: (Boolean) -> Unit = {}) {
         stopSpeech()
         if (path == null) {
             onResult(false)
@@ -105,7 +127,18 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
                         .build()
                     focus = request
                     if (manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                        runCatching { prepared.start() }.onFailure { finishSpeech(prepared, false) }
+                        runCatching {
+                            val rate = course.pronunciationRate
+                            if (rate == 1f) prepared.start()
+                            // After preparation, setting a nonzero speed starts playback.
+                            else prepared.playbackParams = PlaybackParams().setPitch(1f).setSpeed(rate)
+                            if (Log.isLoggable(AUDIO_LOG_TAG, Log.DEBUG)) {
+                                runCatching {
+                                    val params = prepared.playbackParams
+                                    Log.d(AUDIO_LOG_TAG, "recorded speech course=${course.key} speed=${params.speed} pitch=${params.pitch}")
+                                }
+                            }
+                        }.onFailure { finishSpeech(prepared, false) }
                     } else finishSpeech(prepared, false)
                 }
             }
@@ -122,11 +155,14 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
 
     fun speakExample(text: String, course: Course, onResult: (Boolean) -> Unit) {
         stopSpeech()
-        exampleSpeech.speak(text, Locale.forLanguageTag(course.locale), onResult)
+        exampleSpeech.speak(text, Locale.forLanguageTag(course.locale), course.pronunciationRate, onResult)
     }
 
     private fun finishSpeech(media: MediaPlayer, played: Boolean) {
         if (player !== media) return
+        if (Log.isLoggable(AUDIO_LOG_TAG, Log.DEBUG)) {
+            Log.d(AUDIO_LOG_TAG, "recorded speech finished=$played")
+        }
         val callback = completion
         stopSpeech()
         callback?.invoke(played)
@@ -143,7 +179,7 @@ internal class GameAudio(private val context: Context) : AutoCloseable {
     }
 
     fun pause() {
-        effectsHandler.removeCallbacks(playReward)
+        stopEffects()
         stopSpeech()
     }
 
