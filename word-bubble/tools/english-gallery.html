@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>워드버블 영어 · 그림 단어장</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#26385e;--blue:#315ebe;--soft:#536682;--edge:#d8e4f1}
+body{margin:0;color:var(--navy);background:#f0f6fc;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:white;border:1px solid var(--edge);border-radius:14px}
+:focus-visible{outline:3px solid #337be3;outline-offset:2px}
+[hidden]{display:none!important}
+main,.row,.hero{width:min(100% - 36px,1050px);margin:auto}
+.hero{padding:32px 0 20px;display:flex;align-items:center;gap:16px}
+.mark{height:64px;width:64px;flex-shrink:0}
+h1{font-size:clamp(22px,3.4vw,34px);letter-spacing:-.04em;margin:0}
+.hero p{font-size:15px;margin:5px 0 0;color:var(--soft)}
+nav{position:sticky;top:0;z-index:2;background:#f0f6fcf7;border-bottom:1px solid #dbe7f3}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0 14px}
+input,select,.row button{background:#fff;border:1px solid #cbdbec;border-radius:12px;min-height:46px;padding:0 15px;font-weight:550}
+input{min-width:0;flex:1}
+select{max-width:40%}
+output{font-weight:750;color:var(--blue);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+main{padding-bottom:45px}
+article{--accent:#2162bf}
+article:nth-child(2){--accent:#007968}
+article:nth-child(3){--accent:#7452bc}
+article:nth-child(4){--accent:#a44522}
+article:nth-child(5){--accent:#995089}
+article:nth-child(6){--accent:#266699}
+header{display:none}
+section{margin:25px 0 0;break-inside:avoid}
+h2{margin:0 0 10px;font-size:21px;letter-spacing:-.025em;display:flex;gap:10px;align-items:center}
+i{font-style:normal;font-weight:750;font-size:16px;padding:4px 12px;color:white;background:var(--accent);border-radius:10px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 13px;border-radius:20px;box-shadow:0 3px 0 #dfeaf5;line-height:1.28}
+.card:hover,.row button:hover,dialog button:hover{border-color:#7099d3;background:#fafdff}
+.card img{width:76%;height:auto;aspect-ratio:1;max-width:144px;object-fit:contain;margin:0 auto 6px}
+.card b{font-size:clamp(17px,2.4vw,24px);letter-spacing:-.02em;line-height:1.22}
+.card span{font-size:18px;color:var(--soft);font-weight:550}
+#noresults{text-align:center;margin:65px auto;color:var(--soft)}
+dialog{color:var(--navy);border:0;border-radius:24px;width:min(430px,94vw);padding:24px;box-shadow:0 20px 100px #0c224044;text-align:center}
+dialog::backdrop{background:#172647a8}
+dialog[open]{display:flex;flex-direction:column;align-items:center}
+dialog button{min-height:46px;padding:0 18px;font-weight:650}
+#close{align-self:flex-end;font-size:15px}
+#topic{position:absolute;top:37px;left:25px;color:var(--blue);font-weight:700;font-size:16px}
+#big{width:min(70vw,265px,36vh);height:auto;margin:8px auto}
+#word{font-size:36px}
+#reading{color:var(--blue);font-size:22px;font-weight:650}
+#meaning{font-size:24px;margin:6px 0 20px}
+footer{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:16px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:740px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+ .row{flex-wrap:wrap;gap:8px}
+ .row input{flex:1 0 100%}
+ .row button,select{font-size:14px;padding:0 10px;min-height:42px}
+ select{max-width:56%;flex:1}
+ output{font-size:14px;padding:0;margin-left:auto}
+ .hero{padding:19px 0 6px;gap:9px}
+ .hero p{font-size:13px}.mark{width:45px;height:45px}
+ .card span{font-size:16px}.card{border-radius:15px}
+}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card b{font-size:20px}.card img{max-width:115px}.hero h1{font-size:20px}}
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ body{background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ nav,.hero,dialog{display:none!important}
+ main{width:100%;padding:0}
+ article{break-after:page}article:last-child{break-after:auto}
+ header{display:flex;justify-content:space-between;font-weight:700;color:var(--accent)}
+ em{font-style:normal}section{margin-top:3mm}h2{font-size:13pt;margin-bottom:1.4mm}
+ i{font-size:10pt;padding:1mm 2mm}
+ .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:2mm}
+ .card{padding:1mm;box-shadow:none;border-radius:3mm;gap:0}
+ .card img{width:23mm;margin:0}.card b{font-size:12pt}.card span{font-size:10pt}
+}
+</style>
+</head>
+<body>
+<div class="hero">
+<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="35" r="26" fill="#92d7ff" stroke="#518acf" stroke-width="2"/><path d="M10 28 Q14 19 23 17" stroke="white" fill="none" stroke-width="5" stroke-linecap="round"/><g fill="#233d6b"><ellipse cx="19" cy="36" rx="2.7" ry="4"/><ellipse cx="37" cy="36" rx="2.7" ry="4"/></g><path d="M24 42 Q28 49 32 42" fill="none" stroke="#233d6b" stroke-width="2.5" stroke-linecap="round"/><circle cx="52" cy="10" r="9" fill="#76dfc7" stroke="#3aaa9a" stroke-width="2"/><circle cx="49" cy="7" r="2" fill="white"/></svg>
+<div><h1>워드버블 영어 그림 단어장</h1><p>30단계 · 그림을 누르면 크게 볼 수 있어요.</p></div>
+</div>
+<nav aria-label="단어 찾기"><div class="row">
+<input id="q" type="search" placeholder="영어 단어 또는 한국어 뜻 검색" aria-label="영어 단어 또는 한국어 뜻 검색" autocomplete="off">
+<select id="stage" aria-label="단계 선택"><option value="">전체 단계</option><!--OPTIONS--></select>
+<button type="button" id="reset">초기화</button><output id="count" aria-live="polite">150 / 150개</output>
+</div></nav>
+<main><!--STAGES--><p hidden id="noresults">일치하는 단어가 없어요. 단계나 검색어를 바꿔 보세요.</p></main>
+<dialog aria-labelledby="word"><span id="topic"></span><button id="close" type="button">닫기</button>
+<img id="big" alt=""><strong id="word" lang="en"></strong><div id="reading" lang="en"></div><div id="meaning"></div>
+<footer><button id="prev" type="button">← 이전</button><span id="position"></span><button id="next" type="button">다음 →</button></footer></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const dialog=document.querySelector('dialog'), cards=[...document.querySelectorAll('.card')];
+const sections=[...document.querySelectorAll('section')];
+let visible=cards, current=0;
+function filter(){
+ const term=$('q').value.trim().toLowerCase().normalize('NFC'), stage=$('stage').value;
+ visible=cards.filter(card=>{
+  card.hidden=Boolean((stage && card.closest('section').id!=='stage-'+stage)||!card.textContent.toLowerCase().includes(term));
+  return !card.hidden;
+ });
+ for(const block of [...sections,...document.querySelectorAll('article')]) block.hidden=!block.querySelector('.card:not([hidden])');
+ $('count').textContent=visible.length+' / '+cards.length+'개';
+ $('noresults').hidden=visible.length!==0;
+ window.scrollTo(0,0);
+}
+function view(idx){
+ current=(idx+visible.length)%visible.length;
+ const card=visible[current], section=card.closest('section');
+ $('topic').textContent=section.querySelector('i').textContent+'단계 · '+section.querySelector('h2').lastChild.textContent;
+ $('big').src=card.querySelector('img').src;
+ $('big').alt=$('meaning').textContent=card.querySelector('span').textContent;
+ $('word').textContent=card.querySelector('b').textContent;
+ $('reading').textContent=card.dataset.reading;
+ $('position').textContent=(current+1)+' / '+visible.length;
+ $('prev').disabled=$('next').disabled=visible.length===1;
+ if(!dialog.open)dialog.showModal();
+}
+for(const card of cards)card.onclick=()=>view(visible.indexOf(card));
+$('q').oninput=filter;
+$('stage').onchange=filter;
+$('reset').onclick=()=>{$('q').value=$('stage').value='';filter()};
+$('close').onclick=()=>dialog.close();
+$('prev').onclick=()=>view(current-1);
+$('next').onclick=()=>view(current+1);
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft')view(current-1);if(e.key==='ArrowRight')view(current+1)};
+</script>
+</body>
+</html>

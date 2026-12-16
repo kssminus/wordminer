@@ -126,10 +126,29 @@ func run() -> void:
 	await check_routes()
 	game.queue_free()
 	await create_timer(.32).timeout
+	if Edition.english:
+		check_table_tennis_save()
 	DirAccess.remove_absolute(checkpoint_path)
 	if failures == 0:
 		print("Study: 150 introductions, 295 overview cards, 295 practice questions, audio, retries, post-game, old saves passed")
 	quit(1 if failures else 0)
+
+
+func check_table_tennis_save() -> void:
+	var record = Game.Record.new()
+	record.path = checkpoint_path
+	record.cleared = 21
+	record.missed = {"en-719": true}
+	record.resume = {"stage": 22, "steps": 2, "clock": 1.0, "misses": 0,
+		"balls": [["en-719", "hit", 0, Vector2(200,500), 0], ["en-719", "치다", 1, Vector2(450,500), 0]],
+		"reward": {"target": "hit", "text": "치다"}}
+	record.write()
+	var restored = Game.Record.new()
+	restored.path = checkpoint_path
+	restored.read()
+	check(restored.unlocked == 22 and restored.missed.has("en-719"), "preserve progress and review")
+	check(restored.resume.balls[0][1] == "table tennis" and restored.resume.balls[1][1] == "탁구", "update both answers")
+	check(restored.resume.reward == {"target": "table tennis", "text": "탁구"}, "update reward")
 
 
 func check_collection() -> void:

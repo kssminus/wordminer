@@ -13,6 +13,10 @@
 
 광맥을 누르면 퀴즈가 시작됩니다. 기본 채광 성공으로 레벨이 오르면 바로 새 단어가 열리고, 단어장에서 단어·예문 발음을 들을 수 있습니다. 시작 메뉴의 옵션에서는 효과음을 끄거나 선택한 게임 하나만 초기화할 수 있습니다.
 
+## 원스토어 Android 출시 자료
+
+[등록 가이드](docs/onestore-release.md) · [새 앱용 작업지](docs/onestore-new-app-template.md) · [워드버블-중국어 등록 이력과 남은 단계](word-bubble/docs/onestore-history.md)
+
 ## 웹 실행
 
 저장소 루트에서 로컬 웹 서버를 열고 [WordMiner 웹 게임](http://127.0.0.1:8000/WordMiner.html)에 접속합니다.
