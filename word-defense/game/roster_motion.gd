@@ -1,6 +1,6 @@
 extends RefCounted
 ## The baked row-major sheets are shared by desktop and Android. Cycles are driven
-## by world-space distance so a trapped enemy slows its feet with its movement.
+## by world-space distance so a slowed enemy slows its feet with its movement.
 const GRID := 6
 const FRAME_COUNT := GRID * GRID
 const SOLE_Y := 278.0 / 288.0

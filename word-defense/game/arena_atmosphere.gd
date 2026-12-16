@@ -28,7 +28,7 @@ static var _soft: GradientTexture2D
 static var _rush_lines := PackedVector2Array(RUSH_LINES)
 
 
-static func draw_ambient(canvas: CanvasItem, clock: float, reduced_motion: bool, boss_active: bool, width: float = BOARD.x) -> void:
+static func draw_ambient(canvas: CanvasItem, clock: float, reduced_motion: bool, boss_active: bool, width: float = BOARD.x, period: int = 3) -> void:
 	_prepare()
 	var motion := 0.0 if reduced_motion else clock
 	# Let the far end of the road extend without moving the torch light at the gate.
@@ -44,6 +44,11 @@ static func draw_ambient(canvas: CanvasItem, clock: float, reduced_motion: bool,
 	_draw_soft(canvas, Rect2(-320 + drift, 156, width + 680.0, 88), Color(AIRLIGHT, 0.17 * haze))
 	_draw_soft(canvas, Rect2(363 - 0.66 * drift, 201, width - 202.0, 58), Color("#9eb9d4", 0.093 * haze))
 	_draw_soft(canvas, Rect2(395 + 0.79 * drift, 327, width - 290.0, 62), Color("#949bc5", 0.106 * haze))
+	if period == 4 or period == 5:
+		var vapor := Color("#ceecee" if period == 4 else "#feb1ae", 0.45 * haze)
+		_draw_soft(canvas, Rect2(-385 - drift, 104, width + 380.0, 138), vapor)
+		_draw_soft(canvas, Rect2(100 + drift, 168, width + 130.0, 125), vapor)
+		_draw_soft(canvas, Rect2(-80 + drift, 325, width * 0.68, 80), Color(vapor, 0.14))
 	# Warm falloff around the masonry window and the gate's contact with the road.
 	var flicker := 0.94 + 0.035 * sin(motion * 5.9) + 0.026 * cos(motion * 8.7)
 	_draw_soft(canvas, Rect2(9, 100, 141, 132), Color("#ffc291", 0.24 * flicker))

@@ -152,6 +152,25 @@ func _run() -> void:
 	var scroll := reattached.find_child("WordRowsScroll", true, false) as ScrollContainer
 	_expect(scroll != null and scroll.get_v_scroll_bar().max_value > scroll.get_v_scroll_bar().page,
 		"Loading after attachment still works and a long entry list scrolls inside the panel")
+	var bar := scroll.get_v_scroll_bar()
+	_expect(bar.size.x >= 48, "The visible scrollbar provides a wide drag target")
+	var start := bar.get_global_rect().position + Vector2(4, 12)
+	var end := start + Vector2(0, bar.size.y * 0.5)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = start
+	root.push_input(press, true)
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.position = end
+	drag.relative = end - start
+	root.push_input(drag, true)
+	press.position = end
+	press.pressed = false
+	root.push_input(press, true)
+	await _settle()
+	_expect(scroll.scroll_vertical > 0, "Dragging near the left edge of the thumb scrolls the word list")
 	_expect(reattached.size.y <= 650.0 and reattached.size.x <= 900.0, "A long list stays inside the editor instead of extending it")
 	anchor.queue_free()
 	await process_frame

@@ -47,19 +47,21 @@ func _check_shop_audio() -> void:
 	game.field._audio = recorder
 	game._begin_wave()
 	recorder.calls.clear()
-	game.battle.barricade_hp = 0
-	game.battle.coins = 0
-	game._repair_barricade()
-	_expect(recorder.calls.is_empty() and game.battle.barricade_hp == 0, "An unaffordable barricade repair is silent")
-	game.battle.coins = game.battle.barricade_repair_cost()
-	game._repair_barricade()
-	game._repair_barricade()
-	_expect(recorder.calls == ["barricade_repair"] and game.battle.coins == 0, "A paid repair produces one hammering sequence; retrying a full barricade is silent")
 	game.battle.enemies.clear()
 	game.battle._spawn_index = game.battle._active_schedule.size()
 	game._process(0.02)
 	game._open_armory()
 	_expect(game._upgrade_open and game.battle.phase == "intermission", "Wave completion opens the optional armory on request")
+	game.battle.barriers.append({"level": 1, "hp": 0})
+	game._select_shop("defense")
+	recorder.calls.clear()
+	game.battle.coins = 0
+	game._improve_defense(0, true)
+	_expect(recorder.calls.is_empty() and game.battle.barriers[0].hp == 0, "An unaffordable barricade repair is silent")
+	game.battle.coins = game.battle.defense_cost(0, true)
+	game._improve_defense(0, true)
+	game._improve_defense(0, true)
+	_expect(recorder.calls == ["barricade_repair"] and game.battle.coins == 0, "A paid repair produces one hammering sequence; retrying a full barricade is silent")
 	recorder.calls.clear()
 	game.battle.coins = 0
 	game._select_shop("crossbow")
@@ -70,27 +72,36 @@ func _check_shop_audio() -> void:
 	game._purchase("crossbow", "unlock")
 	_expect(recorder.calls == ["purchase"] and game.battle.coins == 0, "A paid unlock sounds once, including when retried")
 	recorder.calls.clear()
-	game._purchase("bow", "power")
+	game._purchase("sling", "power")
 	_expect(recorder.calls.is_empty(), "An upgrade without points is silent")
 	game.battle.upgrade_points = 1
-	game._purchase("bow", "power")
-	_expect(recorder.calls == ["upgrade"] and game.battle.weapons["bow"].power == 1, "An optional upgrade sounds once")
+	game._purchase("sling", "power")
+	_expect(recorder.calls == ["upgrade"] and game.battle.weapons["sling"].power == 1, "An optional upgrade sounds once")
 	game._close_upgrade()
 	game._begin_wave()
 	game.battle.xp = game.battle.xp_needed() - 1
-	game.battle.weapons["bow"]["ammo"] = 0
-	game._weapon_pressed("bow")
+	game.battle.ammo = 0
+	game._open_supply()
+	if game._audio_blocks_choices:
+		game._voice_finished()
 	recorder.calls.clear()
 	game._answer_pressed(int(game.quiz.get("answer_index", -1)))
 	_expect(recorder.calls.count("ui") == 1 and not recorder.calls.has("menu_click"), "A correct answer that replenishes ammunition produces one reward cue")
-	_expect(game._required_upgrade and recorder.calls.count("level_up") == 1, "A correct answer opens the mandatory upgrade with the celebration")
+	_expect(not game._required_upgrade and not recorder.calls.has("level_up"), "A correct answer does not trigger a level-up")
+	if game.bank.uses_practice_pacing():
+		game.bank.practice_correct = game.bank.CORRECT_PER_WORD
+	game.battle.award_study_xp()
+	game._deliver_events()
+	game._refresh()
+	_expect(game._required_upgrade and recorder.calls.count("level_up") == 1, "Combat XP opens the mandatory upgrade with the celebration")
+	game._overlay.find_child("ConfirmLevelWords", true, false).pressed.emit()
 	recorder.calls.clear()
-	game._purchase("bow", "unlock")
-	game._purchase("bow", "invalid")
+	game._purchase("sling", "unlock")
+	game._purchase("sling", "invalid")
 	_expect(recorder.calls.is_empty(), "A mandatory upgrade rejects invalid input silently")
-	game._purchase("bow", "range")
-	game._purchase("bow", "range")
-	_expect(recorder.calls == ["upgrade"] and not game._upgrade_open and game.battle.weapons["bow"].range == 1,
+	game._purchase("sling", "range")
+	game._purchase("sling", "range")
+	_expect(recorder.calls == ["upgrade"] and not game._upgrade_open and game.battle.weapons["sling"].range == 1,
 		"Confirming the mandatory choice sounds once and closes the panel")
 	game.queue_free()
 
@@ -98,7 +109,7 @@ func _check_shop_audio() -> void:
 func _run() -> void:
 	var arena := Arena.new()
 	root.add_child(arena)
-	for key: String in ["purchase", "upgrade", "barricade_hit", "barricade_break", "barricade_repair", "breach", "ui", "boss_spawn", "menu_click", "wave_clear", "stage_clear", "coin", "game_over", "retro_click"]:
+	for key: String in ["purchase", "upgrade", "barricade_hit", "barricade_break", "barricade_repair", "breach", "ui", "boss_spawn", "boss_defeat", "menu_click", "wave_clear", "stage_clear", "coin", "game_over", "retro_click"]:
 		var index := Feedback.KEYS.find(key)
 		var player: AudioStreamPlayer = arena._audio._players[key]
 		_expect(player.stream == Feedback.CLIPS[key], "%s uses the selected recorded clip" % key)
@@ -106,6 +117,23 @@ func _run() -> void:
 		_expect(is_equal_approx(player.volume_db, Feedback.LEVELS[index] - Feedback.VOICE_DUCK_DB), "%s leaves room for pronunciation" % key)
 		arena._audio.duck_for_voice(false)
 	_expect(arena._audio._players["menu_click"].process_mode == Node.PROCESS_MODE_ALWAYS, "Menu clicks can finish while the game is paused")
+	var audio := arena._audio as Feedback
+	var defeat: AudioStreamPlayer = audio._players.boss_defeat
+	_expect(defeat.stream != audio._players.boss_spawn.stream and is_equal_approx(defeat.stream.get_length(), 1.68)
+		and defeat.volume_db > audio._players.boss_spawn.volume_db, "A distinct, prominent defeat groan")
+	var normal_db: float = audio._players.stage_clear.volume_db
+	audio._make_room_for_groan()
+	_expect(audio._players.stage_clear.volume_db == normal_db - 8.0, "The first beat leaves room for the groan")
+	audio.duck_for_voice(true)
+	audio._celebration_fade.custom_step(1.2)
+	_expect(is_equal_approx(audio._players.stage_clear.volume_db, normal_db - Feedback.VOICE_DUCK_DB),
+		"Restoring the fanfare still respects pronunciation")
+	audio.duck_for_voice(false)
+	audio._make_room_for_groan()
+	audio.set_enabled(false)
+	_expect(audio._players.stage_clear.volume_db == normal_db and not audio._celebration_fade.is_valid(),
+		"Muting effects resets the temporary mix")
+	audio.set_enabled(true)
 	var recorder := Recorder.new()
 	arena.add_child(recorder)
 	arena._audio = recorder
@@ -118,15 +146,24 @@ func _run() -> void:
 			["bow"] if index == 0 else [])
 	for boss in DefenseBattle.BOSS_ROTATION:
 		_check_event(arena, recorder, {"type": "spawn", "kind": boss}, ["boss_spawn"])
+		_check_event(arena, recorder, {"type": "kill", "kind": boss, "coins": 15}, ["boss_defeat", "coin"])
+	_check_event(arena, recorder, {"type": "kill", "kind": "farmer", "burn": true}, ["boss_defeat"])
 	_check_event(arena, recorder, {"type": "spawn", "kind": "walker"}, [])
+	var finale := DefenseBattle.new()
+	var last := finale._spawn_enemy("apocalypse", 0.35)
+	finale.drain_events()
+	recorder.calls.clear()
+	for form in range(1, 4):
+		finale._apply_hit(last, "bow", 100000.0)
+		for event in finale.drain_events():
+			arena.consume_event(event)
+		_expect(recorder.calls.count("boss_defeat") == int(form == 3), "No groan until the last form falls")
 	_check_event(arena, recorder, {"type": "kill", "coins": 5}, ["coin"])
 	_check_event(arena, recorder, {"type": "level_up"}, ["level_up"])
 	var battle := DefenseBattle.new()
 	battle.begin_next_wave()
 	battle.wall_hp = 1
-	battle.barricade_hp = 0
-	for weapon in DefenseBattle.RANGED_WEAPONS:
-		battle.weapons[weapon].ammo = 0
+	battle.ammo = 0
 	recorder.calls.clear()
 	for delta in [75.0, 1.0]:
 		battle.step(delta)

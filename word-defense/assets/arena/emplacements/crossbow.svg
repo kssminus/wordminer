@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="156" viewBox="0 0 92 52">
+  <defs>
+    <linearGradient id="walnut" x1=".4" y1=".2" x2=".53" y2=".93">
+      <stop stop-color="#e7a96e"/><stop offset=".23" stop-color="#93522b"/><stop offset=".63" stop-color="#67301e"/><stop offset="1" stop-color="#351e17"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".82" y1="0" x2=".64" y2="1">
+      <stop stop-color="#302d2c"/><stop offset=".12" stop-color="#cad4d4"/><stop offset=".27" stop-color="#65727b"/>
+      <stop offset=".5" stop-color="#2d363b"/><stop offset=".72" stop-color="#a6b3b5"/><stop offset=".83" stop-color="#566169"/><stop offset="1" stop-color="#293335"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff1b0"/><stop offset=".32" stop-color="#b6894d"/><stop offset="1" stop-color="#604528"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 45L41 28 53 28 54 40 59 46Z" fill="url(#steel)" stroke="#1d2024" stroke-width="1.5"/>
+    <path d="M37 44L43 30 46 30 44 45Z" fill="#b17842"/>
+    <path d="M3 26L12 24 25 20 69 17 76 22 68 29 40 33Q33 30 27 34L8 42 4 40Z" fill="url(#walnut)" stroke="#201915" stroke-width="1.8"/>
+    <path d="M4 26L25 21 68 18 71 22 26 25 5 31Z" fill="#c38a51"/>
+    <path d="M9 33L25 27Q35 25 56 25M10 39L25 32Q30 29 38 30" stroke="#a3683e" fill="none"/>
+    <path d="M7 33Q17 32 22 29M42 27L61 25" stroke="#592918" stroke-width="1.5"/>
+    <path d="M9 35C16 34 18 29 26 30M10 36L23 31M40 28L56 26M39 30L62 27" fill="none" stroke="#c58246" stroke-width=".8"/>
+    <path d="M1 26L6 25 10 41 5 43Z" fill="url(#steel)" stroke="#251e1a" stroke-width="1.6"/>
+    <path d="M20 23L24 22 27 34 22 36Z" fill="url(#brass)" stroke="#4a3020" stroke-width="1.3"/>
+    <path d="M28 21L37 20 41 31 29 33Z" fill="url(#steel)" stroke="#282122" stroke-width="1.7"/>
+    <circle cx="34" cy="27" r="2.8" fill="#272629"/><circle cx="34" cy="26.6" r="1.65" fill="url(#brass)"/>
+  </g>
+</svg>

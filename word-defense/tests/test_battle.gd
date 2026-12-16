@@ -10,20 +10,25 @@ var _failures: int = 0
 func _initialize() -> void:
 	_test_launch_and_flight()
 	_test_ammo_and_study_progress()
+	_test_shared_ammo_fire()
+	_test_kill_xp()
+	_test_level_cost()
+	_test_level_cap()
 	_test_range_damage_rate_and_projectiles()
 	_test_base_firing_intervals()
 	_test_upgraded_cooldown_progress()
+	_test_capacity_curve()
 	_test_stat_caps_and_capacity()
-	_test_approach_speed_and_first_runner()
+	_test_fixed_damage()
+	_test_approach_speed()
 	_test_bestiary_movement_mitigation_and_breach()
 	_test_roster_combat_traits()
-	_test_trap()
+	_test_fire_arrows()
 	_test_barricade()
-	_test_crossbow_armor_and_single_hits()
-	_test_no_kill_recovery_and_loss()
-	_test_learning_pace_opening()
-	_test_horde_density()
-	_test_full_clear()
+	_test_crossbow_penetration()
+	_test_wall_attack_and_defense()
+	_test_undefended_wall_loss()
+	_test_first_stage_with_starter_sling()
 	print("Defense battle: %d/%d assertions passed" % [_checks - _failures, _checks])
 	quit(0 if _failures == 0 else 1)
 
@@ -31,235 +36,469 @@ func _initialize() -> void:
 func _test_launch_and_flight() -> void:
 	var battle = Battle.new()
 	_check(battle.phase == "ready" and battle.coins == 0, "fresh game starts ready")
-	_check(battle.weapons["bow"]["ammo"] == 6 and battle.weapons["sling"]["ammo"] == 4, "starter weapons are loaded")
-	_check(not battle.strike("bow", 0), "ranged strike cannot bypass the ammo system")
+	_check(battle.ammo == 10 and battle.ammo_capacity() == 20 and battle.weapons.sling.level == 1
+		and ["bow", "crossbow"].all(func(id: String) -> bool: return battle.weapons[id].level == 0),
+		"only the starter sling contributes to the initial ammo reserve")
+	_check(battle.weapons.values().all(func(gear: Dictionary) -> bool: return not gear.has("ammo")),
+		"individual weapons do not keep independent ammo counters")
+	_check(battle.weapons.size() == 3 and battle.get_cost("trap") < 0, "only three ranged weapons remain")
 	_check(battle.begin_next_wave() and battle.wave == 1, "start wave 1")
 	_check(not battle.begin_next_wave(), "cannot skip a live wave")
-	battle.drain_events()
-	_check(not battle.has_target("bow", 1) and not battle.strike("bow", 1), "removed lane cannot be targeted")
-	_check(not battle.has_target("bow", 0) and not battle.strike("bow", 0), "first zombie is visible outside starter bow range")
-	battle.step(5.90, 0.0)
-	_check(not _contains_event(battle.drain_events(), "fire"), "first zombie approaches without being hit for almost six seconds")
-	battle.step(0.16, 0.0)
-	var launches: Array[Dictionary] = _events_named(battle.drain_events(), "fire")
+	var spawn := _events_named(battle.drain_events(), "spawn")
+	_check(spawn.size() == 1 and spawn[0].kind == "walker" and spawn[0].hp == Battle.ENEMY_SPECS.walker.hp,
+		"opening spawns a walker with the same stats as every other walker")
+	# A controlled three-hit target exercises the flight clock independently of campaign HP.
+	battle.enemies[0].hp = 200.0
+	battle.enemies[0].max_hp = 200.0
+	battle.step(10.80, 0.0)
+	_check(not _contains_event(battle.drain_events(), "fire"), "no shot while the zombie approaches out of range")
+	battle.step(0.13, 0.0)
+	var launches := _events_named(battle.drain_events(), "fire")
 	_check(launches.size() == 1 and launches[0]["lane"] == 0 and launches[0]["salvo_index"] == 0 and launches[0]["salvo_size"] == 1,
-		"next step launches a single shot automatically in lane 0")
-	_check(battle.weapons["bow"]["ammo"] == 5 and battle.kills == 0, "launch consumes one round but does not award coins early")
-	battle.step(0.0, 0.54)
+		"a single shot launches automatically in lane 0 on reaching sling range")
+	_check(battle.ammo == 9 and battle.kills == 0, "launch consumes a round but does not award coins early")
+	battle.step(0.0, 0.47)
 	_check(not _contains_event(battle.drain_events(), "hit"), "hit does not precede projectile travel")
 	battle.step(0.0, 0.02)
-	var events: Array[Dictionary] = battle.drain_events()
-	var hits: Array[Dictionary] = _events_named(events, "hit")
-	_check(hits.size() == 1 and hits[0]["shot_id"] == launches[0]["shot_id"] and not hits[0]["lethal"]
-		and is_equal_approx(float(hits[0]["damage"]), 1.15) and is_equal_approx(float(battle.enemies[0]["hp"]), 0.85),
-		"real-time impact accumulates fractional damage without one-shotting the first 2HP zombie")
-	battle.step(0.0, 0.70)
-	var attacks := battle.drain_events()
-	_check(_contains_event(attacks, "fire") and not _contains_event(attacks, "hit") and battle.kills == 0 and battle.coins == 0,
-		"the next shot fires on cadence but remains airborne without awarding loot")
-	battle.step(0.0, 0.56)
-	_check(battle.kills == 1 and battle.coins == 3 and battle.wall_hp == 16, "a second shot finishes the zombie and awards 3G")
-	hits = _events_named(battle.drain_events(), "hit")
-	_check(hits.size() == 1 and hits[0]["lethal"] and is_equal_approx(float(hits[0]["damage"]), 0.85),
-		"lethal damage feedback reports only health actually removed")
+	var hits := _events_named(battle.drain_events(), "hit")
+	_check(hits.size() == 1 and not launches.is_empty() and hits[0]["shot_id"] == launches[0]["shot_id"]
+		and not hits[0]["lethal"] and hits[0]["damage"] == 68.0 and battle.enemies[0]["hp"] == 132.0,
+		"the base sling lands for 68 without one-shotting a 200 HP walker")
+	for expected_hp in [64.0, 0.0]:
+		battle.step(0.0, 0.66)
+		var attacks := battle.drain_events()
+		_check(_contains_event(attacks, "fire") and not _contains_event(attacks, "hit") and battle.coins == 0,
+			"a follow-up goes airborne on cadence without awarding loot")
+		battle.step(0.0, 0.48)
+		hits = _events_named(battle.drain_events(), "hit")
+		if expected_hp > 0.0:
+			_check(hits.size() == 1 and hits[0]["damage"] == 68.0 and not hits[0]["lethal"]
+				and battle.enemies[0]["hp"] == expected_hp, "the second hit is not lethal")
+		else:
+			_check(hits.size() == 1 and hits[0]["damage"] == 64.0 and hits[0]["lethal"],
+				"the third hit is lethal and displays only HP actually removed")
+	_check(battle.kills == 1 and battle.coins == 3 and battle.wall_hp == 16 and battle.xp == 1,
+		"three shots for one kill award 3G and exactly one XP")
 	battle.step(0.5)
-	_check(not battle.has_target("bow", 0) and _events_named(battle.drain_events(), "fire").is_empty(), "no target does not consume ammo")
+	_check(_events_named(battle.drain_events(), "fire").is_empty(), "no target does not consume ammo")
 
 	var reservation = Battle.new()
+	_arm(reservation, "bow")
 	reservation.begin_next_wave()
 	reservation.enemies[0]["x"] = 0.30
-	reservation.enemies[0]["hp"] = 1.0
+	reservation.enemies[0]["hp"] = 100.0
 	reservation.step(0.0, 0.01)
-	_check(reservation.weapons["bow"]["ammo"] == 5 and reservation.weapons["sling"]["ammo"] == 4,
+	var reserved_shots := _events_named(reservation.drain_events(), "fire")
+	_check(reservation.ammo == 15 and reserved_shots.size() == 1 and reserved_shots[0].weapon == "bow",
 		"sling does not waste a round on a target already reserved lethally by the bow")
 
 
 func _test_ammo_and_study_progress() -> void:
 	var battle = Battle.new()
-	_check(battle.reload_preview("bow") == 4 and battle.weapons["bow"]["ammo"] == 6,
-		"reload preview shows the next supply without changing current ammo")
-	_check(battle.reload_weapon("bow") == 4 and battle.weapons["bow"]["ammo"] == 10, "bow reload adds four")
-	_check(battle.reload_preview("bow") == 2, "partial supply previews only the available space")
-	_check(battle.reload_weapon("bow") == 2 and battle.reload_weapon("bow") == 0 and battle.weapons["bow"]["ammo"] == 12,
-		"bow clips partially to capacity and full ammo adds nothing")
-	_check(battle.reload_preview("bow") == 0 and battle.reload_preview("trap") == 0 and battle.reload_preview("crossbow") == 0,
-		"full, non-ranged, and not-yet-acquired magazines preview zero")
-	_check(battle.reload_weapon("sling") == 4 and battle.reload_weapon("sling") == 2 and battle.weapons["sling"]["ammo"] == 10,
-		"sling reload adds four and caps at ten")
-	_check(battle.reload_weapon("trap") == 0 and battle.reload_weapon("crossbow") == 0 and battle.xp == 0,
-		"non-ranged or locked weapons cannot reload; reload itself is not XP")
-	battle.coins = 40
-	_check(battle.get_cost("bow") == -1 and battle.get_cost("crossbow") == 24 and not battle.purchase("bow", "power"),
-		"coins quote locked crossbow only, not XP upgrades")
-	_check(battle.purchase("crossbow", "unlock") and battle.coins == 16 and battle.weapons["crossbow"]["ammo"] == 1,
-		"crossbow unlock charges 24G and grants a starter bolt")
-	_check(battle.weapons["crossbow"]["ammo_capacity"] == 6 and battle.reload_weapon("crossbow") == 2
-		and battle.reload_weapon("crossbow") == 2 and battle.reload_preview("crossbow") == 1,
-		"crossbow reload adds two and previews only one when nearly full")
-	_check(battle.reload_weapon("crossbow") == 1 and battle.reload_weapon("crossbow") == 0,
-		"crossbow clips supply at the six bolt cap")
-	var reloads: Array[Dictionary] = _events_named(battle.drain_events(), "ammo_reloaded")
-	_check(reloads.size() == 7 and reloads[0]["weapon"] == "bow" and reloads[0]["added"] == 4 and reloads[0]["ammo"] == 10,
-		"only real replenishments emit exact ammo feedback")
+	_check(battle.reload_preview() == 2 and battle.ammo == 10, "locked weapons do not contribute to shared supply")
+	_check(Battle.reload_amount(24) == 2 and Battle.reload_amount(25) == 2 and Battle.reload_amount(26) == 3
+		and Battle.reload_amount(45) == 4 and Battle.reload_amount(55) == 5 and Battle.reload_amount(56) == 6,
+		"10% grants round to nearest with half rounds down")
+	for capacity in range(20, 115):
+		_check(Battle.starting_ammo(capacity) == ceili(capacity / 2.0),
+			"starting rounds are half the capacity rounded up at %d" % capacity)
+		var rounded := ceili(capacity / 10.0 - 0.5)
+		_check(Battle.reload_amount(capacity) == rounded, "one correct answer gives 10%% at capacity %d" % capacity)
+	var bow_cost: int = battle.get_cost("bow")
+	var crossbow_cost: int = battle.get_cost("crossbow")
+	var fire_cost: int = battle.get_cost("fire_arrow")
+	battle.phase = "intermission"
+	battle.coins = crossbow_cost + bow_cost
+	_check(not battle.purchase("bow", "power") and not battle.purchase("fire_arrow") and not battle.purchase("piercing"),
+		"coins cannot buy XP upgrades or attach an ability to an unowned weapon")
+	_check(battle.purchase("crossbow") and battle.coins == bow_cost and battle.ammo == 11
+		and battle.ammo_capacity() == 28 and battle.reload_preview() == 3 and battle.weapons.bow.level == 0,
+		"buying a crossbow before a bow adds one starter round and eight slots")
+	_check(battle.purchase("bow") and battle.coins == 0 and not battle.purchase("bow"), "bow purchase deducts its quote only once")
+	_check(battle.ammo_capacity() == 36 and battle.reload_preview() == 4 and battle.ammo == 17,
+		"the bow adds six rounds and eight slots, and preview does not change the reserve")
+	var base_capacities := {"bow": 8, "sling": 20, "crossbow": 8}
+	for id: String in base_capacities:
+		_check(Battle.WEAPON_SPECS[id].capacity == base_capacities[id]
+			and not battle.weapons[id].has("capacity") and not battle.weapons[id].has("ammo_capacity"),
+			"%s contributes its base capacity without keeping a private reserve" % id)
+	for i in 4:
+		_check(battle.reload_ammo() == 4 and battle.ammo == 17 + 4 * (i + 1), "one supply adds four shared rounds")
+	_check(battle.reload_preview() == 3, "partial supply previews only the available space")
+	_check(battle.reload_ammo() == 3 and battle.ammo == 36 and battle.reload_ammo() == 0 and battle.reload_preview() == 0,
+		"the shared reserve fills its last three slots and stops at 36")
+	_check(battle.xp == 0, "reload itself is not XP")
+	var reloads := _events_named(battle.drain_events(), "ammo_reloaded")
+	_check(reloads.size() == 5 and reloads[0].added == 4 and reloads[0].ammo == 21
+		and reloads.back().added == 3 and reloads.back().ammo == 36,
+		"only real replenishments emit exact shared ammo feedback")
 
 	battle.begin_next_wave()
-	_check(battle.xp_needed() == 3 and not battle.award_study_xp(2) and battle.xp == 2 and battle.upgrade_points == 0,
-		"study level 1 needs 3 XP")
-	_check(battle.award_study_xp() and battle.study_level == 2 and battle.xp == 0 and battle.xp_needed() == 5 and battle.upgrade_points == 1,
-		"first level grants one upgrade point and next level needs 5 XP")
-	var level_ups: Array[Dictionary] = _events_named(battle.drain_events(), "level_up")
+	battle.coins = fire_cost - 1
+	_check(not battle.purchase("fire_arrow") and not battle.weapons.bow.fire_arrow and battle.coins == fire_cost - 1,
+		"an unaffordable in-wave fire arrow leaves the bow and balance alone")
+	battle.coins = fire_cost
+	_check(not battle.purchase("fire_arrow") and battle.coins == fire_cost, "purchases wait for the armory")
+	battle.phase = "intermission"
+	_check(battle.purchase("fire_arrow") and battle.weapons.bow.fire_arrow and battle.coins == 0
+		and battle.upgrade_branches("bow").has("burn"), "buying fire arrows unlocks the burn branch")
+	battle.coins = fire_cost
+	_check(not battle.purchase("fire_arrow") and battle.coins == fire_cost, "an installed fire arrow cannot be charged twice")
+	_check(battle.ammo == 36 and battle.ammo_capacity() == 36, "abilities do not change the reserve")
+	battle.phase = "wave"
+	var threshold := Battle.level_cost(1)
+	_check(not battle.award_study_xp(threshold - 1) and battle.xp == threshold - 1 and battle.upgrade_points == 0,
+		"partial XP stays below the first threshold")
+	_check(battle.award_study_xp() and battle.study_level == 2 and battle.xp == 0 and battle.upgrade_points == 1,
+		"first level grants one upgrade point")
+	var level_ups := _events_named(battle.drain_events(), "level_up")
 	_check(level_ups.size() == 1 and level_ups[0]["study_level"] == 2 and level_ups[0]["upgrade_points"] == 1,
 		"level up emits UI feedback")
-	_check(not battle.can_upgrade_weapon("trap") and not battle.upgrade_weapon("trap", "power") and battle.upgrade_points == 1,
-		"trap cannot spend a weapon point")
 	_check(battle.upgrade_weapon("bow", "range") and battle.weapons["bow"]["level"] == 2 and battle.weapons["bow"]["range"] == 1,
 		"an acquired weapon can take an XP upgrade in an active wave")
-	_check(battle.upgrade_points == 0 and battle.coins == 16 and not battle.upgrade_weapon("bow", "power"),
+	_check(battle.upgrade_points == 0 and battle.coins == fire_cost and not battle.upgrade_weapon("bow", "power"),
 		"exactly one point is consumed; weapon XP upgrades never charge coins")
-	_check(battle.award_study_xp(14) and battle.study_level == 4 and battle.xp == 2 and battle.upgrade_points == 2 and battle.xp_needed() == 9,
-		"larger XP awards carry surplus across 5 and 7 XP thresholds")
+	var award := Battle.level_cost(2) + Battle.level_cost(3) + 2
+	_check(battle.award_study_xp(award) and battle.study_level == 4 and battle.xp == 2 and battle.upgrade_points == 2,
+		"larger XP awards carry surplus across multiple thresholds")
 
 	var empty = Battle.new()
 	_empty_ranged(empty)
 	empty.begin_next_wave()
-	empty.enemies[0]["x"] = 0.44
+	empty.enemies[0]["x"] = 0.34
 	empty.step(0.0, 0.01)
 	_check(not _contains_event(empty.drain_events(), "fire"), "no ammo means no auto-fire")
-	_check(empty.reload_weapon("bow") == 4 and empty.xp == 0, "refilling an empty magazine does not alter study XP")
+	_check(empty.reload_ammo() == 2 and empty.xp == 0, "refilling an empty magazine does not alter study XP")
 	empty.step(0.0, 0.01)
-	_check(_contains_event(empty.drain_events(), "fire") and empty.weapons["bow"]["ammo"] == 3,
+	_check(_contains_event(empty.drain_events(), "fire") and empty.ammo == 1,
 		"an empty weapon fires on the step immediately after a valid reload")
 
 
+func _test_shared_ammo_fire() -> void:
+	for rounds in [0, 1, 2, 3, 4]:
+		var battle := Battle.new()
+		_arm(battle, "bow")
+		_arm(battle, "crossbow")
+		battle.begin_next_wave()
+		battle.enemies.assign([_enemy(100, 0.25, 100)])
+		battle.ammo = rounds
+		battle.step(0.0, 0.01)
+		var shots := _events_named(battle.drain_events(), "fire")
+		var fired := shots.map(func(shot: Dictionary) -> String: return shot.weapon)
+		_check(fired == Battle.RANGED_WEAPONS.slice(0, rounds) and battle.ammo == maxi(0, rounds - 3),
+			"each eligible weapon spends one shared round without overdrawing %d available" % rounds)
+		if rounds == 3:
+			_check(battle.reload_ammo() == 4, "empty shared reserve takes one full grant")
+			battle.step(0.0, 0.1)
+			_check(_events_named(battle.drain_events(), "fire").is_empty() and battle.ammo == 4,
+				"refilling after the last round does not bypass any weapon cooldown")
+
+
+func _test_kill_xp() -> void:
+	var battle := Battle.new()
+	battle.begin_next_wave()
+	battle.xp = battle.xp_needed() - 2
+	for i in 4:
+		var victim := battle._spawn_enemy("walker", 0.25)
+		battle._apply_hit(victim, "crossbow", victim.max_hp)
+	var events := battle.drain_events()
+	var kills := _events_named(events, "kill")
+	var levels := _events_named(events, "level_up")
+	_check(kills.size() == 4 and battle.kills == 4 and battle.study_level == 2 and battle.xp == 2
+		and battle.upgrade_points == 1, "four kills grant four XP and cross a threshold")
+	_check(kills.size() == 4 and levels.size() == 1 and events.find(kills[1]) < events.find(levels[0])
+		and events.find(levels[0]) < events.find(kills[2]), "level-up follows the threshold kill before the next kill")
+	_check(Battle.ENEMY_SPECS.walker.xp == 1 and Battle.ENEMY_SPECS.dog.xp == 2 and Battle.ENEMY_SPECS.runner.xp == 2
+		and Battle.ENEMY_SPECS.armor.xp >= 3, "enemy XP differentiates ordinary, fast and armored zombies")
+	for kind: String in Battle.ENEMY_SPECS:
+		var target := Battle.new()
+		target.begin_next_wave()
+		var victim := target._spawn_enemy(kind, 0.3)
+		target._apply_hit(victim, "sling", 1.0)
+		_check(target.xp == 0 and target.kills == 0, "nonlethal damage grants no XP for %s" % kind)
+		for hit in 4:
+			target._apply_hit(victim, "crossbow", victim.max_hp)
+		var expected := Battle.new()
+		var reward := int(Battle.ENEMY_SPECS[kind].xp)
+		expected.award_study_xp(reward)
+		var deaths := _events_named(target.drain_events(), "kill")
+		_check(deaths.size() == 1 and deaths[0].xp == reward and reward > 0
+			and target.kills == 1 and target.study_level == expected.study_level
+			and target.xp == expected.xp and target.upgrade_points == expected.upgrade_points,
+			"defeating %s awards its XP exactly once" % kind)
+
+
+func _test_level_cost() -> void:
+	var previous := 0
+	for level in range(1, Battle.max_level() + 1):
+		var growth := maxf(0.0, level - 45.0)
+		var old_cost := 6 + roundi(0.125 * (level - 1) + 0.085 * growth * growth / (growth + 15.0))
+		var cost := Battle.level_cost(level)
+		_check(cost >= previous and cost == 2 * old_cost,
+			"Lv.%d doubles the previous rounded XP requirement" % level)
+		previous = cost
+	_check(Battle.level_cost(1) == 12 and Battle.level_cost(139) == 60
+		and Battle.level_cost(300) == 128 and Battle.level_cost(929) == 392,
+		"Progressive XP costs at the morning transition, midgame and final upgrade")
+	var battle := Battle.new()
+	battle.study_level = 139
+	battle.xp = 2
+	battle.award_study_xp(219)
+	_check(battle.study_level == 142 and battle.upgrade_points == 3 and battle.xp == 39,
+		"11:00's 219 XP yields three upgrades from Lv.139 with two XP")
+
+
+func _test_level_cap() -> void:
+	var battle := Battle.new()
+	_check(Battle.max_level() == 930, "each language uses the same cap")
+	var required_xp := 0
+	for level in range(1, Battle.max_level()):
+		required_xp += Battle.level_cost(level)
+	_check(battle.award_study_xp(required_xp - 1) and battle.study_level == Battle.max_level() - 1
+		and battle.xp == battle.xp_needed() - 1, "the final level needs its last XP")
+	battle.drain_events()
+	_check(battle.award_study_xp(10) and battle.study_level == Battle.max_level()
+		and battle.xp == 0 and battle.upgrade_points == Battle.max_level() - 1,
+		"reaching the course cap discards surplus XP and grants the final upgrade point")
+	_check(_events_named(battle.drain_events(), "level_up").size() == 1 and not battle.award_study_xp(1),
+		"the final level-up happens only once")
+	battle.begin_next_wave()
+	battle._apply_hit(battle.enemies[0], "sling", 1000.0)
+	var events := battle.drain_events()
+	var deaths := _events_named(events, "kill")
+	_check(deaths.size() == 1 and deaths[0].xp == 0 and not _contains_event(events, "level_up")
+		and battle.xp == 0 and battle.study_level == Battle.max_level(), "kills at the cap award no further XP")
+
+
 func _test_range_damage_rate_and_projectiles() -> void:
-	var base = _solo_bow(0.535, 3)
+	var base = _solo_bow(0.529, 3)
 	base.step(0.0, 0.01)
 	_check(not _contains_event(base.drain_events(), "fire"), "unupgraded bow waits beyond 0.52 range")
-	var reach = _solo_bow(0.535, 3, "range")
+	var reach = _solo_bow(0.529, 3, "range")
 	reach.step(0.0, 0.01)
-	_check(_contains_event(reach.drain_events(), "fire"), "range upgrade shoots beyond the original range")
+	_check(_contains_event(reach.drain_events(), "fire"), "eight range ranks reach the target beyond base range")
 
 	var strong = _solo_bow(0.42, 3, "power")
 	strong.step(0.0, 0.65)
-	var hits: Array[Dictionary] = _events_named(strong.drain_events(), "hit")
-	_check(hits.size() == 1 and is_equal_approx(float(hits[0]["damage"]), 1.45) and not hits[0]["lethal"]
-		and is_equal_approx(strong.weapon_damage("bow"), 1.45) and is_equal_approx(strong.next_weapon_damage("bow"), 1.75),
-		"power preview and actual damage agree on the modest fractional gain")
+	var hits := _events_named(strong.drain_events(), "hit")
+	_check(hits.size() == 1 and is_equal_approx(float(hits[0]["damage"]), 123.3375) and not hits[0]["lethal"]
+		and is_equal_approx(strong.weapon_damage("bow"), 123.3375) and is_equal_approx(strong.next_weapon_damage("bow"), 124.17125),
+		"ten bow power ranks add 7.25% of base damage and the preview adds another 0.725%")
 
 	var normal = _solo_bow(0.42, 12)
 	var quick = _solo_bow(0.42, 12, "rate")
 	for attempt: Variant in [normal, quick]:
 		attempt.step(0.0, 0.01)
 		attempt.drain_events()
-		attempt.step(0.0, 1.18)
-	_check(not _contains_event(normal.drain_events(), "fire"), "normal cadence has not recovered by 1.18 seconds")
-	_check(_contains_event(quick.drain_events(), "fire"), "rate upgrade recovers sooner even while enemy motion is paused")
+		attempt.step(0.0, 1.225)
+	_check(not _contains_event(normal.drain_events(), "fire"), "normal cadence has not recovered by 1.225 seconds")
+	_check(_contains_event(quick.drain_events(), "fire"), "nine rate ranks recover sooner")
 
-	var volley = _solo_bow(0.35, 3, "projectiles")
-	volley.enemies.append(_enemy(101, 0.41, 3))
+	var volley = Battle.new()
+	volley.phase = "intermission"
+	volley.upgrade_points = 3
+	volley.coins = volley.get_cost("multishot") - 1
+	_check(not volley.upgrade_weapon("sling", "projectiles") and not volley.purchase("multishot")
+		and volley.upgrade_points == 3 and not volley.weapons.sling.multishot,
+		"multishot requires its full coin price before spending any rank points")
+	volley.coins += 1
+	_check(volley.purchase("multishot") and volley.coins == 0 and not volley.purchase("multishot")
+		and volley.upgrade_points == 3 and volley.ammo == 10,
+		"buying multishot equips it immediately, costs coins once and preserves ammo and upgrade points")
+	volley.begin_next_wave()
+	volley.enemies.assign([_enemy(100, 0.25, 3), _enemy(101, 0.30, 3)])
+	volley.drain_events()
 	volley.step(0.0, 0.01)
-	var launches: Array[Dictionary] = _events_named(volley.drain_events(), "fire")
+	var launches := _events_named(volley.drain_events(), "fire")
 	_check(launches.size() == 2 and launches[0]["salvo_index"] == 0 and launches[1]["salvo_index"] == 1 and launches[1]["salvo_size"] == 2,
-		"projectile upgrade launches a real two-shot salvo")
-	_check(volley.weapons["bow"]["ammo"] == 5 and launches[0]["enemy_id"] != launches[1]["enemy_id"],
-		"two projectiles use one ammo and prefer distinct targets")
-	volley.step(0.0, 0.56)
+		"purchasing multishot immediately launches a two-shot volley at rank zero")
+	_check(launches.size() == 2 and volley.ammo == 9 and launches[0]["enemy_id"] != launches[1]["enemy_id"],
+		"two stones use one ammo and prefer distinct targets")
+	volley.step(0.0, 0.48)
 	hits = _events_named(volley.drain_events(), "hit")
-	_check(hits.size() == 1, "a visible split between the primary and follow-up impacts is preserved")
+	_check(hits.size() == 1, "primary and follow-up projectile land separately")
 	volley.step(0.0, 0.04)
 	hits.append_array(_events_named(volley.drain_events(), "hit"))
-	_check(hits.size() == 2 and is_equal_approx(float(volley.enemies[0]["hp"]), 1.85)
-		and is_equal_approx(float(volley.enemies[1]["hp"]), 2.31)
+	_check(hits.size() == 2 and is_equal_approx(float(volley.enemies[0]["hp"]), 232.0)
+		and is_equal_approx(float(volley.enemies[1]["hp"]), 300.0 - 68.0 * 0.25)
 		and hits[0]["shot_id"] == launches[0]["shot_id"] and hits[1]["shot_id"] == launches[1]["shot_id"],
-		"the weaker extra projectile lands independently without doubling volley damage")
+		"the newly purchased extra stone deals 25% of base damage")
+	_check(Battle.sling_projectile_count(0) == 2 and Battle.sling_projectile_count(3) == 5
+		and is_equal_approx(Battle.sling_extra_damage_ratio(60), 0.529),
+		"maxed multishot fires five stones with 52.9% follow-up damage")
+	for rank in range(61):
+		_check(is_equal_approx(Battle.sling_extra_damage_ratio(rank), lerpf(0.25, 0.529, rank / 60.0))
+			and is_equal_approx(Battle.pierce_damage_ratio(rank), lerpf(0.60, 0.851, rank / 60.0)),
+			"extra projectile and penetration ratios increase linearly through rank %d" % rank)
+	for extra in 4:
+		var count := 2 + extra
+		_check(Battle.sling_projectile_count(extra) == count and Battle.pierce_count(extra) == count,
+			"each paid rank adds one target (extra %d)" % extra)
+		for ammo in [0, 1, 2, 3]:
+			var sling := Battle.new()
+			_arm(sling, "multishot")
+			sling.begin_next_wave()
+			sling.weapons.sling.projectiles = 60
+			sling.weapons.sling.extra = extra
+			sling.ammo = ammo
+			sling.enemies.assign([_enemy(100, 0.25, 10)])
+			sling.step(0.0, 0.01)
+			var fired := _events_named(sling.drain_events(), "fire")
+			var expected_shots: int = Battle.sling_projectile_count(extra) if ammo > 0 else 0
+			var expected_cost := 1 if ammo > 0 else 0
+			_check(fired.size() == expected_shots and sling.ammo == ammo - expected_cost,
+				"sling rank %d with %d ammo launches %d shots for %d ammo" % [extra, ammo, expected_shots, expected_cost])
+			if extra == 3 and ammo == 1:
+				sling.step(0.0, 0.65)
+				var impacts := _events_named(sling.drain_events(), "hit")
+				_check(impacts.size() == 5 and is_equal_approx(impacts[0].damage, 68.0)
+					and impacts.slice(1).all(func(hit: Dictionary) -> bool: return is_equal_approx(hit.damage, 68.0 * 0.529)),
+					"all four max-rank extra stones retain 52.9% of the primary damage")
 
-	var heavy = _solo_bow(0.40, 5, "projectiles")
-	heavy.step(0.0, 0.65)
-	_check(is_equal_approx(float(heavy.enemies[0]["hp"]), 3.16) and heavy.weapons["bow"]["ammo"] == 5,
-		"solo high-HP target takes the primary and weaker follow-up hits")
-	heavy.award_study_xp(60)
-	_check(heavy.upgrade_weapon("bow", "range") and heavy.upgrade_weapon("bow", "power") and heavy.weapons["bow"]["level"] == 4
-		and heavy.can_upgrade_weapon("bow", "capacity"), "the old total weapon-level cap no longer blocks another branch")
+
+func _test_capacity_curve() -> void:
+	var legacy := {"sling": 20, "bow": 24, "crossbow": 12}
+	for id: String in legacy:
+		_check(Battle.magazine_capacity(id, 0) == legacy[id]
+			and Battle.magazine_capacity(id, 20) == roundi((legacy[id] + 20) * 1.15),
+			"v6 %s checkpoints retain the old capacity curve" % id)
+	var best := PackedInt32Array()
+	best.resize(61)
+	for sling in 21:
+		for bow in 21:
+			for crossbow in 21:
+				var rank := sling + bow + crossbow
+				var old := Battle.magazine_capacity("sling", sling) + Battle.magazine_capacity("bow", bow) \
+					+ Battle.magazine_capacity("crossbow", crossbow)
+				best[rank] = maxi(best[rank], old - 56)
+	var battle := Battle.new()
+	_check(battle.capacity_rank == 0 and battle.ammo_capacity() == 20, "empty shared capacity track")
+	_check(best[1] == 1 and best[2] == 3 and best[60] == 78, "legacy rounding and maximum retained")
+	for rank in 61:
+		_check(Battle.shared_capacity(battle.weapons, rank) == 20 + best[rank],
+			"rank %d keeps the largest possible v6 bonus over all 9,261 allocations" % rank)
+	battle.upgrade_points = 2
+	_check(battle.upgrade_weapon("sling", "capacity") and battle.ammo_capacity() == 21
+		and battle.upgrade_rank("bow", "capacity") == 1 and battle.ammo == 10,
+		"the first upgrade is shared even before purchasing another weapon")
+	_arm(battle, "bow")
+	_check(battle.ammo_capacity() == 29 and battle.ammo == 16, "buying a bow adds only its base and starter rounds")
+	_check(battle.upgrade_weapon("bow", "capacity") and battle.ammo_capacity() == 31
+		and battle.upgrade_rank("sling", "capacity") == 2 and battle.upgrade_points == 0,
+		"changing weapon continues the same rank progression")
+	_arm(battle, "crossbow")
+	_check(battle.ammo_capacity() == 39 and battle.ammo == 17 and not battle.upgrade_weapon("crossbow", "capacity"),
+		"extra equipment cannot multiply the bonus or bypass the point cost")
 
 
 func _test_stat_caps_and_capacity() -> void:
-	var battle = Battle.new()
-	battle.award_study_xp(10000)
-	_check(not battle.can_upgrade_weapon("trap", "capacity") and not battle.can_upgrade_weapon("crossbow", "capacity"),
-		"trap and undelivered crossbow cannot take capacity")
-	_check(not battle.can_upgrade_weapon("bow", "not_a_branch"), "unknown branches are unavailable")
-	battle.coins = 24
-	_check(battle.purchase("crossbow", "unlock"), "buy crossbow for capacity and reach tests")
-	var ids: Array[String] = ["bow", "sling", "crossbow"]
-	var bonuses: Array[int] = [4, 4, 2]
-	for i in range(ids.size()):
-		var id: String = ids[i]
+	var battle := Battle.new()
+	var caps := {"power": 100, "range": 80, "rate": 90, "capacity": 60, "projectiles": 60, "pierce": 60, "burn": 10}
+	_check(Battle.RANK_CAPS == caps, "each branch has its own upgrade limit")
+	battle.upgrade_points = 1001
+	_check(not battle.can_upgrade_weapon("crossbow", "capacity"),
+		"unowned weapons cannot take capacity")
+	_check(not battle.can_upgrade_weapon("sling", "not_a_branch"), "unknown branches are unavailable")
+	_arm(battle, "crossbow")
+	_arm(battle, "bow")
+	_check(not battle.can_upgrade_weapon("bow", "burn") and not battle.can_upgrade_weapon("bow", "projectiles")
+		and not battle.can_upgrade_weapon("crossbow", "projectiles") and not battle.can_upgrade_weapon("sling", "pierce")
+		and not battle.can_upgrade_weapon("sling", "projectiles") and not battle.can_upgrade_weapon("crossbow", "pierce"),
+		"all three special branches require the matching coin attachment")
+	for ability in Battle.SPECIAL_ABILITIES.values():
+		_arm(battle, ability)
+	var original := battle.weapons.duplicate(true)
+	var rounds := battle.ammo
+	for rank in range(1, caps.capacity + 1):
+		var owner: String = Battle.RANGED_WEAPONS[rank % Battle.RANGED_WEAPONS.size()]
+		var preview := Battle.shared_capacity(battle.weapons, rank)
+		_check(battle.upgrade_weapon(owner, "capacity") and battle.capacity_rank == rank
+			and battle.ammo_capacity() == preview and battle.upgrade_points == 1001 - rank,
+			"shared rank %d consumes exactly one point and matches the preview" % rank)
+		_check(battle.ammo == rounds and battle.weapons == original and battle.reload_preview() == Battle.reload_amount(preview),
+			"shared rank %d affects only the pool, never individual weapon levels or ammunition" % rank)
+		for weapon: String in Battle.RANGED_WEAPONS:
+			_check(battle.upgrade_rank(weapon, "capacity") == rank, "%s exposes shared rank %d" % [weapon, rank])
+	for weapon: String in Battle.RANGED_WEAPONS:
+		_check(not battle.can_upgrade_weapon(weapon, "capacity") and not battle.upgrade_weapon(weapon, "capacity"),
+			"the shared cap applies through %s" % weapon)
+	_check(battle.upgrade_points == 941 and battle.ammo_capacity() == 114 and battle.reload_ammo() == 11,
+		"the fully upgraded shared pool refills 11 rounds")
+	battle.ammo = 113
+	_check(battle.reload_preview() == 1 and battle.reload_ammo() == 1 and battle.reload_preview() == 0,
+		"reload clips to the final shared slot")
+	for id: String in Battle.RANGED_WEAPONS:
 		var weapon: Dictionary = battle.weapons[id]
-		var initial_ammo: int = int(weapon["ammo"])
-		var initial_capacity: int = int(weapon["ammo_capacity"])
+		var initial_ammo: int = battle.ammo
+		var base_reach: float = battle.weapon_reach(id)
+		var base_damage: float = battle.weapon_damage(id)
+		var max_reach := (base_reach + Battle.SPAWN_REACH * 0.10) * 1.15
 		var before_points: int = battle.upgrade_points
-		_check(battle.ammo_capacity_bonus(id) == bonuses[i] and battle.can_upgrade_weapon(id, "capacity"),
-			"capacity has the advertised increase for %s" % id)
-		_check(battle.upgrade_weapon(id, "capacity") and int(weapon["capacity"]) == 1
-			and int(weapon["ammo_capacity"]) == initial_capacity + bonuses[i]
-			and int(weapon["ammo"]) == initial_ammo and battle.upgrade_points == before_points - 1,
-			"capacity adds slots without granting ammunition, using one point for %s" % id)
-		weapon["ammo"] = initial_capacity
-		_check(battle.reload_preview(id) == bonuses[i] and battle.reload_weapon(id) == bonuses[i] and battle.reload_preview(id) == 0,
-			"reload uses the expanded capacity but keeps the ordinary supply amount for %s" % id)
+		var cost := 280 if id == "bow" else 330
+		for branch: String in battle.upgrade_branches(id):
+			if branch == "capacity":
+				continue
+			for rank in range(1, caps[branch] + 1):
+				var preview: float = battle.next_weapon_reach(id)
+				var damage_preview: float = battle.next_weapon_damage(id)
+				_check(battle.upgrade_weapon(id, branch) and weapon[branch] == rank and battle.upgrade_rank(id, branch) == rank,
+					"%s %s accepts rank %d" % [id, branch, rank])
+				if branch == "range":
+					_check(is_equal_approx(battle.weapon_reach(id), preview)
+						and is_equal_approx(preview, lerpf(base_reach, max_reach, rank / 80.0)),
+						"range preview agrees at rank %d" % rank)
+				elif branch == "power":
+					_check(is_equal_approx(battle.weapon_damage(id), damage_preview)
+						and is_equal_approx(damage_preview, base_damage * (1.0 + 0.725 * rank / 100.0)),
+						"damage preview agrees at rank %d" % rank)
+			_check(not battle.can_upgrade_weapon(id, branch) and not battle.upgrade_weapon(id, branch),
+				"%s %s stops at %d" % [id, branch, caps[branch]])
+		_check(not battle.can_upgrade_weapon(id) and battle.upgrade_points == before_points - cost,
+			"a fully upgraded %s is ineligible and preserves unspent tickets" % id)
+		_check(battle.ammo_capacity() == 114 and battle.ammo == initial_ammo
+			and weapon["level"] == cost + 1 and is_equal_approx(battle.weapon_reach(id), max_reach)
+			and is_equal_approx(battle.weapon_damage(id), base_damage * 1.50 * 1.15)
+			and is_equal_approx(battle.next_weapon_damage(id), battle.weapon_damage(id))
+			and is_equal_approx(battle.next_weapon_reach(id), battle.weapon_reach(id)),
+			"maxed %s retains its range and damage caps independently of the shared pool" % id)
+	_check(battle.upgrade_points == 1, "all upgrades cost exactly 1,000 points")
+	_check(battle.ammo_capacity() == 114 and Battle.reload_amount(114) == 11,
+		"three maxed weapons share 114 slots and an 11-round grant")
 
-		var expected_range_ranks: Array[int] = [20, 26, 13]
-		for _rank in expected_range_ranks[i]:
-			var current_reach: float = battle.weapon_reach(id)
-			var preview: float = battle.next_weapon_reach(id)
-			_check(preview > current_reach and battle.can_upgrade_weapon(id, "range"),
-				"range preview shows a useful gain before reaching the spawn for %s" % id)
-			_check(battle.upgrade_weapon(id, "range") and is_equal_approx(battle.weapon_reach(id), preview),
-				"range upgrade reaches exactly its preview for %s" % id)
-		before_points = battle.upgrade_points
-		_check(int(weapon["level"]) > 4 and is_equal_approx(battle.weapon_reach(id), Battle.SPAWN_REACH)
-			and is_equal_approx(battle.next_weapon_reach(id), Battle.SPAWN_REACH),
-			"range caps exactly at the real spawn point and weapon levels can exceed four for %s" % id)
-		_check(not battle.can_upgrade_weapon(id, "range") and not battle.upgrade_weapon(id, "range")
-			and battle.upgrade_points == before_points and battle.can_upgrade_weapon(id),
-			"capped range does not spend a point or block other stats for %s" % id)
 
-	for _rank in Battle.MAX_RATE_RANK:
-		_check(battle.upgrade_weapon("bow", "rate"), "rate can grow to its own cap")
-	for _rank in Battle.MAX_EXTRA_PROJECTILES:
-		_check(battle.upgrade_weapon("bow", "projectiles"), "projectiles can grow to their own cap")
-	_check(not battle.can_upgrade_weapon("bow", "rate") and not battle.can_upgrade_weapon("bow", "projectiles"),
-		"rate and projectile count individually stop at reasonable limits")
-	_check(battle.can_upgrade_weapon("bow") and battle.upgrade_weapon("bow", "power") and battle.upgrade_weapon("bow", "capacity"),
-		"forced choice always has real improvements for an acquired ranged weapon")
-	_check(battle.weapons["bow"]["level"] > 4 and battle.weapons["bow"]["power"] == 1 and battle.weapons["bow"]["capacity"] == 2,
-		"power and capacity still work past the old global limit")
-	battle.begin_next_wave()
-	battle.enemies.clear()
-	battle.enemies.append(_enemy(105, Battle.SPAWN_REACH, 20))
-	_check(battle.has_target("bow", 0), "max range can engage a zombie at its exact spawn")
-	battle.enemies[0]["x"] = Battle.SPAWN_REACH + 0.001
-	_check(not battle.has_target("bow", 0), "max range doesn't attack beyond the spawn")
+func _test_fixed_damage() -> void:
+	var battle := Battle.new()
+	for weapon: String in Battle.RANGED_WEAPONS:
+		var damage := battle.weapon_damage(weapon)
+		for kind: String in Battle.ENEMY_SPECS:
+			battle.wave = 1
+			battle.study_level = 1
+			var opening := battle._damage_for(kind, weapon, damage)
+			battle.wave = Battle.total_waves()
+			battle.study_level = Battle.max_level()
+			_check(is_equal_approx(opening, battle._damage_for(kind, weapon, damage)),
+				"%s vs %s independent of wave and player level" % [weapon, kind])
 
 
 func _test_base_firing_intervals() -> void:
 	var expected: Dictionary = {"bow": [1.24, 0.55], "sling": [1.11, 0.48], "crossbow": [1.78, 0.66]}
 	var unopened = Battle.new()
-	_check(unopened.weapon_cooldown_progress("bow") == 1.0 and unopened.weapon_cooldown_progress("sling") == 1.0
-		and unopened.weapon_cooldown_progress("crossbow") == 0.0 and unopened.weapon_cooldown_progress("trap") == 0.0
+	_check(unopened.weapon_cooldown_progress("bow") == 0.0 and unopened.weapon_cooldown_progress("sling") == 1.0
+		and unopened.weapon_cooldown_progress("crossbow") == 0.0
 		and unopened.weapon_cooldown_progress("invalid") == 0.0, "only acquired ranged weapons have a countdown")
 	for weapon: String in expected.keys():
 		var cadence: float = expected[weapon][0]
 		var flight: float = expected[weapon][1]
 		var battle = Battle.new()
-		battle.coins = 24
-		battle.purchase("crossbow", "unlock")
-		_empty_ranged(battle)
-		battle.reload_weapon(weapon)
+		if weapon != "sling":
+			_arm(battle, weapon)
+			battle.weapons.sling.level = 0
+		# The isolated weapon must have enough for two cadence measurements.
+		battle.ammo = 2
 		battle.begin_next_wave()
 		battle.enemies.assign([_enemy(100, 0.30, 100)])
 		battle.drain_events()
-		var initial: int = int(battle.weapons[weapon]["ammo"])
+		var initial: int = int(battle.ammo)
 		battle.step(0.0, 0.01)
 		var launches := _events_named(battle.drain_events(), "fire")
 		_check(launches.size() == 1 and is_equal_approx(float(launches[0]["flight"]), flight)
@@ -272,10 +511,10 @@ func _test_base_firing_intervals() -> void:
 		var hits := _events_named(battle.drain_events(), "hit")
 		_check(hits.size() == 1 and hits[0]["shot_id"] == launches[0]["shot_id"], "%s lands just after its declared flight time" % weapon)
 		battle.step(0.0, cadence - flight - 0.025)
-		_check(battle.weapons[weapon]["ammo"] == initial - 1 and not _contains_event(battle.drain_events(), "fire"),
+		_check(battle.ammo == initial - 1 and not _contains_event(battle.drain_events(), "fire"),
 			"%s still spends only one round before its unchanged base firing interval ends" % weapon)
 		battle.step(0.0, 0.03)
-		_check(battle.weapons[weapon]["ammo"] == initial - 2 and _contains_event(battle.drain_events(), "fire"),
+		_check(battle.ammo == initial - 2 and _contains_event(battle.drain_events(), "fire"),
 			"%s spends its second round as the base firing interval elapses" % weapon)
 
 
@@ -285,130 +524,134 @@ func _test_upgraded_cooldown_progress() -> void:
 	battle.drain_events()
 	battle.step(0.0, 0.62)
 	_check(is_equal_approx(battle.weapon_cooldown_progress("bow"), 0.5), "bow gauge fills linearly over its base interval")
-	battle.upgrade_points = 1
-	_check(battle.upgrade_weapon("bow", "rate") and is_equal_approx(battle.weapon_cooldown_progress("bow"), 0.5),
-		"upgrading rate mid-cooldown does not move the gauge backwards")
+	battle.upgrade_points = 90
+	for rank in 90:
+		_check(battle.upgrade_weapon("bow", "rate") and is_equal_approx(battle.weapon_cooldown_progress("bow"), 0.5),
+			"upgrading rate mid-cooldown does not move the gauge backwards")
 	battle.step(0.0, 0.62)
 	_check(_contains_event(battle.drain_events(), "fire") and is_zero_approx(battle.weapon_cooldown_progress("bow")),
 		"the previous shot keeps its existing interval and launches on time")
 	battle.step(0.50, 0.0)
 	_check(is_zero_approx(battle.weapon_cooldown_progress("bow")), "enemy movement alone does not advance the shot gauge")
-	battle.step(0.0, 1.24 * 0.91 * 0.5)
+	battle.step(0.0, 1.24 * pow(0.98, 10) / 1.15 * 0.5)
 	_check(is_equal_approx(battle.weapon_cooldown_progress("bow"), 0.5), "the next countdown uses the upgraded firing interval")
 	battle.enemies.clear()
-	battle.step(0.0, 1.24 * 0.91 * 0.5)
+	battle.step(0.0, 1.24 * pow(0.98, 10) / 1.15 * 0.5)
 	_check(is_equal_approx(battle.weapon_cooldown_progress("bow"), 1.0), "the gauge stays full when ready with no eligible target")
 
 
-func _test_trap() -> void:
-	var battle = Battle.new()
-	_empty_ranged(battle)
+func _test_fire_arrows() -> void:
+	var battle := Battle.new()
+	_arm(battle, "bow")
+	var bow_ammo: int = battle.ammo
+	_arm(battle, "fire_arrow")
+	battle.upgrade_points = 10
+	for rank in 10:
+		_check(battle.upgrade_weapon("bow", "burn") and Battle.burn_dps(rank + 1) > Battle.burn_dps(rank),
+			"each free burn rank improves damage")
+	_check(battle.weapons.bow.extra == 0, "free burn upgrades leave duration unchanged")
+	_check(battle.weapons["bow"]["fire_arrow"] and battle.ammo == bow_ammo
+		and battle.get_cost("fire_arrow") == -1 and not battle.purchase("fire_arrow"), "fire arrows modify the bow without supplying ammo")
+	battle.ammo = 1
 	battle.begin_next_wave()
-	_check(battle.has_target("trap", 0) and battle.strike("trap", 0), "first trap can be placed")
-	_check(not battle.strike("trap", 0) and battle.traps.has(0), "only one active trap at once")
-	_check(not battle.strike("trap", 1) and not battle.traps.has(1), "there is no second lane for traps")
-	battle.step(19.0)
+	battle.enemies.assign([_enemy(500, 0.0, 2)])
+	battle.step(0.0, 0.01)
+	var launches := _events_named(battle.drain_events(), "fire")
+	_check(launches.size() == 1 and launches[0].get("fire_arrow", false), "fire arrows remain a single ranged projectile")
+	battle.step(0.0, 0.55)
+	var hits := _events_named(battle.drain_events(), "hit")
+	_check(hits.size() == 1 and hits[0]["damage"] == 115.0 and not hits[0].get("burn", false)
+		and battle.enemies[0]["burn_left"] == 3.0 and battle.enemies[0]["hp"] == 85.0,
+		"an arrow deals scaled direct damage and applies the full three-second burn")
+	battle.step(0.0, 0.49)
+	_check(battle.drain_events().is_empty(), "burn does not tick before the first half-second")
+	battle.step(0.0, 0.01)
+	hits = _events_named(battle.drain_events(), "hit")
+	_check(hits.size() == 1 and hits[0].get("burn", false) and not hits[0].has("shot_id") and hits[0]["damage"] == 14.375,
+		"first tick deals half of 25% DPS without pretending to be a projectile")
+	battle.step(0.0, 2.49)
 	var events: Array[Dictionary] = battle.drain_events()
-	_check(_contains_event(events, "trap_trigger") and _contains_event(events, "kill"), "trap hits when first zombie steps on it")
-	_check(battle.traps.is_empty() and battle.trap_uses.get(0, 0) == 1, "first trap is spent")
-	_check(battle.has_target("trap", 0) and battle.strike("trap", 0), "the lane can receive its second trap")
-	battle.step(12.0)
-	_check(battle.traps.is_empty() and battle.trap_uses.get(0, 0) == 2, "two total placements used")
-	_check(not battle.has_target("trap", 0) and not battle.strike("trap", 0), "third placement is unavailable in this wave")
-	battle.step(60.0)
-	_check(battle.begin_next_wave() and battle.trap_uses.is_empty(), "next wave resets placements")
-	_check(battle.strike("trap", 0), "the lane can re-arm on the next wave")
+	_check(_events_named(events, "hit").size() == 4 and battle.enemies[0]["hp"] > 0.0 and battle.coins == 0,
+		"the target at the wall is still alive immediately before the last half-second boundary")
+	battle.step(0.0, 0.01)
+	var deaths := _events_named(battle.drain_events(), "kill")
+	_check(deaths.size() == 1 and deaths[0].get("burn", false) and deaths[0]["coins"] == 3
+		and battle.kills == 1 and battle.coins == 3 and battle.xp == 1 and battle.enemies.is_empty(),
+		"the final burn tick grants one kill reward and one XP")
+	battle.step(0.0, 1.0)
+	_check(battle.drain_events().is_empty() and battle.kills == 1 and battle.coins == 3 and battle.xp == 1,
+		"expired burn never pays loot or XP twice")
 
-	var clustered = Battle.new()
-	_empty_ranged(clustered)
-	clustered.begin_next_wave()
-	clustered.enemies.assign([_enemy(200, 0.352, 5), _enemy(201, 0.365, 5), _enemy(202, 0.65, 5)])
-	clustered.strike("trap", 0)
-	clustered.step(0.2)
-	_check(clustered.enemies[0]["hp"] == 2 and clustered.enemies[1]["hp"] == 2 and clustered.enemies[2]["hp"] == 5,
-		"trap still has local area damage after the ranged weapons lose area attacks")
-	var victim: Dictionary = clustered.enemies[0]
-	var untouched: Dictionary = clustered.enemies[2]
-	var before: float = victim["x"]
-	var untouched_before: float = untouched["x"]
-	_check(float(victim["trap_slow"]) > 3.0 and float(victim["stun"]) == 0.0 and float(untouched["trap_slow"]) == 0.0,
-		"a trap applies a separate, movable slow only to enemies in its radius")
-	clustered.step(0.4, 0.0)
-	var movement: float = before - float(victim["x"])
-	var normal: float = untouched_before - float(untouched["x"])
-	_check(movement > 0.0 and is_equal_approx(movement / normal, 0.50),
-		"a trapped enemy keeps moving at half its normal speed")
-	clustered.step(3.7, 0.0)
-	before = float(victim["x"])
-	clustered.step(0.4, 0.0)
-	_check(float(victim["trap_slow"]) == 0.0 and is_equal_approx(before - float(victim["x"]), normal),
-		"normal speed resumes after the trap expires")
+	var refreshed := Battle.new()
+	refreshed.begin_next_wave()
+	_empty_ranged(refreshed)
+	var target := _enemy(501, 0.15, 100)
+	refreshed.enemies.assign([target])
+	refreshed.drain_events()
+	var shot := {"weapon": "bow", "enemy_id": 501, "raw_damage": 115.0, "fire_arrow": true,
+		"burn_duration": Battle.burn_duration(10), "burn_damage": 14.375}
+	refreshed._resolve_impact(shot)
+	refreshed.step(0.0, 0.3)
+	refreshed._resolve_impact(shot)
+	_check(is_equal_approx(target["burn_left"], 9.2), "a repeated hit refreshes the full max-rank 9.2 seconds")
+	refreshed.drain_events()
+	refreshed.step(0.0, 0.2)
+	_check(_events_named(refreshed.drain_events(), "hit").size() == 1, "refresh preserves the existing periodic tick cadence")
+	refreshed.step(0.0, 9.0)
+	_check(_events_named(refreshed.drain_events(), "hit").size() == 18 and is_zero_approx(target["burn_left"]),
+		"max-rank burn expires 9.2 seconds after the latest arrow without stacking")
+	refreshed.step(0.0, 1.0)
+	_check(refreshed.drain_events().is_empty(), "expired max-rank burn stops ticking")
 
 
 func _test_barricade() -> void:
-	var pacing = Battle.new()
-	_empty_ranged(pacing)
-	pacing.begin_next_wave()
-	pacing.enemies.assign([_enemy(100, 0.40, 2)])
-	pacing.step(12.0)
-	var hit_events: Array[Dictionary] = _events_named(pacing.drain_events(), "barricade_hit")
-	_check(hit_events.size() == 1 and hit_events[0]["damage"] == 1 and hit_events[0]["hp"] == 7
-		and pacing.wall_hp == 16 and is_equal_approx(float(pacing.enemies[0]["x"]), 0.116),
-		"large steps cross the barrier exactly once and integrate half-speed movement without wall damage")
-	pacing.step(1.0)
-	_check(not _contains_event(pacing.drain_events(), "barricade_hit") and pacing.barricade_hp == 7,
-		"standing inside the segment does not hit the barricade multiple times")
-	pacing.coins = 1
-	_check(pacing.barricade_repair_cost() == 2 and not pacing.repair_barricade()
-		and pacing.barricade_hp == 7 and pacing.coins == 1,
-		"one missing health costs two coins, and partial payment does not change state")
-	pacing.coins = 2
-	_check(pacing.repair_barricade() and pacing.barricade_hp == 8 and pacing.coins == 0,
-		"an active wave allows discounted repair before the barrier breaks")
-	var partial: Array[Dictionary] = _events_named(pacing.drain_events(), "barricade_repaired")
-	_check(partial.size() == 1 and partial[0]["cost"] == 2, "partial repair reports its actual discounted cost")
-	pacing.coins = 20
-	_check(pacing.barricade_repair_cost() == 0 and not pacing.repair_barricade() and pacing.coins == 20
-		and pacing.drain_events().is_empty(), "repeat presses at full health never spend or emit again")
-
-	var rest = Battle.new()
-	rest.phase = "intermission"
-	rest.barricade_hp = 4
-	rest.coins = 5
-	_check(rest.barricade_repair_cost() == 6 and not rest.repair_barricade()
-		and rest.barricade_hp == 4 and rest.coins == 5,
-		"half-health barricade quotes six coins between waves and rejects an insufficient balance")
-	rest.coins = 7
-	_check(rest.repair_barricade() and rest.barricade_hp == 8 and rest.coins == 1,
-		"between-wave repair restores fully for the exact quote")
-
-	var repair = Battle.new()
-	_empty_ranged(repair)
-	repair.coins = Battle.BARRICADE_REPAIR_COST
-	_check(not repair.repair_barricade(), "no repair before combat or when intact")
-	repair.begin_next_wave()
-	repair.enemies.assign([_enemy(110, 0.185, 12, "bear"), _enemy(111, 0.182, 32, "boss")])
-	repair.step(0.25)
-	var events: Array[Dictionary] = repair.drain_events()
-	_check(repair.barricade_hp == 0 and _events_named(events, "barricade_hit").size() == 2
-		and _events_named(events, "barricade_broken").size() == 1 and repair.wall_hp == 16,
-		"heavy foes break the finite barrier before reaching the wall")
-	repair.coins -= 1
-	_check(repair.barricade_repair_cost() == 12 and not repair.repair_barricade() and repair.barricade_hp == 0 and repair.coins == 11,
-		"repair requires the full coin cost")
-	repair.coins += 1
-	_check(repair.repair_barricade() and repair.barricade_hp == Battle.BARRICADE_MAX_HP and repair.coins == 0,
-		"repair deducts exactly twelve coins and restores full HP")
-	repair.step(0.10)
-	events = repair.drain_events()
-	_check(not _contains_event(events, "barricade_hit") and _contains_event(events, "barricade_repaired")
-		and repair.barricade_hp == Battle.BARRICADE_MAX_HP, "repair does not add retroactive damage from foes already across")
-	repair.enemies.append(_enemy(112, 0.182, 1, "dog"))
-	repair.step(0.10)
-	_check(repair.barricade_hp == Battle.BARRICADE_MAX_HP - 1, "a new crossing can damage the repaired barricade")
+	var battle := Battle.new()
+	_check(battle.barriers.is_empty() and battle.defense_cost(1) == -1, "start with no rows and install in order")
+	battle.phase = "intermission"
+	battle.coins = 1000000
+	for index in 3:
+		_check(battle.improve_defense(index) and battle.barriers[index] == {"level": 1, "hp": 8},
+			"install wooden barricade %d" % index)
+	_check(not battle.improve_defense(3), "at most three rows")
+	battle.begin_next_wave()
+	battle.ammo = 0
+	battle.enemies.clear()
+	var walker := battle._spawn_enemy("walker", 0.47)
+	battle._spawn_index = battle._active_schedule.size()
+	for index in [2, 1, 0]:
+		walker.x = Battle.BARRIER_X[index] + 0.01
+		battle.step(1.0)
+		var speed := float(Battle.ENEMY_SPECS.walker.speed)
+		_check(is_equal_approx(walker.x, Battle.BARRIER_X[index] - (speed - 0.01) * 0.5),
+			"half speed applies only inside the crossed row")
+		_check(battle.barriers[index].hp == 7, "each row takes one hit")
+		battle.step(0.5)
+		_check(battle.barriers[index].hp == 7 and is_equal_approx(walker.x, Battle.BARRIER_X[index] - (1.5 * speed - 0.01) * 0.5),
+			"row applies a single non-stacking slowdown")
+	var hits := _events_named(battle.drain_events(), "barricade_hit")
+	_check(hits.size() == 3 and hits[0].index == 2 and hits[1].index == 1 and hits[2].index == 0,
+		"the outermost barricade is crossed first")
+	battle.barriers[1].hp = 1
+	walker.x = Battle.BARRIER_X[1] + 0.001
+	battle.step(0.2)
+	_check(battle.barriers[1].hp == 0 and _contains_event(battle.drain_events(), "barricade_broken"),
+		"a row can break independently")
+	_check(not battle.improve_defense(1, true), "cannot repair during combat")
+	battle._apply_hit(walker, "crossbow", walker.hp)
+	battle.step(0.01)
+	_check(battle.phase == "intermission" and battle.barriers[1].hp == 0, "no automatic repair")
+	var price := battle.defense_cost(1, true)
+	var before := battle.coins
+	_check(battle.improve_defense(1, true) and battle.coins == before - price and battle.barriers[1].hp == 8
+		and battle.barriers[0].hp == 7 and battle.barriers[2].hp == 7, "repair only the selected row")
+	_check(_contains_event(battle.drain_events(), "barricade_repaired"), "repair has feedback")
+	battle.barriers[0].hp = 0
+	battle.wall_hp = 1
+	_check(battle.start_stage(1) and battle.wall_hp == 16 and battle.barriers.all(func(row): return row.hp == 8),
+		"starting a new stage restores every defense")
 
 
-func _test_approach_speed_and_first_runner() -> void:
+func _test_approach_speed() -> void:
 	var speeds = Battle.new()
 	_empty_ranged(speeds)
 	speeds.begin_next_wave()
@@ -421,52 +664,75 @@ func _test_approach_speed_and_first_runner() -> void:
 	_check(is_equal_approx(float(speeds.enemies[1]["x"]), 0.816), "runner advances at 0.042 field units per second")
 	_check(is_equal_approx(float(speeds.enemies[2]["x"]), 0.854), "armor advances at 0.023 field units per second")
 
-	var opening = Battle.new()
-	_empty_ranged(opening)
+	var opening := Battle.new()
 	opening.begin_next_wave()
-	_check(opening.remaining_enemies() == 12, "wave 1 has a dozen enemies")
-	opening.step(16.95)
-	_check(not opening.enemies.any(func(enemy: Dictionary) -> bool: return enemy["kind"] == "runner"),
-		"the opening gives the slower villagers a head start before the first runner")
-	opening.step(0.10)
-	_check(opening.enemies.any(func(enemy: Dictionary) -> bool: return enemy["kind"] == "runner"),
-		"the first runner appears after 17 seconds")
+	_check(opening.remaining_enemies() == opening._active_schedule.size(), "scheduled enemies are counted before spawning")
+	_check(not "runner" in opening.wave_enemy_kinds(), "opening gives slower villagers a head start")
 
 
-func _test_crossbow_armor_and_single_hits() -> void:
+func _test_crossbow_penetration() -> void:
 	var battle = Battle.new()
-	battle.coins = 80
-	_check(not battle.purchase("crossbow", "power") and battle.coins == 80, "locked weapon requires unlock")
-	_check(battle.purchase("crossbow", "unlock") and battle.coins == 56, "coin shop buys the crossbow rather than upgrade points")
-	_empty_ranged(battle)
-	battle.reload_weapon("crossbow")
+	_arm(battle, "crossbow")
 	battle.begin_next_wave()
-	_check(not battle.purchase("bow", "power"), "coin shop cannot buy stat upgrades")
-	battle.enemies.clear()
-	battle.enemies.append(_enemy(100, 0.20, 5))
-	battle.enemies.append(_enemy(101, 0.45, 7, "shield"))
-	battle.enemies.append(_enemy(102, 0.62, 5))
-	battle.enemies.append(_enemy(103, 0.67, 5, "armor"))
+	battle.ammo = 1
+	battle.enemies.assign([_enemy(100, 0.20, 5), _enemy(101, 0.30, 5)])
+	battle.step(0.0, 0.01)
+	_check(not battle.purchase("piercing"), "no mid-wave purchase")
+	battle.step(0.0, 0.67)
+	_check(_events_named(battle.drain_events(), "hit").size() == 1 and battle.enemies[1].hp == 500,
+		"a regular bolt only hits one target")
+	battle = Battle.new()
+	_arm(battle, "crossbow")
+	_arm(battle, "piercing")
+	battle.ammo = 1
+	battle.begin_next_wave()
+	battle.enemies.assign([_enemy(100, 0.20, 5), _enemy(101, 0.45, 7, "shield"),
+		_enemy(102, 0.62, 5), _enemy(103, 0.67, 5, "armor")])
 	battle.drain_events()
 	battle.step(0.0, 0.01)
-	var launches: Array[Dictionary] = _events_named(battle.drain_events(), "fire")
+	var launches := _events_named(battle.drain_events(), "fire")
 	_check(launches.size() == 1 and launches[0]["weapon"] == "crossbow" and launches[0]["enemy_id"] == 101 and battle.kills == 0,
-		"crossbow picks the nearest armored or shielded target, even if an ordinary zombie is closer")
+		"crossbow still selects the nearest armored target and launches exactly one bolt")
 	battle.step(0.0, 0.67)
-	_check(battle.enemies[0]["hp"] == 5 and is_equal_approx(float(battle.enemies[1]["hp"]), 3.95)
-		and battle.enemies[2]["hp"] == 5 and battle.enemies[3]["hp"] == 5,
-		"a bolt ignores shields but hurts exactly one enemy")
-	var hits: Array[Dictionary] = _events_named(battle.drain_events(), "hit")
-	_check(hits.size() == 1 and hits[0]["shot_id"] == launches[0]["shot_id"] and is_equal_approx(float(hits[0]["damage"]), 3.05),
-		"piercing bolt damage matches its reduced base value and shares the launch shot ID")
+	_check(battle.enemies[0]["hp"] == 500 and is_equal_approx(float(battle.enemies[1]["hp"]), 395.0)
+		and is_equal_approx(float(battle.enemies[2]["hp"]), 317.0) and battle.enemies[3]["hp"] == 500,
+		"a base bolt ignores shielding and continues at 60% through exactly one target beyond its primary")
+	var hits := _events_named(battle.drain_events(), "hit")
+	_check(hits.size() == 2 and hits[0]["shot_id"] == hits[1]["shot_id"] and not launches.is_empty()
+		and hits[0]["shot_id"] == launches[0]["shot_id"] and hits[0]["pierce_index"] == 0 and hits[1]["pierce_index"] == 1,
+		"penetration contacts keep a single projectile ID with distinct hit indices")
 
-	battle.enemies.assign([_enemy(200, 0.35, 3), _enemy(201, 0.65, 4)])
-	battle.step(0.0, 1.13)
-	launches = _events_named(battle.drain_events(), "fire")
-	_check(launches.size() == 1 and launches[0]["enemy_id"] == 200, "the next bolt launches on cadence at the front enemy")
-	battle.step(0.0, 0.67)
-	_check(battle.kills == 1 and battle.enemies[0]["id"] == 201 and battle.enemies[0]["hp"] == 4,
-		"if none are armored, a bolt picks the front zombie and ignores its neighbor")
+	var stronger = Battle.new()
+	_arm(stronger, "crossbow")
+	_arm(stronger, "piercing")
+	stronger.phase = "intermission"
+	for rank in 3:
+		stronger.coins = stronger.extra_cost("piercing")
+		_check(stronger.purchase_extra("piercing"), "buy an extra target")
+	stronger.upgrade_points = 60
+	for _rank in 60:
+		stronger.upgrade_weapon("crossbow", "pierce")
+	stronger.ammo = 1
+	stronger.begin_next_wave()
+	for index in range(6):
+		stronger.enemies.append(_enemy(200 + index, index * 0.08, 5))
+	stronger.enemies.pop_front()
+	# Multiple enemies pinned at the same position must each register just once.
+	stronger.enemies[1]["x"] = 0.0
+	stronger.drain_events()
+	stronger.step(0.0, 0.01)
+	stronger.step(0.0, 0.66)
+	hits = _events_named(stronger.drain_events(), "hit")
+	var ids: Array[int] = []
+	_check(hits.size() == 5 and is_equal_approx(Battle.pierce_damage_ratio(60), 0.851), "three extra targets and sixty damage ranks reach five targets at 85.1% retention")
+	for index in hits.size():
+		var hit := hits[index]
+		_check(hit["pierce_index"] == index and hit["enemy_id"] not in ids
+			and is_equal_approx(float(hit["damage"]), 305.0 * pow(0.851, float(index))),
+			"successive attenuation uses the previous hit's raw damage and unique target %d" % index)
+		ids.append(int(hit["enemy_id"]))
+	_check(Battle.pierce_count(0) == 2 and Battle.pierce_count(3) == 5,
+		"penetration starts at two hits and caps at five")
 
 
 func _test_bestiary_movement_mitigation_and_breach() -> void:
@@ -477,7 +743,7 @@ func _test_bestiary_movement_mitigation_and_breach() -> void:
 		_enemy(200, 0.9, 1, "dog"),
 		_enemy(201, 0.9, 6, "shield"),
 		_enemy(202, 0.9, 12, "bear"),
-		_enemy(203, 0.9, 32, "boss"),
+		_enemy(203, 0.9, 32, "farmer"),
 	])
 	world.step(2.0)
 	_check(is_equal_approx(float(world.enemies[0]["x"]), 0.790) and is_equal_approx(float(world.enemies[1]["x"]), 0.858)
@@ -488,33 +754,30 @@ func _test_bestiary_movement_mitigation_and_breach() -> void:
 	world.step(0.02)
 	var breaches: Array[Dictionary] = _events_named(world.drain_events(), "breach")
 	_check(breaches.size() == 2 and breaches[0]["kind"] == "bear" and breaches[0]["damage"] == 4
-		and breaches[1]["kind"] == "boss" and breaches[1]["damage"] == 6 and world.wall_hp == 6,
-		"bear and boss breach the wall for 4 and 6, respectively")
+		and breaches[1]["kind"] == "farmer" and breaches[1]["damage"] == Battle.ENEMY_SPECS.farmer.breach and world.wall_hp == 12 - Battle.ENEMY_SPECS.farmer.breach,
+		"bear and farmer apply the listed damage")
 
 	var bow = _solo_bow(0.42, 10, "power")
 	bow.enemies[0]["kind"] = "shield"
 	bow.step(0.0, 0.65)
-	_check(is_equal_approx(float(bow.enemies[0]["hp"]), 9.043), "shield reduces upgraded fractional bow damage")
+	_check(is_equal_approx(float(bow.enemies[0]["hp"]), 1000.0 - 123.3375 * 0.56), "shield reduces upgraded fractional bow damage")
 
 	var crossbow = Battle.new()
-	crossbow.coins = 24
-	crossbow.purchase("crossbow", "unlock")
-	crossbow.weapons["bow"]["ammo"] = 0
-	crossbow.weapons["sling"]["ammo"] = 0
+	_arm(crossbow, "crossbow")
 	crossbow.begin_next_wave()
-	crossbow.enemies.assign([_enemy(250, 0.60, 7, "armor"), _enemy(251, 0.65, 32, "boss")])
+	crossbow.enemies.assign([_enemy(250, 0.60, 7, "armor"), _enemy(251, 0.65, 32, "farmer")])
 	crossbow.step(0.0, 0.75)
-	_check(crossbow.enemies[0]["hp"] == 7 and is_equal_approx(float(crossbow.enemies[1]["hp"]), 28.95),
+	_check(crossbow.enemies[0]["hp"] == 700 and is_equal_approx(float(crossbow.enemies[1]["hp"]), 2895.0),
 		"crossbow prioritizes the boss over other armor and still deals full damage")
 
 
 func _test_roster_combat_traits() -> void:
 	var battle = Battle.new()
-	_check(Battle.ENEMY_SPECS.size() == 16 and Battle.BOSS_ROTATION.size() == 5,
-		"the bestiary contains eleven regular enemies and five bosses")
+	_check(Battle.ENEMY_SPECS.size() == 34 and Battle.BOSS_ROTATION.size() == 23,
+		"the bestiary contains eleven regular enemies and 23 bosses")
 	_check(battle.wave_enemy_kinds().is_empty(), "no atlas is needed before the first wave")
 	battle.begin_next_wave()
-	_check(battle.wave_enemy_kinds() == ["walker", "herbalist", "runner", "courier"], "each scheduled kind is preloaded once")
+	_check(battle.wave_enemy_kinds() == ["walker", "herbalist"], "each scheduled kind is preloaded once")
 	var names: Array[String] = []
 	for kind: String in Battle.ENEMY_SPECS:
 		var name_ko: String = Battle.enemy_name(kind)
@@ -522,236 +785,147 @@ func _test_roster_combat_traits() -> void:
 		names.append(name_ko)
 	_check(Battle.boss_tier("courier") == 0 and Battle.boss_tier("unknown") == 0,
 		"ordinary and unknown enemies have no boss tier")
-	var previous_scale := 0.0
-	var previous_light_durability := 0.0
-	var previous_breach := 0
 	for kind: String in Battle.BOSS_ROTATION:
 		var stats: Dictionary = Battle.ENEMY_SPECS[kind]
-		var scale: float = stats["hp_scale"]
-		var light_durability: float = scale / battle._damage_for(kind, "bow", 1.0)
-		_check(Battle.boss_tier(kind) == Battle.BOSS_ROTATION.find(kind) + 1 and scale > previous_scale
-			and light_durability > previous_light_durability and stats["breach"] > previous_breach,
-			"%s tier raises piercing and light-weapon durability and breach damage at equal stage difficulty" % kind)
-		previous_scale = scale
-		previous_light_durability = light_durability
-		previous_breach = stats["breach"]
+		_check(Battle.boss_tier(kind) == Battle.BOSS_ROTATION.find(kind) + 1 and stats.hp > 0 and stats.breach > 0,
+			"%s tier corresponds to its time of appearance" % kind)
 		battle.enemies.assign([_enemy(1200, 0.25, 10, "smith"), _enemy(1201, 0.5, 30, kind)])
 		_check(battle._preferred_target("crossbow")["id"] == 1201, "crossbow recognizes the %s boss over nearby armor" % kind)
 		var target: Dictionary = battle.enemies[1]
 		battle._apply_hit(target, "sling", 1.0)
-		battle._apply_hit(target, "trap", 1.0)
-		_check(is_equal_approx(target["stun"], 0.12) and is_equal_approx(target["trap_slow"], 0.85),
-			"%s inherits boss flinch and trap resistance" % kind)
+		_check(is_equal_approx(target["stun"], 0.12), "%s inherits boss flinch resistance" % kind)
 	battle.enemies.assign([_enemy(1202, 0.2, 10, "herbalist"), _enemy(1203, 0.3, 10, "smith")])
 	_check(battle._preferred_target("crossbow")["id"] == 1203 and battle._damage_for("smith", "bow", 1.0) < 1.0,
 		"the smith's apron reduces light hits and attracts crossbow fire")
 	_check(battle._damage_for("courier", "sling", 1.0) > battle._damage_for("pilgrim", "sling", 1.0),
 		"sling is a counter to the fast courier")
-	_check(battle._damage_for("warden", "bow", 1.0) < battle._damage_for("banshee", "bow", 1.0)
-		and battle._damage_for("warden", "crossbow", 1.0) == 1.0, "crossbow can penetrate the warden's stronger plating")
 
 
-func _test_no_kill_recovery_and_loss() -> void:
-	var battle = Battle.new()
+func _test_wall_attack_and_defense() -> void:
+	var battle := Battle.new()
+	_empty_ranged(battle)
+	battle.begin_next_wave()
+	battle._spawn_index = battle._active_schedule.size()
+	var walker := _enemy(240, 0.0001, 1)
+	walker["hp"] = 64.0
+	battle.enemies.assign([walker])
+	battle.step(0.01)
+	var events := battle.drain_events()
+	var blows := _events_named(events, "breach")
+	_check(blows.size() == 1 and blows[0].get("enemy_id") == 240 and battle.wall_hp == 15,
+		"the attacker deals one identifiable blow on reaching the wall")
+	_check(battle.phase == "wave" and battle.remaining_enemies() == 1 and is_zero_approx(walker.x)
+		and battle.coins == 0 and battle.kills == 0 and not _contains_event(events, "wave_end"),
+		"the last attacker remains at the wall and counts as a live enemy")
+	battle.step(0.0, 6.0)
+	_check(battle.wall_hp == 15 and battle.drain_events().is_empty(),
+		"the real-time projectile clock alone cannot advance a wall attack")
+
+	# Returning to contact before the next swing must not grant a second impact.
+	walker.x = 0.003
+	battle.step(0.20)
+	_check(is_zero_approx(walker.x) and not _contains_event(battle.drain_events(), "breach"),
+		"reaching the wall again during attack recovery does not deal extra damage")
+	battle.step(Battle.WALL_ATTACK_INTERVAL - 0.25)
+	_check(battle.wall_hp == 15, "an attacker at the wall waits for the next swing")
+	battle.step(0.10)
+	blows = _events_named(battle.drain_events(), "breach")
+	_check(blows.size() == 1 and blows[0].get("enemy_id") == 240 and battle.wall_hp == 14,
+		"the same surviving attacker damages the wall again on its next swing")
+
+	battle.reload_ammo()
+	battle.step(0.01)
+	var shots := _events_named(battle.drain_events(), "fire")
+	_check(shots.size() == 1 and shots[0].enemy_id == 240,
+		"automatic fire targets the zombie attacking the wall")
+	battle.step(0.60)
+	events = battle.drain_events()
+	var clears := _events_named(events, "wave_end")
+	_check(_contains_event(events, "kill") and battle.kills == 1 and battle.enemies.is_empty()
+		and clears.size() == 1 and clears[0].coins == 0 and battle.phase == "intermission",
+		"killing the final attacker releases the wave without stage coins")
+	_check(battle.coins == int(Battle.ENEMY_SPECS.walker.loot), "the defeated attacker pays its loot once")
+	battle.step(10.0)
+	_check(battle.drain_events().is_empty() and battle.wall_hp == 14, "no strikes or free repairs between waves")
+	_check(battle.begin_next_wave() and battle.wall_hp == 14, "the next wave inherits the previous wall damage")
+
+
+func _test_undefended_wall_loss() -> void:
+	var battle := Battle.new()
 	_empty_ranged(battle)
 	battle.begin_next_wave()
 	battle.step(75.0)
-	_check(battle.phase == "intermission" and battle.kills == 0 and battle.wall_hp == 6, "wave 1 tolerates first-time mistakes and repairs 2 wall points")
-	var events: Array[Dictionary] = battle.drain_events()
-	var clears: Array[Dictionary] = _events_named(events, "wave_end")
-	_check(clears.size() == 1 and clears[0]["repair"] == 2, "wave clear event includes exact repair")
+	var events := battle.drain_events()
+	_check(battle.phase == "lost" and battle.wall_hp == 0 and battle.kills == 0 and battle.coins == 0,
+		"leaving the opening horde unopposed eventually destroys the wall without a wave reward")
+	_check(_events_named(events, "lost").size() == 1 and not _contains_event(events, "wave_end"),
+		"wall destruction ends the wave exactly once as a loss")
 	_check(events.all(func(event: Dictionary) -> bool: return event.get("lane", 0) == 0),
 		"all scheduled combat events use lane 0")
-	_check(battle.coins == 26 and battle.purchase("crossbow", "unlock"), "crossbow is buyable after wave 1 even without kills")
-	_empty_ranged(battle)
-	_check(battle.begin_next_wave(), "next wave after unlocking")
-	_check(battle.barricade_hp == 0, "destroyed barricade stays destroyed across waves")
-	battle.step(85.0)
-	_check(battle.phase == "lost" and battle.wall_hp == 0, "ignoring all threats can lose")
-	_check(not battle.begin_next_wave() and battle.reload_weapon("bow") == 0 and not battle.strike("trap", 0),
-		"defeated game no longer advances or accepts supplies")
+	battle.step(8.0)
+	_check(battle.drain_events().is_empty() and not battle.begin_next_wave()
+		and battle.reload_ammo() == 0,
+		"defeated game stops wall attack events and accepts no more supplies")
 
 
-func _test_learning_pace_opening() -> void:
-	var battle = Battle.new()
-	battle.begin_next_wave()
-	var real_time: float = 0.0
-	var correct_after: float = 8.0
-	while battle.phase == "wave" and real_time < 220.0:
-		if real_time >= correct_after:
-			var weapon: String = "bow" if battle.weapons["bow"]["ammo"] <= battle.weapons["sling"]["ammo"] + 2 else "sling"
-			if battle.reload_weapon(weapon) > 0:
-				battle.award_study_xp(1)
-			if battle.can_upgrade_weapon("bow", "power"):
-				battle.upgrade_weapon("bow", "power")
-			correct_after += 8.0
-		battle.step(0.04, 0.10)
-		battle.drain_events()
-		real_time += 0.10
-	_check(battle.phase == "intermission" and battle.wall_hp >= 12 and battle.kills >= 10,
-		"a first-time player answering every eight real seconds can still clear most of the opening wave")
-
-
-func _test_horde_density() -> void:
-	var opening: Array = [
-		[0.0, "walker", 2], [6.5, "walker", 2], [12.0, "herbalist", 2], [17.0, "runner", 2],
-		[22.0, "walker", 2], [23.3, "walker", 2], [28.0, "walker", 2], [29.4, "walker", 2],
-		[31.0, "courier", 2], [36.0, "walker", 2], [37.4, "walker", 2], [38.8, "walker", 2],
-	]
-	var original_counts: Array[int] = [12, 18, 24, 24, 24, 24, 24, 26, 26, 27, 28, 28, 28, 30, 30]
-	for wave_number in range(1, Battle.total_waves() + 1):
-		var battle = Battle.new()
-		battle.wave = wave_number - 1
-		battle.begin_next_wave()
-		var schedule: Array = battle._schedule()
-		if wave_number == 1:
-			_check(schedule == opening, "first wave preserves the exact number, HP and timing of introductory foes")
-			continue
-		var rank := Battle._difficulty_rank(wave_number)
-		var original_count: int = original_counts[rank - 1]
-		var extra_count := 2 if wave_number == 2 else (3 if original_count == 24 else (5 if original_count == 30 else 4))
-		_check(battle.remaining_enemies() == original_count + extra_count, "wave %d adds the expected horde size" % wave_number)
-		var has_boss := Battle.is_boss_wave(wave_number)
-		var original_finish := 44.0 if wave_number == 2 else 51.0
-		if wave_number >= 4:
-			original_finish = _original_late_spawn_time(rank, original_count - 1)
-			if has_boss:
-				original_finish = maxf(original_finish, _original_late_spawn_time(rank, original_count - 2) + 4.5)
-		_check(is_equal_approx(float(schedule.back()[0]), original_finish), "wave %d finishes spawning on its original beat" % wave_number)
-		var shortest := INF
-		var clusters := 0
-		for index in range(1, schedule.size()):
-			var gap := float(schedule[index][0]) - float(schedule[index - 1][0])
-			shortest = minf(shortest, gap)
-			if gap < 0.45:
-				clusters += 1
-		_check(shortest >= 0.25 - 0.00001 and clusters >= extra_count,
-			"wave %d has denser groups without same-time spawns" % wave_number)
-		if has_boss:
-			_check(float(schedule[-1][0]) - float(schedule[-2][0]) >= 4.5 - 0.00001,
-				"wave %d still gives the boss its own entrance" % wave_number)
-
-
-func _original_late_spawn_time(rank: int, index: int) -> float:
-	return floori(float(index) / 6.0) * (14.5 - (rank - 4) * 0.15) + index % 6 * 0.72
-
-
-func _test_full_clear() -> void:
-	var battle = Battle.new()
-	var stage_ends: Array[int] = [5, 10, 15, 22, 29, 36, 46, 56, 66, 76]
-	var expected_bosses: Array[int] = [5, 10, 15, 20, 27, 34, 41, 46, 51, 56, 61, 66, 71, 76]
-	for wave_end in range(81, Battle.total_waves() + 1, 5):
-		stage_ends.append(wave_end)
-		expected_bosses.append(wave_end)
-	var cleared_stages: Array[int] = []
-	var boss_waves: Array[int] = []
-	var defeated_bosses: Array[int] = []
-	var boss_kinds: Array[String] = []
-	var debut_hp: Array[int] = []
-	var first_spawns: Dictionary = {}
-	for expected_wave in range(1, Battle.total_waves() + 1):
-		if expected_wave == 2:
-			_check(battle.purchase("crossbow", "unlock"), "unlock crossbow after wave 1")
-		if battle.phase == "stage_clear":
-			_check(not battle.begin_next_wave() and battle.begin_next_stage() and battle.wave == expected_wave,
-				"starting the next stage is explicit")
-		else:
-			_check(battle.begin_next_wave() and battle.wave == expected_wave, "can start wave %d" % expected_wave)
-		var remaining: int = battle.remaining_enemies()
-		var spawned := 0
-		var time: float = 0.0
-		var lesson_after: float = 0.0
-		var last_spawn: String = ""
-		while battle.phase == "wave" and time < 220.0:
-			if time >= lesson_after:
-				var weapon: String = "bow"
-				if expected_wave > 1 and int(battle.weapons["crossbow"]["ammo"]) <= 1:
-					weapon = "crossbow"
-				elif int(battle.weapons["bow"]["ammo"]) > 4 and int(battle.weapons["sling"]["ammo"]) < 6:
-					weapon = "sling"
-				if battle.reload_weapon(weapon) > 0:
-					battle.award_study_xp()
-				if battle.barricade_hp == 0:
-					battle.repair_barricade()
-				if battle.can_upgrade_weapon("bow", "power") and battle.weapons["bow"]["power"] < 2:
-					battle.upgrade_weapon("bow", "power")
-				elif battle.can_upgrade_weapon("crossbow", "power") and battle.weapons["crossbow"]["power"] < 3:
-					battle.upgrade_weapon("crossbow", "power")
-				elif battle.can_upgrade_weapon("bow", "projectiles"):
-					battle.upgrade_weapon("bow", "projectiles")
-				elif battle.can_upgrade_weapon("crossbow", "projectiles"):
-					battle.upgrade_weapon("crossbow", "projectiles")
-				elif battle.can_upgrade_weapon("crossbow", "power"):
-					battle.upgrade_weapon("crossbow", "power")
-				lesson_after = time + (3.75 if weapon == "crossbow" else 3.0)
-			battle.step(0.06, 0.12)
-			for event: Dictionary in battle.drain_events():
-				if event["type"] == "spawn":
-					spawned += 1
-					last_spawn = str(event["kind"])
-					if not first_spawns.has(last_spawn):
-						first_spawns[last_spawn] = expected_wave
-					if Battle.is_boss_kind(last_spawn):
-						boss_kinds.append(last_spawn)
-						boss_waves.append(int(event["wave"]))
-						if first_spawns[last_spawn] == expected_wave:
-							debut_hp.append(int(event["max_hp"]))
-						var stage: int = event["stage"]
-						var local: int = event["stage_wave"]
-						var base_hp := 32 + (mini(stage, 15) - 1) * 5 + (10 if local == 10 else 0)
-						var boss_hp := roundi(base_hp * float(Battle.ENEMY_SPECS[last_spawn]["hp_scale"]))
-						_check(expected_wave in expected_bosses and event["hp"] == boss_hp
-							and event["max_hp"] == event["hp"], "boss HP and stage metadata match wave %d" % expected_wave)
-				elif event["type"] == "kill" and Battle.is_boss_kind(event["kind"]):
-					defeated_bosses.append(expected_wave)
-					_check(event["coins"] == 30 and event["lethal"], "defeating the wave %d boss awards 30 coins" % expected_wave)
-			time += 0.12
-		var finish := "won" if expected_wave == Battle.total_waves() else ("stage_clear" if expected_wave in stage_ends else "intermission")
-		_check(battle.phase == finish,
-			"automatic fire, realistic replenishment and upgrades can finish wave %d" % expected_wave)
-		_check(spawned == remaining, "wave %d actually spawns its entire scheduled horde" % expected_wave)
-		_check(Battle.is_boss_kind(last_spawn) == (expected_wave in expected_bosses), "boss is the last spawn on the local fifth and tenth waves")
-		if battle.phase in ["stage_clear", "won"]:
-			cleared_stages.append(battle.stage_number())
-		if battle.phase == "lost" or battle.phase == "wave":
+func _test_first_stage_with_starter_sling() -> void:
+	var battle := Battle.new()
+	for wave in range(1, 6):
+		_check(battle.begin_next_wave(), "starter sling advances into wave %d" % wave)
+		var answer_in := 0.0
+		var elapsed := 0.0
+		while battle.phase == "wave" and elapsed < 300.0:
+			if answer_in <= 0.0 and battle.ammo <= 2:
+				answer_in = 5.0
+			battle.step(0.05)
+			battle.drain_events()
+			elapsed += 0.05
+			if answer_in > 0.0:
+				answer_in -= 0.05
+				if answer_in <= 0.0:
+					battle.reload_ammo()
+					if battle.can_upgrade_weapon("sling", "capacity"):
+						battle.upgrade_weapon("sling", "capacity")
+					if battle.reload_preview() > 0:
+						answer_in = 5.0
+		_check(battle.phase in ["intermission", "stage_clear"] and battle.wall_hp > 0,
+			"five-second answers and magazine upgrades can defend tutorial wave %d without shop gear" % wave)
+		if battle.phase not in ["intermission", "stage_clear"]:
 			break
-	_check(first_spawns.get("dog") == 2 and first_spawns.get("shield") == 3 and first_spawns.get("bear") == 4,
-		"dog, shield, bear enter gradually in waves 2, 3 and 4")
-	_check(first_spawns.get("courier") == 1 and first_spawns.get("herbalist") == 1
-		and first_spawns.get("smith") == 2 and first_spawns.get("pilgrim") == 2 and first_spawns.get("ferryman") == 3,
-		"all five new villagers appear in the opening three waves")
-	_check(boss_kinds.slice(0, 14) == ["boss", "banshee", "matriarch", "warden", "staglord", "boss", "banshee",
-		"matriarch", "warden", "staglord", "boss", "banshee", "matriarch", "warden"],
-		"the five bosses cycle across stage boundaries, including the fifth and tenth wave of one stage")
-	_check(boss_waves == expected_bosses and defeated_bosses == expected_bosses,
-		"campaign defeats every scheduled boss")
-	_check(debut_hp == [32, 40, 50, 59, 74], "boss debut health rises from the familiar 32 HP to the staglord's 74 HP")
-	_check(cleared_stages == range(1, Battle.stage_count() + 1) and battle.phase == "won" and battle.wave == Battle.total_waves()
-		and battle.wall_hp > 0 and battle.kills >= 1700 and battle.study_level >= 5,
-		"all course stages are winnable with ammo and XP-based progression")
-	_check(not battle.begin_next_wave() and not battle.begin_next_stage(), "the campaign ends at the final stage")
+	_check(battle.phase == "stage_clear", "a starter sling can finish the first stage")
 
 
 func _solo_bow(x: float, hp: int, upgrade: String = ""):
 	var battle = Battle.new()
-	battle.weapons["sling"]["ammo"] = 0
+	_arm(battle, "bow")
+	battle.weapons.sling.level = 0
 	battle.begin_next_wave()
 	battle.enemies.clear()
 	battle.enemies.append(_enemy(100, x, hp))
 	if not upgrade.is_empty():
-		battle.award_study_xp(3)
-		_check(battle.upgrade_weapon("bow", upgrade), "upgrade bow fixture: %s" % upgrade)
+		# One tenth of the current branch limit.
+		var ranks := roundi(Battle.RANK_CAPS[upgrade] / 10.0)
+		battle.upgrade_points = ranks
+		for rank in ranks:
+			_check(battle.upgrade_weapon("bow", upgrade), "upgrade bow fixture: %s" % upgrade)
 	battle.drain_events()
 	return battle
 
 
-func _empty_ranged(battle: Variant) -> void:
-	for weapon: String in ["bow", "sling", "crossbow"]:
-		battle.weapons[weapon]["ammo"] = 0
+func _arm(battle: Battle, weapon: String) -> void:
+	var previous := battle.phase
+	battle.phase = "intermission"
+	battle.coins += battle.get_cost(weapon)
+	_check(battle.purchase(weapon), "fixture equips %s" % weapon)
+	battle.phase = previous
+
+
+func _empty_ranged(battle: Battle) -> void:
+	battle.ammo = 0
 
 
 func _enemy(id: int, x: float, hp: int, kind: String = "walker") -> Dictionary:
-	return {"id": id, "kind": kind, "lane": 0, "x": x, "hp": hp, "max_hp": hp, "stun": 0.0}
+	return {"id": id, "kind": kind, "lane": 0, "x": x, "hp": hp * 100.0, "max_hp": hp * 100.0, "stun": 0.0}
 
 
 func _events_named(events: Array[Dictionary], kind: String) -> Array[Dictionary]:

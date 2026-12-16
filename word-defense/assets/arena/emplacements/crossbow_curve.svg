@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="156" viewBox="0 0 92 52">
+  <defs>
+    <linearGradient id="steel" x1=".82" y1="0" x2=".64" y2="1">
+      <stop stop-color="#302d2c"/><stop offset=".12" stop-color="#cad4d4"/><stop offset=".27" stop-color="#65727b"/>
+      <stop offset=".5" stop-color="#2d363b"/><stop offset=".72" stop-color="#a6b3b5"/><stop offset=".83" stop-color="#566169"/><stop offset="1" stop-color="#293335"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff1b0"/><stop offset=".32" stop-color="#b6894d"/><stop offset="1" stop-color="#604528"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M57 1C76 4 80 14 78 23Q78 39 54 49L52 46C66 37 68 31 68 25Q70 11 56 5Z" fill="url(#steel)" stroke="#181c20" stroke-width="1.5"/>
+    <path d="M58 2Q79 7 76 22M74 27Q73 39 55 47" stroke="#dde2da" fill="none" stroke-width="1.6"/>
+    <path d="M64 9Q73 11 70 25M69 31Q66 40 56 45" stroke="#404349" fill="none" stroke-width="1.8"/>
+    <path d="M64 16H76L77 29 63 31Z" fill="url(#brass)" stroke="#292727" stroke-width="1.8"/>
+    <path d="M66 18V29M73 17V28" fill="none" stroke="#442a1a" stroke-width="1.8"/>
+  </g>
+</svg>

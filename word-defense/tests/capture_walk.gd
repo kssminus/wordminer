@@ -11,17 +11,18 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var game: Control = load("res://game/main.tscn").instantiate()
+	game.stage_save_path = ""
+	game.wordbooks_path = ""
 	root.add_child(game)
 	game.set_process(false)
 	await process_frame
 	game._begin_wave()
 	game.battle.weapons["crossbow"]["level"] = 1
-	for weapon in ["bow", "sling", "crossbow"]:
-		game.battle.weapons[weapon]["ammo"] = 0
+	game.battle.ammo = 0
 	game.battle._spawn_index = game.battle._active_schedule.size()
 	var groups := [
 		[["runner", 0.36], ["walker", 0.56], ["armor", 0.76], ["shield", 0.92]],
-		[["dog", 0.41], ["bear", 0.65], ["boss", 0.88]],
+		[["dog", 0.41], ["bear", 0.65], ["farmer", 0.88]],
 	]
 	var use_beasts := "beasts" in OS.get_cmdline_user_args()
 	for group_index in [1 if use_beasts else 0]:
@@ -30,7 +31,8 @@ func _run() -> void:
 		var enemies: Array[Dictionary] = []
 		for i in group.size():
 			enemies.append({"id": 40 + i, "kind": group[i][0], "lane": 0, "x": group[i][1],
-				"hp": 12.0, "max_hp": 12.0, "stun": 0.0, "trap_slow": 0.0})
+				"hp": 12.0, "max_hp": 12.0, "stun": 0.0})
+		game.field.prepare_wave_art(["farmer"])
 		game.battle.enemies = enemies
 		game._refresh()
 		for _frame in 90:

@@ -58,3 +58,7 @@ Codex 내장 ImageGen으로 캐릭터마다 전신 원화를 별도로 생성했
 **생성 프롬프트**
 
 > Use case: logo-brand. Design a premium square mobile game launcher icon for Word Zombie Defence. A single striking undead sentry face with glowing amber eyes in a weathered teal iron helmet shaped like the three crenellations of a medieval castle. Chunky graphic silhouette, hand-painted dark-fantasy game key art with warm torchlight, expressive and playfully menacing. Deep midnight indigo full-bleed backdrop. Frame the helmet and face front and center within the middle 65 percent, with simple shapes and readable 48px contrast. Clean square image to the edges, no text, letters, border, pre-rounded corners, blood or gore.
+
+## 2026-12-13 · 전투 장착 그림과 하단 아이콘
+
+활·새총·쇠뇌는 전투용 측면 그림(`assets/arena/emplacements/`)과 하단 버튼용 정사각형 아이콘(`assets/icons/`)을 각각 SVG로 직접 그렸다. 전투용 그림은 게임 좌표의 3배로 가져온다. 나뭇결, 가죽과 금속의 명암은 SVG 경로와 그라데이션으로 표현했다. 장착물과 게이지에는 전투 화면의 흔들림을 적용하지 않는다. 전투용 SVG는 무기별로 같은 크기의 바탕과 가동 레이어로 나뉜다. `game/emplacement_motion.gd`에서 활과 쇠뇌의 중앙을 고정하고 위아래 곡선과 줄을 함께 움직인다. 새총은 주머니와 돌을 따로 표시한다. 애니메이션은 저장되는 전투 모델의 재사용 대기시간을 사용한다.

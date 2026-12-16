@@ -14,6 +14,7 @@ const GOLD := Color("#ffbf73")
 const EDGE := Color("#344967")
 const GREEN := Color("#74e9b1")
 const RED := Color("#ff9b99")
+const SCROLL_TARGET_SIZE := 48.0
 
 var _store: DefenseWordbooks
 var _selected_id := ""
@@ -34,6 +35,19 @@ var _save_entry: Button
 var _cancel_edit: Button
 var _start: Button
 var _confirmation: HBoxContainer
+const REVIEW_PAGE_SIZE := 10
+var _review_bank: DefenseQuizBank
+var _review_rows: Array[Dictionary] = []
+var _review_page := 0
+var _review_search: LineEdit
+var _review_prev: Button
+var _review_next: Button
+var _review_scroll_rows: VBoxContainer
+var _review_detail: RichTextLabel
+var _review_stats: Label
+var _review_listen: Button
+var _review_audio: AudioStreamPlayer
+var _review_clip := ""
 
 
 ## Can be called before adding this panel to a scene or on an existing panel.
@@ -43,7 +57,16 @@ func setup(store: DefenseWordbooks) -> void:
 		_choose_initial_book()
 
 
+## The battle browser is read-only and owns its own voice player, so it cannot
+## interrupt or unlock the paused quiz's pronunciation gate.
+func setup_review(bank: DefenseQuizBank) -> void:
+	_review_bank = bank
+
+
 func _ready() -> void:
+	if _review_bank != null:
+		_build_review()
+		return
 	name = "WordbookMenu"
 	custom_minimum_size = Vector2(874, 622)
 	add_theme_stylebox_override("panel", _panel_style(Color("#162338"), GOLD, 20, 20))
@@ -76,6 +99,136 @@ func _ready() -> void:
 	_start = _button("StartWordbook", UI.text("이 단어장으로 시작"), _start_selected, Vector2(206, 44), true, false, false)
 	footer.add_child(_start)
 	_choose_initial_book()
+
+
+func _build_review() -> void:
+	name = "BattleWordbook"
+	custom_minimum_size = Vector2(810, 545)
+	add_theme_stylebox_override("panel", _panel_style(Color("#162338"), GOLD, 20, 20))
+	var content := _vbox(10)
+	add_child(content)
+	var header := _hbox(10)
+	content.add_child(header)
+	var title := _label(UI.text("단어장"), 31, GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var total := _label(UI.text("보유 단어 %d개") % _review_bank.unlocked_count, 21, INK)
+	total.name = "UnlockedWordCount"
+	header.add_child(total)
+	header.add_child(_button("CloseBattleWordbook", UI.text("닫기"), func() -> void: back_requested.emit(), Vector2(115, 46)))
+	content.add_child(_label(UI.text("해금한 단어를 복습하세요. 단어장 편집은 메인 메뉴에서 할 수 있어요."), 16, MUTED))
+	_review_search = _make_input("SearchUnlockedWords", UI.text("단어 또는 뜻 검색"))
+	_review_search.custom_minimum_size.y = 46
+	_review_search.text_changed.connect(_search_review)
+	content.add_child(_review_search)
+
+	var body := _hbox(12)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(body)
+	var results := _subpanel()
+	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(results)
+	var list := _vbox(8)
+	results.add_child(list)
+	_review_scroll_rows = _scroll_rows(list, "UnlockedWordRows", 170)
+	var pages := _hbox(7)
+	list.add_child(pages)
+	_review_prev = _button("PreviousWordPage", UI.text("이전"), _change_review_page.bind(-1), Vector2(78, 44))
+	pages.add_child(_review_prev)
+	_count = _label("", 15, MUTED)
+	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pages.add_child(_count)
+	_review_next = _button("NextWordPage", UI.text("다음"), _change_review_page.bind(1), Vector2(78, 44))
+	pages.add_child(_review_next)
+
+	var details := _subpanel()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(details)
+	var detail := _vbox(8)
+	details.add_child(detail)
+	_review_detail = RichTextLabel.new()
+	_review_detail.name = "UnlockedWordDetails"
+	_review_detail.add_theme_font_size_override("normal_font_size", 21)
+	_review_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_scroll_bar(_review_detail.get_v_scroll_bar())
+	detail.add_child(_review_detail)
+	_review_stats = _label("", 16, GREEN)
+	_review_stats.name = "UnlockedWordStats"
+	_review_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_child(_review_stats)
+	_review_listen = _button("HearUnlockedWord", UI.text("발음 듣기"), _play_review_clip, Vector2(0, 46))
+	detail.add_child(_review_listen)
+	_review_audio = AudioStreamPlayer.new()
+	add_child(_review_audio)
+	_search_review("")
+
+
+func _search_review(query: String) -> void:
+	_review_rows = _review_bank.unlocked_entries_matching(query)
+	_review_page = 0
+	_refresh_review_page()
+
+
+func _change_review_page(direction: int) -> void:
+	var last := maxi(0, ceili(float(_review_rows.size()) / REVIEW_PAGE_SIZE) - 1)
+	_review_page = clampi(_review_page + direction, 0, last)
+	_refresh_review_page()
+
+
+func _refresh_review_page() -> void:
+	_clear_rows(_review_scroll_rows)
+	var scroller := _review_scroll_rows.get_parent() as ScrollContainer
+	scroller.scroll_vertical = 0
+	var pages := maxi(1, ceili(float(_review_rows.size()) / REVIEW_PAGE_SIZE))
+	var first := _review_page * REVIEW_PAGE_SIZE
+	var last := mini(first + REVIEW_PAGE_SIZE, _review_rows.size())
+	var page_number := "%d/%d" % [_review_page + 1, pages]
+	_count.text = page_number if _review_search.text.strip_edges().is_empty() else UI.text("검색 결과 %d개  ·  %s") % [_review_rows.size(), page_number]
+	_review_prev.disabled = _review_page <= 0
+	_review_next.disabled = _review_page >= pages - 1
+	for index in range(first, last):
+		var row := _review_rows[index]
+		var button := _button("UnlockedWord_%d" % index, "%s  ·  %s" % [row.word, row.meaning],
+			_show_review_entry.bind(row), Vector2(0, 42), false, false, false)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.tooltip_text = button.text
+		_review_scroll_rows.add_child(button)
+	_show_review_entry(_review_rows[first] if first < last else {})
+
+
+func _show_review_entry(entry: Dictionary) -> void:
+	_review_audio.stop()
+	_review_clip = String(entry.get("audio", ""))
+	_review_listen.disabled = _review_clip.is_empty() or not ResourceLoader.exists(_review_clip, "AudioStream")
+	_review_stats.hide()
+	if entry.is_empty():
+		_review_detail.text = UI.text("검색 결과가 없어요.")
+		return
+	_review_detail.text = "%s\n%s" % [entry.word, entry.meaning]
+	var example := String(entry.get("example", ""))
+	if example.is_empty():
+		_review_detail.text += "\n\n" + UI.text("등록된 예문이 없어요.")
+	else:
+		_review_detail.text += "\n\n" + UI.text("예문") + "\n" + example
+		var translation := String(entry.get("translation", ""))
+		if not translation.is_empty():
+			_review_detail.text += "\n" + translation
+	var accuracy := _review_bank.word_accuracy(entry.id)
+	_review_stats.text = (UI.text("정답 %d회  ·  시도 %d회  ·  정답률 %d%%") % [accuracy.correct, accuracy.tries, accuracy.percent]
+		if accuracy.tries > 0 else UI.text("정답 0회  ·  시도 0회  ·  정답률 —"))
+	_review_stats.show()
+
+
+func _play_review_clip() -> void:
+	if _review_listen.disabled:
+		return
+	var clip := load(_review_clip) as AudioStream
+	if clip != null:
+		_review_audio.stream = clip
+		if DisplayServer.get_name() != "headless":
+			_review_audio.play()
 
 
 func _build_library(body: HBoxContainer) -> void:
@@ -165,12 +318,27 @@ func _scroll_rows(parent: Control, node_name: String, height: float) -> VBoxCont
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.y = height
 	scroll.follow_focus = true
+	_style_scroll_bar(scroll.get_v_scroll_bar())
 	parent.add_child(scroll)
 	var rows := _vbox(5)
 	rows.name = node_name
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 	return rows
+
+
+func _style_scroll_bar(bar: VScrollBar) -> void:
+	var track := _panel_style(Color("#1b2b46"), EDGE, 10, 0)
+	track.content_margin_left = SCROLL_TARGET_SIZE / 2.0
+	track.content_margin_right = SCROLL_TARGET_SIZE / 2.0
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var tint := MUTED if state == "grabber" else GOLD
+		var thumb := _panel_style(tint, EDGE, 10, 0)
+		thumb.content_margin_top = SCROLL_TARGET_SIZE / 2.0
+		thumb.content_margin_bottom = SCROLL_TARGET_SIZE / 2.0
+		bar.add_theme_stylebox_override(state, thumb)
 
 
 func _choose_initial_book() -> void:

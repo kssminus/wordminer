@@ -3,153 +3,77 @@ extends RefCounted
 ## Deterministic single-lane simulation. Cadence and flight use the real-time clock.
 
 const Course = preload("res://game/course.gd")
-const INTRO_WAVES: Array[int] = [5, 5, 5, 7, 7, 7, 10, 10, 10, 10]
-const INTRO_TOTAL := 76
-const EXTENDED_STAGE_WAVES := 5
-const MAX_TRAPS_PER_WAVE := 2
-const REPAIR_BETWEEN_WAVES := 2
+const Economy = preload("res://game/shop_economy.gd")
+const Campaign = preload("res://game/campaign.gd")
+const Horde = preload("res://game/horde.gd")
+const BARRIER_X := [0.18, 0.32, 0.46]
+const BARRIER_HP := [0, 8, 16, 24, 36, 50]
+const WALL_HP := [0, 16, 24, 36, 50, 68, 90]
 const SPAWN_REACH := 1.02
 const FIRST_SPAWN_REACH := 0.695
-const BARRICADE_X := 0.18
-const BARRICADE_SLOW_END := 0.055
-const BARRICADE_MAX_HP := 8
-const BARRICADE_REPAIR_COST := 12
-const BARRICADE_SLOW_MULTIPLIER := 0.50
-const MAX_RATE_RANK := 5
-const MAX_EXTRA_PROJECTILES := 3
-const RATE_MULTIPLIER_PER_RANK := 0.91
-const DAMAGE_EPSILON := 0.00001
-const BRANCHES := ["power", "range", "rate", "projectiles", "capacity"]
+const WALL_ATTACK_INTERVAL := 2.5
+const RANK_CAPS := {"power": 100, "range": 80, "rate": 90, "capacity": 60, "projectiles": 60, "pierce": 60, "burn": 10}
+const LEGACY_CAPACITY_RANKS := 20
+const LEGACY_CAPACITY := {"sling": 20, "bow": 24, "crossbow": 12}
+# For each total rank, take the largest bonus from any v6 distribution of
+# sling, bow and crossbow ranks. test_battle verifies all 21³ combinations.
+const CAPACITY_BONUS := [
+	0, 1, 3, 4, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 20, 21, 22, 24, 25, 26,
+	28, 29, 30, 32, 33, 34, 36, 37, 38, 39, 41, 42, 43, 45, 46, 47, 49, 50, 51, 52,
+	54, 55, 56, 57, 59, 60, 61, 62, 64, 65, 66, 67, 69, 70, 71, 72, 74, 75, 76, 77, 78,
+]
+const MAX_STAT_MULTIPLIER := 1.15
+const RATE_MULTIPLIER_PER_RANK := pow(pow(0.98, 10.0) / MAX_STAT_MULTIPLIER, 1.0 / 90.0)
+const BURN_TICK_SECONDS := 0.5
+const BURN_DAMAGE_PER_SECOND := 0.25
+const DAMAGE_EPSILON := 0.001
+const TIME_EPSILON := 0.00001
+const COMMON_BRANCHES := ["power", "range", "rate", "capacity"]
+const SPECIAL_ABILITIES := {"sling": "multishot", "bow": "fire_arrow", "crossbow": "piercing"}
+const SPECIAL_BRANCHES := {"sling": "projectiles", "bow": "burn", "crossbow": "pierce"}
 const RANGED_WEAPONS := ["crossbow", "bow", "sling"]
-const TRAP_RADIUS := 0.13
-const TRAP_SPEED_MULTIPLIER := 0.50
 const WEAPON_SPECS := {
-	"bow": {"damage": 1.15, "power_step": 0.30, "reach": 0.52, "range_step": 0.025, "flight": 0.55, "cadence": 1.24, "reload": 4, "capacity_step": 4},
-	"sling": {"damage": 0.68, "power_step": 0.25, "reach": 0.38, "range_step": 0.025, "flight": 0.48, "cadence": 1.11, "reload": 4, "capacity_step": 4},
-	"crossbow": {"damage": 3.05, "power_step": 0.36, "reach": 0.68, "range_step": 0.028, "flight": 0.66, "cadence": 1.78, "reload": 2, "capacity_step": 2, "unlock_cost": 24},
-	"trap": {"damage": 3.0, "power_step": 0.0, "reach": 0.35, "range_step": 0.0},
+	"bow": {"damage": 115.0, "reach": 0.52, "flight": 0.55, "cadence": 1.24, "starter_ammo": 6, "capacity": 8},
+	"sling": {"damage": 68.0, "reach": 0.38, "flight": 0.48, "cadence": 1.11, "capacity": 20},
+	"crossbow": {"damage": 305.0, "reach": 0.68, "flight": 0.66, "cadence": 1.78, "starter_ammo": 1, "capacity": 8},
 }
-const BOSS_ROTATION := ["boss", "banshee", "matriarch", "warden", "staglord"]
-const ENEMY_SPECS := {
-	"walker": {"name": "일반 좀비", "speed": 0.029, "loot": 3, "breach": 1},
-	"runner": {"name": "질주 좀비", "speed": 0.042, "loot": 5, "breach": 1},
-	"armor": {"name": "철갑병", "speed": 0.023, "loot": 7, "breach": 2},
-	"dog": {"name": "개 좀비", "speed": 0.055, "loot": 3, "breach": 1},
-	"shield": {"name": "나무 방패병", "speed": 0.021, "loot": 8, "breach": 2},
-	"bear": {"name": "곰 좀비", "speed": 0.033, "loot": 12, "breach": 4},
-	"courier": {"name": "전령", "speed": 0.045, "loot": 5, "breach": 1},
-	"herbalist": {"name": "약초꾼", "speed": 0.028, "loot": 3, "breach": 1},
-	"smith": {"name": "대장장이", "speed": 0.024, "loot": 7, "breach": 2},
-	"ferryman": {"name": "늪지 뱃사공", "speed": 0.030, "loot": 5, "breach": 2},
-	"pilgrim": {"name": "순례자", "speed": 0.026, "loot": 4, "breach": 1},
-	"boss": {"name": "보스 좀비", "speed": 0.017, "loot": 30, "breach": 6, "hp_scale": 1.0, "light_damage": 0.63},
-	"banshee": {"name": "종지기", "speed": 0.022, "loot": 30, "breach": 7, "hp_scale": 1.08, "light_damage": 0.66},
-	"matriarch": {"name": "포자 여왕", "speed": 0.016, "loot": 30, "breach": 8, "hp_scale": 1.18, "light_damage": 0.68},
-	"warden": {"name": "철문 간수장", "speed": 0.014, "loot": 30, "breach": 9, "hp_scale": 1.25, "light_damage": 0.58},
-	"staglord": {"name": "녹각 군주", "speed": 0.020, "loot": 30, "breach": 10, "hp_scale": 1.42, "light_damage": 0.64},
-}
-# Entries are [wave time, kind, HP]. Only the first enemy spawns closer to the wall.
-const WAVE_SCHEDULES := [
-	[
-		[0.0, "walker", 2],
-		[6.5, "walker", 2],
-		[12.0, "herbalist", 2],
-		[17.0, "runner", 2],
-		[22.0, "walker", 2],
-		[23.3, "walker", 2],
-		[28.0, "walker", 2],
-		[29.4, "walker", 2],
-		[31.0, "courier", 2],
-		[36.0, "walker", 2],
-		[37.4, "walker", 2],
-		[38.8, "walker", 2],
-	],
-	[
-		[0.0, "walker", 3],
-		[3.0, "armor", 5],
-		[7.0, "runner", 2],
-		[11.0, "walker", 3],
-		[11.8, "walker", 3],
-		[12.2, "walker", 3],
-		[12.6, "walker", 3],
-		[13.4, "walker", 3],
-		[17.5, "smith", 5],
-		[21.5, "runner", 2],
-		[23.0, "dog", 1],
-		[23.4, "dog", 1],
-		[28.0, "walker", 3],
-		[29.0, "pilgrim", 3],
-		[30.0, "walker", 3],
-		[33.5, "armor", 5],
-		[37.0, "runner", 2],
-		[38.2, "walker", 3],
-		[39.4, "walker", 3],
-		[44.0, "armor", 5],
-	],
-	[
-		[0.0, "walker", 4],
-		[2.5, "armor", 7],
-		[5.0, "runner", 3],
-		[8.0, "runner", 3],
-		[12.0, "walker", 4],
-		[12.6, "walker", 4],
-		[13.2, "walker", 4],
-		[13.8, "walker", 4],
-		[14.4, "walker", 4],
-		[14.8, "dog", 1],
-		[20.0, "armor", 7],
-		[21.3, "courier", 3],
-		[24.0, "runner", 3],
-		[25.0, "ferryman", 4],
-		[29.0, "walker", 4],
-		[29.5, "walker", 4],
-		[29.75, "dog", 1],
-		[30.0, "walker", 4],
-		[30.5, "walker", 4],
-		[31.0, "walker", 4],
-		[31.4, "walker", 4],
-		[37.0, "armor", 8],
-		[38.4, "shield", 7],
-		[43.0, "runner", 4],
-		[44.0, "runner", 4],
-		[50.0, "armor", 8],
-		[51.0, "armor", 8],
-	],
-]
-const LATE_BASE_COUNTS := [24, 24, 24, 24, 26, 26, 27, 28, 28, 28, 30, 30]
-const HORDE_GROUP_SIZE := 6
-const HORDE_SPACING := 0.72
-const LATE_GROUPS := [
-	["walker", "dog", "herbalist", "walker", "shield", "pilgrim"],
-	["runner", "pilgrim", "bear", "walker", "smith", "dog"],
-	["herbalist", "shield", "walker", "courier", "ferryman", "walker"],
-	["armor", "dog", "runner", "herbalist", "bear", "walker"],
-	["walker", "courier", "shield", "pilgrim", "dog", "ferryman"],
-]
-const WAVE_CLEAR_COINS := [26, 30, 36, 40, 50, 42, 44, 46, 48, 60, 52, 54, 56, 58, 72]
+const BOSS_ROTATION := Campaign.BOSSES
+const ENEMY_SPECS := Campaign.SPECS
 
+var clears: Dictionary = {}
+var kill_counts: Dictionary = {}
+var endless := false
+var best_wave := 0
+var endless_kills := 0
+var play_seconds := 0.0
+var wall_level := 1
+var barriers: Array[Dictionary] = []
+var last_reward := 0
+var last_clear := 0
 var phase: String = "ready"
 var wave: int = 0
 var coins: int = 0
 var wall_hp: int = 16
 var max_wall_hp: int = 16
-var barricade_hp: int = BARRICADE_MAX_HP
 var kills: int = 0
+var ammo: int = starting_ammo(WEAPON_SPECS.sling.capacity)
+var capacity_rank: int = 0
 var study_level: int = 1
 var xp: int = 0
 var upgrade_points: int = 0
 var enemies: Array[Dictionary] = []
-var traps: Dictionary = {}
-var trap_uses: Dictionary = {}
 var weapons: Dictionary = {
-	"bow": {"level": 1, "power": 0, "range": 0, "rate": 0, "projectiles": 0, "capacity": 0, "ammo": 6, "ammo_capacity": 12},
-	"sling": {"level": 1, "power": 0, "range": 0, "rate": 0, "projectiles": 0, "capacity": 0, "ammo": 4, "ammo_capacity": 10},
-	"crossbow": {"level": 0, "power": 0, "range": 0, "rate": 0, "projectiles": 0, "capacity": 0, "ammo": 0, "ammo_capacity": 6},
-	"trap": {"level": 1, "power": 0, "range": 0, "rate": 0, "projectiles": 0, "capacity": 0, "ammo": 0, "ammo_capacity": 0},
+	"bow": {"extra": 0, "level": 0, "power": 0, "range": 0, "rate": 0, "burn": 0, "fire_arrow": false},
+	"sling": {"extra": 0, "level": 1, "power": 0, "range": 0, "rate": 0, "projectiles": 0, "multishot": false},
+	"crossbow": {"extra": 0, "level": 0, "power": 0, "range": 0, "rate": 0, "pierce": 0, "piercing": false},
 }
 
 var _elapsed: float = 0.0
 var _spawn_index: int = 0
+var unlocked_floor := 1
+var _legacy_schedule := false
+var _previous_formation := false
+var _rhythm_seed := 0
 var _active_schedule: Array = []
 var _next_id: int = 1
 var _next_shot_id: int = 1
@@ -159,16 +83,53 @@ var _cooldowns: Dictionary = {}
 var _cooldown_lengths: Dictionary = {}
 
 
+# Migrated histories can have unplayed ten-minute slots between clears.
+static func frontier_for(history: Dictionary) -> int:
+	var frontier := 1
+	for key in history:
+		frontier = maxi(frontier, int(key) + 1)
+	return mini(frontier, stage_count())
+
+
+func unlocked_stage() -> int:
+	return maxi(unlocked_floor, frontier_for(clears))
+
+
+func discovered(kind: String) -> bool:
+	if is_boss_kind(kind):
+		return clears.has(str(1 + boss_tier(kind) * Campaign.STAGES_PER_HOUR))
+	return int(kill_counts.get(kind, 0)) > 0
+
+
+func start_stage(number: int, survival := false) -> bool:
+	if number < 1 or number > unlocked_stage() or (survival and not clears.has(str(stage_count()))):
+		return false
+	endless = survival
+	wave = 0 if endless else (number - 1) * Campaign.WAVES
+	phase = "ready"
+	enemies.clear()
+	_events.clear()
+	wall_hp = max_wall_hp
+	for row in barriers:
+		row.hp = BARRIER_HP[int(row.level)]
+	ammo = starting_ammo(ammo_capacity())
+	return begin_next_wave()
+
+
 func begin_next_wave() -> bool:
-	if phase not in ["ready", "intermission"] or wave >= total_waves():
+	if phase not in ["ready", "intermission"] or (not endless and wave >= total_waves()):
 		return false
 	wave += 1
 	phase = "wave"
-	_active_schedule = WAVE_SCHEDULES[wave - 1] if wave <= WAVE_SCHEDULES.size() else _build_late_schedule(wave)
+	last_reward = 0
+	_legacy_schedule = false
+	_previous_formation = false
+	# Retry timing changes with progress. Freeze it before the first kill so
+	# reloading mid-wave reproduces the exact same remaining enemies.
+	_rhythm_seed = kills
+	_active_schedule = Campaign.schedule(wave, endless, false, false, _rhythm_seed)
 	_elapsed = 0.0
 	_spawn_index = 0
-	traps.clear()
-	trap_uses.clear()
 	_projectiles.clear()
 	_cooldowns.clear()
 	_cooldown_lengths.clear()
@@ -180,52 +141,31 @@ func begin_next_wave() -> bool:
 func begin_next_stage() -> bool:
 	if phase != "stage_clear" or wave >= total_waves():
 		return false
-	phase = "intermission"
-	return begin_next_wave()
+	return start_stage(stage_number() + 1)
 
 
 static func stage_count() -> int:
-	return Course.data["stages"].size()
+	return Campaign.STAGES
 
 
-static func waves_in_stage(stage: int) -> int:
-	return INTRO_WAVES[stage - 1] if stage <= INTRO_WAVES.size() else EXTENDED_STAGE_WAVES
+static func waves_in_stage(_stage: int) -> int:
+	return Campaign.WAVES
 
 
 static func total_waves() -> int:
-	if stage_count() >= INTRO_WAVES.size():
-		return INTRO_TOTAL + (stage_count() - INTRO_WAVES.size()) * EXTENDED_STAGE_WAVES
-	var total := 0
-	for index in stage_count():
-		total += INTRO_WAVES[index]
-	return total
+	return Campaign.STAGES * Campaign.WAVES
 
 
 static func stage_for_wave(global_wave: int) -> int:
-	var remaining := clampi(global_wave, 1, total_waves())
-	if remaining > INTRO_TOTAL:
-		return INTRO_WAVES.size() + ceili(float(remaining - INTRO_TOTAL) / EXTENDED_STAGE_WAVES)
-	for index in INTRO_WAVES.size():
-		if remaining <= INTRO_WAVES[index]:
-			return index + 1
-		remaining -= INTRO_WAVES[index]
-	return stage_count()
+	return clampi(ceili(global_wave / float(Campaign.WAVES)), 1, stage_count())
 
 
 static func stage_wave_for_wave(global_wave: int) -> int:
-	var remaining := clampi(global_wave, 0, total_waves())
-	if remaining > INTRO_TOTAL:
-		return 1 + (remaining - INTRO_TOTAL - 1) % EXTENDED_STAGE_WAVES
-	for count in INTRO_WAVES:
-		if remaining <= count:
-			return remaining
-		remaining -= count
-	return 0
+	return 0 if global_wave < 1 else 1 + (global_wave - 1) % Campaign.WAVES
 
 
 static func is_boss_wave(global_wave: int) -> bool:
-	var local := stage_wave_for_wave(global_wave)
-	return local > 0 and local % 5 == 0
+	return not boss_kind_for_wave(global_wave).is_empty()
 
 
 static func is_boss_kind(kind: String) -> bool:
@@ -238,23 +178,15 @@ static func boss_tier(kind: String) -> int:
 
 
 static func enemy_name(kind: String) -> String:
-	return str(ENEMY_SPECS[kind]["name"]) if ENEMY_SPECS.has(kind) else kind
+	return str(ENEMY_SPECS[kind]["name_en" if Course.english_interface() else "name"]) if ENEMY_SPECS.has(kind) else kind
 
 
-## Use stage-local fifths so resuming a checkpoint yields the same boss.
 static func boss_kind_for_wave(global_wave: int) -> String:
-	if not is_boss_wave(global_wave) or global_wave > total_waves():
-		return ""
-	var encounter := floori(stage_wave_for_wave(global_wave) / 5.0)
-	var previous := stage_for_wave(global_wave) - 1
-	for stage_index in mini(previous, INTRO_WAVES.size()):
-		encounter += floori(INTRO_WAVES[stage_index] / 5.0)
-	encounter += maxi(0, previous - INTRO_WAVES.size())
-	return BOSS_ROTATION[(encounter - 1) % BOSS_ROTATION.size()]
+	return Campaign.boss_for_wave(global_wave) if global_wave > 0 and global_wave <= total_waves() else ""
 
 
 func stage_number() -> int:
-	return stage_for_wave(wave)
+	return stage_count() if endless else stage_for_wave(wave)
 
 
 func stage_wave() -> int:
@@ -263,13 +195,6 @@ func stage_wave() -> int:
 
 func stage_limit() -> int:
 	return waves_in_stage(stage_number())
-
-
-static func _difficulty_rank(global_wave: int) -> int:
-	if global_wave <= 5:
-		return maxi(1, global_wave)
-	# Preserve the tutorial and stretch the difficulty ramp over the campaign.
-	return 5 + floori(float(mini(global_wave, INTRO_TOTAL) - 5) * 10.0 / float(INTRO_TOTAL - 5))
 
 
 func step(dt: float, projectile_dt: float = -1.0) -> void:
@@ -282,16 +207,17 @@ func step(dt: float, projectile_dt: float = -1.0) -> void:
 	var flight_slice: float = flight_time / slices
 	for _slice in range(slices):
 		_elapsed += movement_slice
+		_advance_burns(flight_slice)
 		_advance_projectiles(flight_slice)
+		Horde.tick(self, movement_slice)
 		_move_enemies(movement_slice)
 		if wall_hp <= 0:
 			phase = "lost"
 			_projectiles.clear()
-			traps.clear()
 			_events.append({"type": "lost", "wave": wave, "wall_hp": wall_hp})
 			return
 		_spawn_due()
-		if _spawn_index >= _schedule().size() and enemies.is_empty():
+		if _spawn_index >= _active_schedule.size() and enemies.is_empty():
 			_finish_wave()
 			return
 		_fire_ready_weapons(flight_slice)
@@ -300,7 +226,7 @@ func step(dt: float, projectile_dt: float = -1.0) -> void:
 func remaining_enemies() -> int:
 	if phase != "wave":
 		return 0
-	return enemies.size() + (_schedule().size() - _spawn_index)
+	return enemies.size() + (_active_schedule.size() - _spawn_index)
 
 
 ## All kinds scheduled in this wave, including later groups yet to spawn.
@@ -319,37 +245,78 @@ func projectiles_in_flight() -> Array[Dictionary]:
 
 
 func get_cost(weapon: String) -> int:
-	if not weapons.has(weapon) or int(weapons[weapon]["level"]) != 0:
+	var owner: Variant = SPECIAL_ABILITIES.find_key(weapon)
+	if owner != null:
+		if weapons[owner][weapon]:
+			return -1
+	elif not weapons.has(weapon) or int(weapons[weapon]["level"]) != 0:
 		return -1
-	return int(WEAPON_SPECS[weapon].get("unlock_cost", -1))
+	return int(Economy.PRICE.get(weapon, -1))
 
 
-func purchase(weapon: String, branch: String) -> bool:
-	if phase not in ["ready", "intermission"] or branch != "unlock":
+func extra_cost(id: String) -> int:
+	var owner: Variant = SPECIAL_ABILITIES.find_key(id)
+	if owner == null or not weapons[owner][id]:
+		return -1
+	var rank := int(weapons[owner].extra)
+	return int(Economy.EXTRA[id][rank]) if rank < Economy.EXTRA[id].size() else -1
+
+
+func purchase_extra(id: String) -> bool:
+	var cost := extra_cost(id)
+	if phase not in ["intermission", "stage_clear"] or cost < 0 or coins < cost:
+		return false
+	coins -= cost
+	weapons[SPECIAL_ABILITIES.find_key(id)].extra += 1
+	return true
+
+
+func purchase(weapon: String, branch: String = "unlock") -> bool:
+	if phase not in ["intermission", "stage_clear"]:
+		return false
+	var owner: Variant = SPECIAL_ABILITIES.find_key(weapon)
+	if branch != "unlock" and not (owner != null and branch.is_empty()):
+		return false
+	if owner != null and int(weapons[owner]["level"]) <= 0:
 		return false
 	var cost: int = get_cost(weapon)
 	if cost < 0 or coins < cost:
 		return false
-	var current: Dictionary = weapons[weapon]
 	coins -= cost
-	current["level"] = 1
-	current["ammo"] = 1
+	if owner != null:
+		weapons[owner][weapon] = true
+	else:
+		var current: Dictionary = weapons[weapon]
+		current["level"] = 1
+		ammo += int(WEAPON_SPECS[weapon].get("starter_ammo", 0))
 	_events.append({"type": "purchase", "weapon": weapon, "branch": branch, "level": 1, "cost": cost})
 	return true
 
 
+static func max_level() -> int:
+	return 930
+
+
+static func level_cost(level: int) -> int:
+	# Multiply after rounding so every threshold is exactly twice its old cost.
+	var growth := maxf(0.0, level - 45.0)
+	return 2 * (6 + roundi(0.125 * (level - 1) + 0.085 * growth * growth / (growth + 15.0)))
+
+
 func xp_needed() -> int:
-	return 3 + (study_level - 1) * 2
+	return level_cost(study_level)
 
 
 func award_study_xp(amount: int = 1) -> bool:
-	if amount <= 0 or phase in ["won", "lost"]:
+	if amount <= 0 or phase in ["won", "lost"] or study_level >= max_level():
 		return false
 	xp += amount
-	var leveled: bool = false
-	while xp >= xp_needed():
+	var leveled := false
+	while study_level < max_level() and xp >= xp_needed():
 		xp -= xp_needed()
 		study_level += 1
+		if study_level == max_level():
+			xp = 0
 		upgrade_points += 1
 		leveled = true
 		_events.append({
@@ -359,38 +326,46 @@ func award_study_xp(amount: int = 1) -> bool:
 	return leveled
 
 
+func upgrade_branches(weapon: String) -> Array[String]:
+	var branches: Array[String] = []
+	if weapon not in RANGED_WEAPONS:
+		return branches
+	branches.assign(COMMON_BRANCHES)
+	if weapons[weapon][SPECIAL_ABILITIES[weapon]]:
+		branches.append(str(SPECIAL_BRANCHES[weapon]))
+	return branches
+
+
+func upgrade_rank(weapon: String, branch: String) -> int:
+	if branch == "capacity":
+		return capacity_rank
+	return int(weapons[weapon].get(branch, 0)) if weapons.has(weapon) else 0
+
+
 func can_upgrade_weapon(weapon: String, branch: String = "") -> bool:
-	if weapon not in RANGED_WEAPONS or phase in ["won", "lost"] or upgrade_points <= 0:
+	if weapon not in RANGED_WEAPONS or phase == "lost" or upgrade_points <= 0:
 		return false
 	var state: Dictionary = weapons[weapon]
 	if int(state["level"]) <= 0:
 		return false
-	match branch:
-		"range":
-			return weapon_reach(weapon) < SPAWN_REACH
-		"rate":
-			return int(state["rate"]) < MAX_RATE_RANK
-		"projectiles":
-			return int(state["projectiles"]) < MAX_EXTRA_PROJECTILES
-		"", "power", "capacity":
-			# Power and capacity keep every acquired weapon eligible even after
-			# the three bounded stats reach their useful limits.
+	for candidate: String in upgrade_branches(weapon):
+		if (branch.is_empty() or branch == candidate) and upgrade_rank(weapon, candidate) < int(RANK_CAPS[candidate]):
 			return true
-		_:
-			return false
+	return false
 
 
 func upgrade_weapon(weapon: String, branch: String) -> bool:
-	if branch not in BRANCHES or not can_upgrade_weapon(weapon, branch):
+	if branch.is_empty() or not can_upgrade_weapon(weapon, branch):
 		return false
 	var state: Dictionary = weapons[weapon]
-	var level: int = int(state["level"])
 	upgrade_points -= 1
-	state["level"] = level + 1
-	state[branch] = int(state[branch]) + 1
 	if branch == "capacity":
-		state["ammo_capacity"] = int(state["ammo_capacity"]) + ammo_capacity_bonus(weapon)
-	_events.append({"type": "upgrade", "weapon": weapon, "branch": branch, "level": level + 1})
+		capacity_rank += 1
+	else:
+		state.level += 1
+		state[branch] += 1
+	_events.append({"type": "upgrade", "weapon": weapon, "branch": branch, "level": state.level,
+		"rank": upgrade_rank(weapon, branch)})
 	return true
 
 
@@ -398,26 +373,26 @@ func upgrade_weapon(weapon: String, branch: String) -> bool:
 func weapon_reach(weapon: String) -> float:
 	if not weapons.has(weapon):
 		return 0.0
-	return _reach_at_rank(weapon, int(weapons[weapon]["range"]))
+	return _reach_at_rank(weapon, int(weapons[weapon].get("range", 0)))
 
 
 func next_weapon_reach(weapon: String) -> float:
 	if not weapons.has(weapon):
 		return 0.0
-	return _reach_at_rank(weapon, int(weapons[weapon]["range"]) + 1)
+	return _reach_at_rank(weapon, int(weapons[weapon].get("range", 0)) + 1)
 
 
 ## Unmitigated damage of a primary projectile. Foes may have armor of their own.
 func weapon_damage(weapon: String) -> float:
 	if not weapons.has(weapon):
 		return 0.0
-	return _damage_at_rank(weapon, int(weapons[weapon]["power"]))
+	return _damage_at_rank(weapon, int(weapons[weapon].get("power", 0)))
 
 
 func next_weapon_damage(weapon: String) -> float:
 	if not weapons.has(weapon):
 		return 0.0
-	return _damage_at_rank(weapon, int(weapons[weapon]["power"]) + 1)
+	return _damage_at_rank(weapon, int(weapons[weapon].get("power", 0)) + 1)
 
 
 ## Fill fraction for an acquired weapon's current firing interval, regardless of ammo.
@@ -431,74 +406,89 @@ func weapon_cooldown_progress(weapon: String) -> float:
 	return clampf(1.0 - remaining / duration, 0.0, 1.0)
 
 
-## Magazine-size addition for the next successful capacity upgrade, not an ammo grant.
-func ammo_capacity_bonus(weapon: String) -> int:
+## Reproduce v6 weapon values solely to validate older checkpoints.
+static func magazine_capacity(weapon: String, rank: int) -> int:
 	if weapon not in RANGED_WEAPONS:
 		return 0
-	return int(WEAPON_SPECS[weapon]["capacity_step"])
+	var base := int(LEGACY_CAPACITY[weapon])
+	var maximum := roundi((base + LEGACY_CAPACITY_RANKS) * MAX_STAT_MULTIPLIER)
+	return base + roundi((maximum - base) * clampf(float(rank) / LEGACY_CAPACITY_RANKS, 0.0, 1.0))
 
 
-func reload_preview(weapon: String) -> int:
-	if weapon not in RANGED_WEAPONS or phase in ["won", "lost"]:
+static func shared_capacity(equipment: Dictionary, rank: int) -> int:
+	var total: int = CAPACITY_BONUS[clampi(rank, 0, RANK_CAPS.capacity)]
+	for id: String in RANGED_WEAPONS:
+		if int(equipment[id]["level"]) > 0:
+			total += int(WEAPON_SPECS[id].capacity)
+	return total
+
+
+func ammo_capacity() -> int:
+	return shared_capacity(weapons, capacity_rank)
+
+
+## A new time slot starts half full. Keep the extra round for odd capacities.
+static func starting_ammo(capacity: int) -> int:
+	return ceili(capacity * 0.5)
+
+
+## 10% of the shared capacity, rounded to nearest with ties down.
+static func reload_amount(capacity: int) -> int:
+	@warning_ignore("integer_division")
+	return (capacity * 10 + 49) / 100
+
+
+func reload_preview() -> int:
+	if phase in ["won", "lost"]:
 		return 0
-	var state: Dictionary = weapons[weapon]
-	if int(state["level"]) <= 0:
-		return 0
-	var missing: int = int(state["ammo_capacity"]) - int(state["ammo"])
-	return clampi(missing, 0, int(WEAPON_SPECS[weapon]["reload"]))
+	var capacity := ammo_capacity()
+	return clampi(capacity - ammo, 0, reload_amount(capacity))
 
 
-func reload_weapon(weapon: String) -> int:
-	var added: int = reload_preview(weapon)
-	if added <= 0:
-		return 0
-	var state: Dictionary = weapons[weapon]
-	var before: int = int(state["ammo"])
-	state["ammo"] = before + added
-	if before == 0:
-		_cooldowns[weapon] = 0.0
-	_events.append({"type": "ammo_reloaded", "weapon": weapon, "added": added, "ammo": state["ammo"]})
+func reload_ammo() -> int:
+	var added := reload_preview()
+	if added > 0:
+		ammo += added
+		_events.append({"type": "ammo_reloaded", "added": added, "ammo": ammo})
 	return added
 
 
-func barricade_repair_cost() -> int:
-	var missing_hp: int = clampi(BARRICADE_MAX_HP - barricade_hp, 0, BARRICADE_MAX_HP)
-	return ceili(float(missing_hp * BARRICADE_REPAIR_COST) / float(BARRICADE_MAX_HP))
+## Index -1 denotes the wall. Rows are numbered from the gate outwards.
+func defense_cost(index: int, repair := false) -> int:
+	if index < -1 or index > barriers.size() or index >= BARRIER_X.size():
+		return -1
+	if index == barriers.size():
+		return -1 if repair else int(Economy.INSTALL[index])
+	var level := wall_level if index == -1 else int(barriers[index].level)
+	if repair:
+		var missing := max_wall_hp - wall_hp if index == -1 else int(BARRIER_HP[level]) - int(barriers[index].hp)
+		return ceili(missing * (1.0 + 0.5 * level)) if missing > 0 else -1
+	var prices: Array = Economy.WALL if index == -1 else Economy.ROW
+	return int(prices[level]) if level < prices.size() else -1
 
 
-func repair_barricade() -> bool:
-	var cost: int = barricade_repair_cost()
-	if phase not in ["wave", "intermission", "stage_clear"] or cost == 0 or coins < cost:
+func improve_defense(index: int, repair := false) -> bool:
+	if phase != "intermission" and (repair or phase != "stage_clear"):
+		return false
+	var cost := defense_cost(index, repair)
+	if cost < 0 or coins < cost:
 		return false
 	coins -= cost
-	barricade_hp = BARRICADE_MAX_HP
-	_events.append({
-		"type": "barricade_repaired", "x": BARRICADE_X, "hp": barricade_hp,
-		"max_hp": BARRICADE_MAX_HP, "cost": cost,
-	})
+	if index == -1:
+		if not repair:
+			wall_level += 1
+			max_wall_hp = WALL_HP[wall_level]
+		wall_hp = max_wall_hp
+	else:
+		if index == barriers.size():
+			barriers.append({"level": 0, "hp": 0})
+		var row := barriers[index]
+		if not repair:
+			row.level += 1
+		row.hp = BARRIER_HP[int(row.level)]
+		if repair:
+			_events.append({"type": "barricade_repaired", "index": index, "x": BARRIER_X[index], "hp": row.hp, "max_hp": row.hp, "cost": cost})
 	return true
-
-
-func has_target(weapon: String, lane: int) -> bool:
-	if not _legal_fire(weapon, lane):
-		return false
-	if weapon == "trap":
-		return _can_place_trap()
-	return not _preferred_target(weapon).is_empty()
-
-
-func strike(weapon: String, lane: int) -> bool:
-	if weapon != "trap" or not _legal_fire(weapon, lane) or not _can_place_trap():
-		return false
-	var x: float = weapon_reach(weapon)
-	trap_uses[lane] = int(trap_uses.get(lane, 0)) + 1
-	traps[lane] = {"x": x}
-	_events.append({"type": "trap_set", "weapon": weapon, "lane": lane, "x": x})
-	return true
-
-
-func trap_lanes() -> Array:
-	return traps.keys()
 
 
 func drain_events() -> Array[Dictionary]:
@@ -507,22 +497,43 @@ func drain_events() -> Array[Dictionary]:
 	return batch
 
 
-func _legal_fire(weapon: String, lane: int) -> bool:
-	return phase == "wave" and lane == 0 and weapons.has(weapon) and int(weapons[weapon]["level"]) > 0
-
-
-func _can_place_trap() -> bool:
-	return not traps.has(0) and int(trap_uses.get(0, 0)) < MAX_TRAPS_PER_WAVE
+static func _rank_fraction(branch: String, rank: int) -> float:
+	return clampf(float(rank) / int(RANK_CAPS[branch]), 0.0, 1.0)
 
 
 func _reach_at_rank(weapon: String, rank: int) -> float:
-	var spec: Dictionary = WEAPON_SPECS[weapon]
-	return minf(SPAWN_REACH, float(spec["reach"]) + rank * float(spec["range_step"]))
+	var base: float = WEAPON_SPECS[weapon]["reach"]
+	var maximum := (base + SPAWN_REACH * 0.10) * MAX_STAT_MULTIPLIER
+	return lerpf(base, maximum, _rank_fraction("range", rank))
 
 
 func _damage_at_rank(weapon: String, rank: int) -> float:
-	var spec: Dictionary = WEAPON_SPECS[weapon]
-	return float(spec["damage"]) + rank * float(spec["power_step"])
+	var base: float = WEAPON_SPECS[weapon]["damage"]
+	return base * lerpf(1.0, 1.5 * MAX_STAT_MULTIPLIER, _rank_fraction("power", rank))
+
+
+static func sling_projectile_count(extra: int) -> int:
+	return 2 + clampi(extra, 0, 3)
+
+
+static func sling_extra_damage_ratio(rank: int) -> float:
+	return lerpf(0.25, 0.46 * MAX_STAT_MULTIPLIER, _rank_fraction("projectiles", rank))
+
+
+static func burn_duration(extra: int) -> float:
+	return lerpf(3.0, 8.0 * MAX_STAT_MULTIPLIER, clampf(extra / 10.0, 0.0, 1.0))
+
+
+static func burn_dps(rank: int) -> float:
+	return BURN_DAMAGE_PER_SECOND * lerpf(3.0 / 9.2, 1.0, _rank_fraction("burn", rank))
+
+
+static func pierce_count(extra: int) -> int:
+	return 2 + clampi(extra, 0, 3)
+
+
+static func pierce_damage_ratio(rank: int) -> float:
+	return lerpf(0.60, 0.74 * MAX_STAT_MULTIPLIER, _rank_fraction("pierce", rank))
 
 
 func _fire_ready_weapons(dt: float) -> void:
@@ -530,17 +541,17 @@ func _fire_ready_weapons(dt: float) -> void:
 		var state: Dictionary = weapons[weapon]
 		var cooldown: float = maxf(0.0, float(_cooldowns.get(weapon, 0.0)) - dt)
 		_cooldowns[weapon] = cooldown
-		if cooldown > 0.00001 or int(state["level"]) <= 0 or int(state["ammo"]) <= 0:
+		if cooldown > 0.00001 or int(state["level"]) <= 0 or ammo <= 0:
 			continue
 		var primary: Dictionary = _preferred_target(weapon)
 		if primary.is_empty():
 			continue
-		state["ammo"] = int(state["ammo"]) - 1
+		var salvo_size := sling_projectile_count(int(state.extra)) if weapon == "sling" and state["multishot"] else 1
+		ammo -= 1
 		var interval := float(WEAPON_SPECS[weapon]["cadence"]) * pow(RATE_MULTIPLIER_PER_RANK, float(state["rate"]))
 		_cooldowns[weapon] = interval
 		# Keep the interval that actually began if a rate upgrade occurs mid-cycle.
 		_cooldown_lengths[weapon] = interval
-		var salvo_size: int = 1 + int(state["projectiles"])
 		var selected: Dictionary = {}
 		for index in range(salvo_size):
 			var target: Dictionary = primary if index == 0 else _preferred_target(weapon, selected)
@@ -558,12 +569,21 @@ func _fire_ready_weapons(dt: float) -> void:
 				"enemy_id": enemy_id, "flight": flight, "shot_id": _next_shot_id,
 				"salvo_index": index, "salvo_size": salvo_size,
 			}
+			if weapon == "bow" and bool(state["fire_arrow"]):
+				payload["fire_arrow"] = true
 			_next_shot_id += 1
 			_events.append(payload)
 			var shot: Dictionary = payload.duplicate()
 			shot["remaining"] = flight
-			var extra_scale: float = 1.0 if index == 0 else 0.60 - (index - 1) * 0.10
+			var extra_scale: float = 1.0 if index == 0 else sling_extra_damage_ratio(int(state["projectiles"]))
 			shot["raw_damage"] = weapon_damage(weapon) * extra_scale
+			if weapon == "crossbow" and state["piercing"]:
+				shot["pierce_count"] = pierce_count(int(state.extra))
+				shot["pierce_ratio"] = pierce_damage_ratio(int(state["pierce"]))
+				shot["pierce_reach"] = weapon_reach(weapon)
+			elif bool(shot.get("fire_arrow", false)):
+				shot["burn_duration"] = burn_duration(int(state.extra))
+				shot["burn_damage"] = weapon_damage("bow") * burn_dps(int(state.burn)) * BURN_TICK_SECONDS
 			_projectiles.append(shot)
 
 
@@ -574,7 +594,7 @@ func _preferred_target(weapon: String, excluded: Dictionary = {}) -> Dictionary:
 	var best_boss: Dictionary = {}
 	for enemy: Dictionary in enemies:
 		var x: float = float(enemy["x"])
-		if x > reach or excluded.has(int(enemy["id"])) or float(enemy["hp"]) <= _incoming_damage(enemy) + DAMAGE_EPSILON:
+		if x > reach or not Horde.can_target(enemy) or excluded.has(int(enemy["id"])) or float(enemy["hp"]) <= _incoming_damage(enemy) + DAMAGE_EPSILON:
 			continue
 		if closest.is_empty() or x < float(closest["x"]):
 			closest = enemy
@@ -600,154 +620,63 @@ func _incoming_damage(enemy: Dictionary) -> float:
 	return amount
 
 
-func _schedule() -> Array:
-	return _active_schedule
-
-
-func _build_late_schedule(wave_number: int) -> Array:
-	var rank := _difficulty_rank(wave_number)
-	var count: int = LATE_BASE_COUNTS[rank - WAVE_SCHEDULES.size() - 1]
-	var boss_kind := boss_kind_for_wave(wave_number)
-	var schedule: Array = []
-	var group_interval: float = 14.5 - (rank - 4) * 0.15
-	for index in range(count):
-		var group := floori(float(index) / HORDE_GROUP_SIZE)
-		var slot := index % HORDE_GROUP_SIZE
-		var pattern: Array = LATE_GROUPS[(group + wave_number - 4) % LATE_GROUPS.size()]
-		var kind: String = "walker" if index == 0 else str(pattern[slot])
-		var time: float = group * group_interval + slot * HORDE_SPACING
-		if not boss_kind.is_empty() and index == count - 1:
-			kind = boss_kind
-			# Give a distinct beat between the escorts and the boss entering.
-			time = maxf(time, float(schedule.back()[0]) + 4.5)
-		var hp := _late_enemy_hp(kind, rank)
-		if kind == boss_kind:
-			var base_hp := 32 + (mini(stage_for_wave(wave_number), 15) - 1) * 5 + (10 if stage_wave_for_wave(wave_number) == 10 else 0)
-			hp = roundi(base_hp * float(ENEMY_SPECS[kind]["hp_scale"]))
-		schedule.append([time, kind, hp])
-	# Fill gaps between existing escorts without delaying the last spawn or the boss beat.
-	var extras := 3 if count == 24 else (5 if count >= 30 else 4)
-	var groups := ceili(float(count) / HORDE_GROUP_SIZE)
-	var escorts := count - (0 if boss_kind.is_empty() else 1)
-	for group in range(groups - 1, -1, -1):
-		var start := group * HORDE_GROUP_SIZE
-		var slots := mini(escorts - start, HORDE_GROUP_SIZE)
-		if slots < 2:
-			continue
-		var anchor := start + mini((wave_number + group) % 3, slots - 2)
-		var next_kind: String = schedule[anchor + 1][1]
-		var kind := "walker" if (group + wave_number) % 3 == 0 and next_kind in ["walker", "armor", "shield"] else "dog"
-		var time: float = float(schedule[anchor][0]) + HORDE_SPACING * 0.5
-		schedule.insert(anchor + 1, [time, kind, _late_enemy_hp(kind, rank)])
-		extras -= 1
-		if extras == 0:
-			break
-	return schedule
-
-
-func _late_enemy_hp(kind: String, wave_number: int) -> int:
-	match kind:
-		"dog":
-			return 1 if wave_number < 7 else 2
-		"runner", "courier":
-			return 3 + floori((wave_number - 4) / 3.0)
-		"armor":
-			return 8 + wave_number - 4
-		"shield", "smith":
-			return 6 + floori((wave_number - 4) / 2.0)
-		"bear":
-			return 11 + wave_number - 4
-		_:
-			return 4 + floori((wave_number - 3) / 2.0)
-
-
 func _spawn_due() -> void:
-	var schedule: Array = _schedule()
-	while _spawn_index < schedule.size() and float(schedule[_spawn_index][0]) <= _elapsed + 0.00001:
-		var entry: Array = schedule[_spawn_index]
-		var hp: float = float(entry[2])
-		var spawn_x: float = FIRST_SPAWN_REACH if _spawn_index == 0 else SPAWN_REACH
-		var enemy: Dictionary = {
-			"id": _next_id, "kind": str(entry[1]), "lane": 0, "x": spawn_x,
-			"hp": hp, "max_hp": hp, "stun": 0.0, "trap_slow": 0.0,
-		}
-		enemies.append(enemy)
-		_events.append({
-			"type": "spawn", "kind": enemy["kind"], "lane": enemy["lane"], "x": spawn_x,
-			"enemy_id": _next_id, "hp": hp, "max_hp": hp, "wave": wave, "stage": stage_number(), "stage_wave": stage_wave(),
-		})
-		_next_id += 1
+	while _spawn_index < _active_schedule.size() and float(_active_schedule[_spawn_index][0]) <= _elapsed + TIME_EPSILON:
+		var kind := str(_active_schedule[_spawn_index][1])
+		var lead := _spawn_index == 0 and not is_boss_kind(kind)
+		# Keep the first member of a close group with its companions.
+		if lead and wave > 1 and _rhythm_seed != Campaign.OLD_TIMING and _active_schedule.size() > 1:
+			lead = _active_schedule[1][0] >= 0.85
+		_spawn_enemy(kind, FIRST_SPAWN_REACH if lead else SPAWN_REACH)
 		_spawn_index += 1
 
 
+func _spawn_enemy(kind: String, x: float, summoned := false) -> Dictionary:
+	var hp := float(ENEMY_SPECS[kind].hp)
+	var enemy := {"id": _next_id, "kind": kind, "lane": 0, "x": x, "hp": hp, "max_hp": hp,
+		"stun": 0.0, "summoned": summoned}
+	Horde.on_spawn(enemy)
+	enemies.append(enemy)
+	_events.append({"type": "spawn", "kind": kind, "lane": 0, "x": x, "enemy_id": _next_id,
+		"hp": hp, "max_hp": hp, "wave": wave, "stage": stage_number(), "stage_wave": stage_wave()})
+	_next_id += 1
+	return enemy
+
+
 func _move_enemies(dt: float) -> void:
-	var crossed: Array[int] = []
-	var triggered: bool = false
-	var trap_x: float = float(traps[0]["x"]) if traps.has(0) else -1.0
-	var wave_speed_multiplier: float = 1.0 + maxi(0, _difficulty_rank(wave) - 10) * 0.02
-	for enemy: Dictionary in enemies:
-		var kind: String = str(enemy["kind"])
-		var rest: float = float(enemy["stun"])
-		var trap_slow := float(enemy.get("trap_slow", 0.0))
-		var travel_time: float = maxf(0.0, dt - rest)
-		var slowed_time := minf(travel_time, maxf(0.0, trap_slow - minf(dt, rest)))
-		var speed: float = float(ENEMY_SPECS[kind]["speed"]) * wave_speed_multiplier
-		var original: float = float(enemy["x"])
-		enemy["stun"] = maxf(0.0, rest - dt)
-		enemy["trap_slow"] = maxf(0.0, trap_slow - dt)
-		var x: float = original - speed * ((travel_time - slowed_time) + slowed_time * TRAP_SPEED_MULTIPLIER)
-		if trap_x >= 0.0 and original >= trap_x and x < trap_x:
-			triggered = true
-			x = trap_x
-		else:
-			var slow_end := _move_through_barricade(enemy, original, speed * TRAP_SPEED_MULTIPLIER, slowed_time)
-			x = _move_through_barricade(enemy, slow_end, speed, travel_time - slowed_time)
-		enemy["x"] = x
-		if x <= 0.0:
-			crossed.append(int(enemy["id"]))
-	if triggered:
-		_trigger_trap(0, trap_x)
-	for id: int in crossed:
-		var enemy: Dictionary = _enemy_with_id(id)
-		if enemy.is_empty():
+	for enemy in enemies:
+		var rest := float(enemy.stun)
+		enemy.stun = maxf(0.0, rest - dt)
+		if rest >= dt:
 			continue
-		var lane: int = int(enemy["lane"])
-		var kind: String = str(enemy["kind"])
-		var damage: int = int(ENEMY_SPECS[kind]["breach"])
+		var travel := Horde.speed(enemy) * (dt - rest)
+		var x := float(enemy.x)
+		for index in range(barriers.size() - 1, -1, -1):
+			var row := barriers[index]
+			var edge := float(BARRIER_X[index])
+			if row.hp <= 0 or x - travel > edge or x <= edge - 0.125:
+				continue
+			if x >= edge and x - travel < edge:
+				var damage := mini(int(row.hp), Horde.breach(enemy, true))
+				row.hp -= damage
+				_events.append({"type": "barricade_hit", "index": index, "x": edge, "hp": row.hp,
+					"max_hp": BARRIER_HP[int(row.level)], "damage": damage, "enemy_id": enemy.id})
+				if row.hp == 0:
+					_events.append({"type": "barricade_broken", "index": index, "x": edge, "hp": 0})
+					break
+			# Only the part of the step inside a surviving row is slowed.
+			travel -= minf(maxf(0.0, travel - maxf(0.0, x - edge)) * 0.5, minf(x, edge) - edge + 0.125)
+			break
+		enemy.x = maxf(0.0, x - travel)
+		if enemy.x > 0.0 or _elapsed + TIME_EPSILON < float(enemy.get("next_wall_attack", 0.0)):
+			continue
+		var damage := Horde.breach(enemy, false)
+		enemy.next_wall_attack = _elapsed + WALL_ATTACK_INTERVAL
 		wall_hp = maxi(0, wall_hp - damage)
-		enemies.erase(enemy)
-		_events.append({"type": "breach", "lane": lane, "kind": kind, "damage": damage, "wall_hp": wall_hp})
-
-
-func _move_through_barricade(enemy: Dictionary, x: float, speed: float, travel_time: float) -> float:
-	if travel_time <= 0.0:
-		return x
-	if x >= BARRICADE_X and x - speed * travel_time <= BARRICADE_X:
-		travel_time -= (x - BARRICADE_X) / speed
-		x = BARRICADE_X
-		# Crossing is consumed even when broken. Repair should not deal retroactive
-		# damage behind the gate or let the same enemy damage it twice.
-		if not bool(enemy.get("barricade_crossed", false)):
-			enemy["barricade_crossed"] = true
-			if barricade_hp > 0:
-				_damage_barricade(int(ENEMY_SPECS[str(enemy["kind"])]["breach"]), int(enemy["id"]))
-	if barricade_hp > 0 and x <= BARRICADE_X and x > BARRICADE_SLOW_END:
-		var slow_speed: float = speed * BARRICADE_SLOW_MULTIPLIER
-		var slowed_time: float = minf(travel_time, (x - BARRICADE_SLOW_END) / slow_speed)
-		x -= slow_speed * slowed_time
-		travel_time -= slowed_time
-	return x - speed * travel_time
-
-
-func _damage_barricade(damage: int, enemy_id: int = -1) -> void:
-	var applied: int = mini(barricade_hp, damage)
-	barricade_hp -= applied
-	_events.append({
-		"type": "barricade_hit", "x": BARRICADE_X, "hp": barricade_hp,
-		"max_hp": BARRICADE_MAX_HP, "damage": applied, "enemy_id": enemy_id,
-	})
-	if barricade_hp <= 0:
-		_events.append({"type": "barricade_broken", "x": BARRICADE_X, "hp": barricade_hp})
+		_events.append({"type": "breach", "enemy_id": enemy.id, "x": enemy.x, "lane": 0,
+			"kind": enemy.kind, "damage": damage, "wall_hp": wall_hp})
+		if wall_hp == 0:
+			return
 
 
 func _advance_projectiles(dt: float) -> void:
@@ -764,25 +693,58 @@ func _advance_projectiles(dt: float) -> void:
 		_resolve_impact(shot)
 
 
+func _advance_burns(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	# Lethal ticks remove enemies, so walk backwards through the live list.
+	for index in range(enemies.size() - 1, -1, -1):
+		var enemy: Dictionary = enemies[index]
+		var left: float = float(enemy.get("burn_left", 0.0))
+		if left <= 0.0:
+			continue
+		var tick: float = float(enemy["burn_until_tick"]) - minf(left, dt)
+		enemy["burn_left"] = maxf(0.0, left - dt)
+		while tick <= TIME_EPSILON and float(enemy["hp"]) > 0.0:
+			_apply_hit(enemy, "bow", float(enemy["burn_damage"]), {}, true)
+			tick += BURN_TICK_SECONDS
+		enemy["burn_until_tick"] = tick
+
+
 func _resolve_impact(shot: Dictionary) -> void:
 	var weapon: String = str(shot["weapon"])
 	var primary: Dictionary = _enemy_with_id(int(shot["enemy_id"]))
 	if primary.is_empty():
 		primary = _nearby_enemy(float(shot["x"]))
-	if not primary.is_empty():
-		_apply_hit(primary, weapon, float(shot["raw_damage"]), shot)
+	if primary.is_empty():
+		return
+	if shot.has("pierce_count"):
+		_resolve_pierce(primary, shot)
+		return
+	_apply_hit(primary, weapon, float(shot["raw_damage"]), shot)
+	if bool(shot.get("fire_arrow", false)) and float(primary["hp"]) > 0.0:
+		if float(primary.get("burn_left", 0.0)) <= TIME_EPSILON:
+			primary["burn_until_tick"] = BURN_TICK_SECONDS
+		# Refresh duration and damage without restarting the tick clock. Continuous
+		# firing must not postpone the next tick indefinitely.
+		primary["burn_left"] = float(shot["burn_duration"])
+		primary["burn_damage"] = float(shot["burn_damage"])
 
 
-func _trigger_trap(lane: int, x: float) -> void:
-	traps.erase(lane)
-	_events.append({"type": "trap_trigger", "weapon": "trap", "lane": lane, "x": x})
-	var victims: Array[Dictionary] = []
+func _resolve_pierce(primary: Dictionary, shot: Dictionary) -> void:
+	var targets: Array[Dictionary] = []
+	var impact_x: float = float(primary["x"])
 	for enemy: Dictionary in enemies:
-		var distance: float = absf(float(enemy["x"]) - x)
-		if distance <= TRAP_RADIUS:
-			victims.append(enemy)
-	for victim: Dictionary in victims:
-		_apply_hit(victim, "trap", weapon_damage("trap"))
+		var x: float = float(enemy["x"])
+		if enemy["id"] != primary["id"] and x >= impact_x and x <= float(shot["pierce_reach"]):
+			targets.append(enemy)
+	targets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["id"]) < int(b["id"]) if a["x"] == b["x"] else float(a["x"]) < float(b["x"]))
+	targets.push_front(primary)
+	var raw: float = float(shot["raw_damage"])
+	for index in mini(int(shot["pierce_count"]), targets.size()):
+		shot["pierce_index"] = index
+		_apply_hit(targets[index], "crossbow", raw, shot)
+		raw *= float(shot["pierce_ratio"])
 
 
 func _damage_for(kind: String, weapon: String, raw_damage: float) -> float:
@@ -791,9 +753,9 @@ func _damage_for(kind: String, weapon: String, raw_damage: float) -> float:
 		damage *= 1.24
 	if weapon in ["bow", "sling"]:
 		if kind == "armor":
-			damage *= 0.72 if wave < 3 else 0.62
+			damage *= 0.62
 		elif kind == "shield":
-			damage *= 0.66 if wave < 7 else 0.56
+			damage *= 0.56
 		elif kind == "smith":
 			damage *= 0.79
 		elif is_boss_kind(kind):
@@ -801,10 +763,13 @@ func _damage_for(kind: String, weapon: String, raw_damage: float) -> float:
 	return damage
 
 
-func _apply_hit(enemy: Dictionary, weapon: String, raw_damage: float, shot: Dictionary = {}) -> void:
+func _apply_hit(enemy: Dictionary, weapon: String, raw_damage: float, shot: Dictionary = {}, burn: bool = false) -> void:
 	var kind: String = str(enemy["kind"])
 	var before: float = float(enemy["hp"])
-	var damage: float = minf(before, _damage_for(kind, weapon, raw_damage))
+	if before <= 0.0:
+		return
+	# Flame damage is a separate status, not another physical arrow against armor.
+	var damage: float = minf(before, Horde.damage(enemy, raw_damage if burn else _damage_for(kind, weapon, raw_damage)))
 	var after: float = maxf(0.0, before - damage)
 	var lethal: bool = after <= DAMAGE_EPSILON
 	enemy["hp"] = 0.0 if lethal else after
@@ -812,24 +777,29 @@ func _apply_hit(enemy: Dictionary, weapon: String, raw_damage: float, shot: Dict
 		# A short impact flinch must not keep the target pinned through every shot.
 		var linger: float = 0.12 if is_boss_kind(kind) else (0.24 if kind == "bear" else 0.48)
 		enemy["stun"] = maxf(float(enemy["stun"]), linger)
-	elif weapon == "trap":
-		var linger: float = 0.85 if is_boss_kind(kind) else (1.65 if kind == "bear" else 3.6)
-		enemy["trap_slow"] = maxf(float(enemy.get("trap_slow", 0.0)), linger)
 	var hit: Dictionary = {
 		"type": "hit", "weapon": weapon, "lane": int(enemy["lane"]), "x": float(enemy["x"]),
 		"enemy_id": int(enemy["id"]), "kind": kind, "damage": damage, "lethal": lethal,
 	}
+	if burn:
+		hit["burn"] = true
 	_attach_shot(hit, shot)
 	_events.append(hit)
 	if lethal:
-		var loot: int = int(ENEMY_SPECS[kind]["loot"])
+		Horde.killed(self, enemy)
+		kill_counts[kind] = int(kill_counts.get(kind, 0)) + 1
+		if endless:
+			endless_kills += 1
+		var loot := 0 if enemy.get("summoned", false) else int(ENEMY_SPECS[kind]["loot"])
 		coins += loot
 		kills += 1
 		enemies.erase(enemy)
 		var death: Dictionary = hit.duplicate()
 		death["type"] = "kill"
 		death["coins"] = loot
+		death["xp"] = int(ENEMY_SPECS[kind].xp) if loot > 0 and study_level < max_level() else 0
 		_events.append(death)
+		award_study_xp(death["xp"])
 
 
 func _attach_shot(event: Dictionary, shot: Dictionary) -> void:
@@ -837,6 +807,10 @@ func _attach_shot(event: Dictionary, shot: Dictionary) -> void:
 		event["shot_id"] = shot["shot_id"]
 		event["salvo_index"] = shot["salvo_index"]
 		event["salvo_size"] = shot["salvo_size"]
+		if shot.has("pierce_index"):
+			event["pierce_index"] = shot["pierce_index"]
+		if bool(shot.get("fire_arrow", false)):
+			event["fire_arrow"] = true
 
 
 func _enemy_with_id(id: int) -> Dictionary:
@@ -851,22 +825,24 @@ func _nearby_enemy(x: float) -> Dictionary:
 	var best_distance: float = 0.16
 	for enemy: Dictionary in enemies:
 		var distance: float = absf(float(enemy["x"]) - x)
-		if distance < best_distance:
+		if distance < best_distance and Horde.can_target(enemy):
 			closest = enemy
 			best_distance = distance
 	return closest
 
 
 func _finish_wave() -> void:
-	var payout: int = int(WAVE_CLEAR_COINS[_difficulty_rank(wave) - 1])
-	coins += payout
-	var cleared := stage_wave() == stage_limit()
-	phase = "won" if wave == total_waves() else ("stage_clear" if cleared else "intermission")
-	var repaired: int = 0
-	if phase != "won":
-		repaired = mini(max_wall_hp - wall_hp, REPAIR_BETWEEN_WAVES)
-		wall_hp += repaired
+	var cleared := not endless and stage_wave() == stage_limit()
+	if endless:
+		best_wave = maxi(best_wave, wave)
+	elif cleared:
+		var stage := Campaign.stage(stage_number())
+		var key := str(stage_number())
+		last_reward = int(stage.clear) + (0 if clears.has(key) else int(stage.first))
+		coins += last_reward
+		clears[key] = int(clears.get(key, 0)) + 1
+		last_clear = stage_number()
+	phase = "won" if cleared and wave == total_waves() else ("stage_clear" if cleared else "intermission")
 	_projectiles.clear()
-	traps.clear()
 	_events.append({"type": "wave_end", "wave": wave, "stage": stage_number(), "stage_wave": stage_wave(),
-		"stage_clear": cleared, "coins": payout, "repair": repaired, "won": phase == "won"})
+		"stage_clear": cleared, "coins": last_reward, "won": phase == "won"})

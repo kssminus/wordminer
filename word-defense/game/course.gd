@@ -12,8 +12,13 @@ static func is_vietnamese() -> bool:
 	return data["language"] == "vi"
 
 
-static func crossbow_mode() -> String:
-	return "tone" if is_vietnamese() else "listening"
+static func supply_modes(listening_enabled := true) -> Array[String]:
+	var modes: Array[String] = ["meaning", "reverse"]
+	if is_vietnamese():
+		modes.append("tone")
+	elif listening_enabled:
+		modes.append("listening")
+	return modes
 
 
 static func english_interface() -> bool:

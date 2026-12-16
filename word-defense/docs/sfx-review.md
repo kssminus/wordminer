@@ -12,7 +12,7 @@ Mac에서는 [소리 듣기](../build/sfx-review.html)를 열면 적용된 효�
 | 단어 발음 | 베트남어 937개, 영어 3,000개, 일본어·중국어 각 1,005개, 한국어 1,000개. 전체 6,947개 표제어에 오프라인 발음이 있다. 이 표에서 네 언어의 입문 단어 예시를 들을 수 있다. |
 | 선택 결과 | 모든 장면의 선택이 확정됐다. 아래 표의 현재 소리에서 게임 음량으로 들을 수 있다. |
 
-활·새총·쇠뇌 발사, 비장갑·나무 방패 피격, 덫 설치·발동은 현재 게임에 반영돼 있다. 외부 음원 출처와 실제 편집 구간은 [크레딧](../assets/sfx/LICENSES.md)에 있다. 후보 표의 Freesound 링크에서도 원본을 청취할 수 있다.
+활·새총·쇠뇌 발사, 비장갑·나무 방패 피격은 현재 게임에 반영돼 있다. 외부 음원 출처와 실제 편집 구간은 [크레딧](../assets/sfx/LICENSES.md)에 있다. 후보 표의 Freesound 링크에서도 원본을 청취할 수 있다.
 
 ## 선택 메모
 
@@ -26,12 +26,13 @@ Mac에서는 [소리 듣기](../build/sfx-review.html)를 열면 적용된 효�
 - 바리케이드 파괴 — W7E 목조 구조물 붕괴 적용
 - 바리케이드 수리 — W8D 망치질 두 번 적용
 - 보스 등장 — W9F 거대 괴수 적용
+- 보스 격퇴 — 0.6.10부터 낮아지는 신음 1.68초. 첫 0.55초 동안 레벨업과 클리어 음악을 8 dB 낮추고 0.6초에 걸쳐 복귀한다. 발음 재생 중에는 신음도 11 dB 낮춘다.
 - 일반 버튼 — U1A 물리 클릭 적용
 - 일시정지·재개 — U1B 레트로 클릭 적용
 - 웨이브 시작 — 무음
 - 정답과 탄약 보급 — U2A 정답음 한 번 재생, 오답은 기존 음 유지
 - 웨이브 클리어 — U5A 첫 화음 적용
-- 스테이지·최종 클리어 — U5B 승리 팡파르 적용
+- 시간대 방어 성공·최종 클리어 — U5B 승리 팡파르 적용
 - 적 격퇴·코인 획득 — W10A 동전 한 번 적용
 - 패배 — U6A 게임오버 적용
 
@@ -60,8 +61,8 @@ Finder의 `word-defense/build/sfx-review-previews`에서 두 WAV를 들을 수 �
 | 방어구가 없는 적 피격 | [flesh_hit.wav](../build/sfx-review-current/flesh_hit.wav) · 0.221초 / [변형](../build/sfx-review-current/flesh_hit-alt.wav) | [DaleT92 · 선택한 멜론 적중 녹음](https://freesound.org/people/DaleT92/sounds/207805/) / [W4A](https://freesound.org/people/BenParamoreAudio/sounds/868715/) / [W4B](https://freesound.org/people/Mythmazter/sounds/708223/) | 적용 |
 | 철갑병·대장장이·판금 보스·철문 간수장 피격 | [metal_hit.wav](../build/sfx-review-current/metal_hit.wav) · 0.230초 | [W5A · 금속 충돌](https://freesound.org/people/spycrah/sounds/471095/) / [W5B · 더 무거운 금속 충격](https://freesound.org/people/magnuswaker/sounds/614062/) | 기존 금속음 유지 |
 | 나무 방패병 피격 | [wood_hit.wav](../build/sfx-review-current/wood_hit.wav) · 0.240초 | [JoeDinesSound · 화살이 목재에 꽂히는 녹음](https://freesound.org/people/JoeDinesSound/sounds/534956/) | 적용 |
-| 덫 설치 | [trap.wav](../build/sfx-review-current/trap.wav) · 0.191초 | [W6A · 2.02초 녹음에서 잠기는 구간만 발췌](https://freesound.org/people/qubodup/sounds/752067/) | 적용 |
-| 감속 덫 발동 | [trap_slow.wav](../build/sfx-review-current/trap_slow.wav) · 0.355초 | 음이 내려가며 부드럽게 사라지는 오리지널 감속음. [이전 폭발음](../build/sfx-review-current/blast.wav)은 비교용. | 적용 |
+| 덫 설치 | [trap.wav](../build/sfx-review-current/trap.wav) · 0.191초 | [W6A · 2.02초 녹음에서 잠기는 구간만 발췌](https://freesound.org/people/qubodup/sounds/752067/) | 0.6.0에서 제거 |
+| 감속 덫 발동 | [trap_slow.wav](../build/sfx-review-current/trap_slow.wav) · 0.355초 | 음이 내려가며 부드럽게 사라지는 오리지널 감속음. [이전 폭발음](../build/sfx-review-current/blast.wav)은 비교용. | 0.6.0에서 제거 |
 
 발사음은 무기마다 다르지만 적중음은 무기와 관계없이 적의 외피를 따른다. 철갑병·대장장이·판금 보스·철문 간수장은 금속음, 나무 방패병은 나무에 꽂히는 소리, 그 밖의 적은 비장갑 적중음이다. 활·새총·쇠뇌의 기본 비행 시간은 각각 0.55·0.48·0.66초다.
 
@@ -75,6 +76,7 @@ Finder의 `word-defense/build/sfx-review-previews`에서 두 WAV를 들을 수 �
 | 바리케이드 수리 | [barricade_repair.wav](../build/sfx-review-current/barricade_repair.wav) · 나무에 못을 박는 두 타, 0.70초 | [W8D · 선택한 원음](https://freesound.org/people/L.i.Z.e.L.l.E_%2B/sounds/707864/) / [W8A · 다른 망치질](https://freesound.org/people/deraj/sounds/202231/) | W8D 적용 |
 | 적 격퇴·코인 획득 | [coin.wav](../build/sfx-review-current/coin.wav) · 0.280초 | [W10A · 코인 질감](https://freesound.org/people/altfuture/sounds/174629/) / 기존 보상음 유지 | W10A 적용 |
 | 보스 등장 | [boss_spawn.wav](../build/sfx-review-current/boss_spawn.wav) · 낮은 으르렁, 1.35초 | [W9F · 거대 괴수](../build/sfx-review-previews/W9F-colossal-growl.wav) / [W9G · 낮은 악어 으르렁](../build/sfx-review-previews/W9G-alligator-growl.wav) / [W9H · 용의 포효](../build/sfx-review-previews/W9H-dragon-snarl.wav) | W9F 적용 |
+| 보스 격퇴 | [boss-defeat.wav](../assets/sfx/boss-defeat.wav) · 음원 원본 1.68초 | [레벨업·클리어 동시 재생](../build/boss-defeat-mix.wav) | 전 보스 공통 |
 
 ### 바리케이드 파괴 비교
 
@@ -116,7 +118,7 @@ W9F에서 들은 1.35초를 모든 보스의 등장음으로 사용한다. 표�
 | 기존 무기 강화 성공 | [upgrade.wav](../build/sfx-review-current/upgrade.wav) · 0.380초 | [U4A · 철판을 두드리는 소리](https://freesound.org/people/loganzsound/sounds/784156/) / [U4B · 상승하는 충전음](https://freesound.org/people/Qvantor/sounds/878599/) | U4A 적용 |
 | 웨이브 시작 | 무음 | — | 무음 확정 |
 | 웨이브 클리어 | [wave_clear.wav](../build/sfx-review-current/wave_clear.wav) · 네 번 뛰는 화음, 1.10초 | [U5A · 짧은 클리어 음 일부](https://freesound.org/people/Qvantor/sounds/878611/) / 전용음 없이 유지 | U5A 적용 |
-| 스테이지·최종 클리어 | [stage_clear.wav](../build/sfx-review-current/stage_clear.wav) · 승리 팡파르, 4.697초 | [U5A · 스테이지 클리어](https://freesound.org/people/Qvantor/sounds/878611/) / [U5B · 승리 팡파르](https://freesound.org/people/Qvantor/sounds/878608/) | U5B 적용 |
+| 시간대 방어 성공·최종 클리어 | [stage_clear.wav](../build/sfx-review-current/stage_clear.wav) · 승리 팡파르, 4.697초 | [U5A · Stage Clear](https://freesound.org/people/Qvantor/sounds/878611/) / [U5B · 승리 팡파르](https://freesound.org/people/Qvantor/sounds/878608/) | U5B 적용 |
 | 패배 | [game_over.wav](../build/sfx-review-current/game_over.wav) · 2.50초 | [U6A · End Game – Fail](https://freesound.org/people/davidbain/sounds/135831/) / 전용음 없이 유지 | U6A 적용 |
 | 일시정지·재개 | [retro_click.wav](../build/sfx-review-current/retro_click.wav) · 0.320초 | [U1B · 레트로 클릭 원본](https://freesound.org/people/SignatureSoundsOrg/sounds/881010/) | U1B 적용 |
 
@@ -284,7 +286,7 @@ W9F에서 들은 1.35초를 모든 보스의 등장음으로 사용한다. 표�
 - 검토표가 직접 링크하는 로컬 오디오 147/147개를 끝까지 디코딩했다. WAV 40개, 단어 MP3 104개, 배경음 OGG 3개다. 사람의 음색 선호와 패드 스피커에서 들리는 크기는 아래 청취 항목에 남긴다.
 - 무기 3종과 적 16종의 조합 48/48개를 검사했다. 금속·목재·비장갑의 재질에 맞는 음원으로 연결된다. 같은 일제사격에서는 첫 발에만 발사음이 난다.
 - 보스 5종의 등장, 격퇴 코인, 정답·오답, 레벨업, 바리케이드의 타격·파괴·수리, 성문 돌파 경로를 검사했다. 바리케이드를 부순 마지막 타격에서는 파괴음만 한 번 난다.
-- 효과음 WAV 29/29개는 게임의 합성 샘플 또는 원본 녹음에 평상시 볼륨을 적용한 값과 대조했다. 길이가 일치하고 샘플 차이는 16비트 PCM 기준 최대 1단위다. 정답·보급은 합쳐 한 번, 웨이브와 스테이지 승리음은 둘 중 하나만 재생한다. 성벽 체력이 0이 되면 U6A가 한 번 울리고, 웨이브 시작은 무음이다. 구매·강화·수리의 성공·실패 분기와 발음 중 감쇠도 검사했다.
+- 효과음 WAV 29/29개는 게임의 합성 샘플 또는 원본 녹음에 평상시 볼륨을 적용한 값과 대조했다. 길이가 일치하고 샘플 차이는 16비트 PCM 기준 최대 1단위다. 정답·보급은 합쳐 한 번, 웨이브와 시간대 방어 성공음은 둘 중 하나만 재생한다. 성벽 체력이 0이 되면 U6A가 한 번 울리고, 웨이브 시작은 무음이다. 구매·강화·수리의 성공·실패 분기와 발음 중 감쇠도 검사했다.
 
 ## 선택 후 청취
 

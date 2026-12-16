@@ -2,16 +2,19 @@ extends Node
 ## Offline battle sounds and celebration music.
 
 const RATE := 22050
-const KEYS := ["ui", "charge", "bow", "sling", "crossbow", "trap", "soft_hit",
-	"metal_hit", "trap_slow", "coin", "barricade_break", "wrong", "level_up",
+const KEYS := ["ui", "charge", "bow", "sling", "crossbow", "soft_hit",
+	"metal_hit", "coin", "barricade_break", "wrong", "level_up",
 	"flesh_hit", "sling_hit", "crossbow_hit", "boss_spawn", "wood_hit", "purchase", "upgrade",
-	"barricade_hit", "breach", "barricade_repair", "menu_click", "wave_clear", "stage_clear", "game_over", "retro_click"]
-const LEVELS := [-13.0, -15.0, -13.0, -15.0, -12.5, -16.0, -16.0, -16.0, -13.0, -20.0, -13.0, -9.5, -10.0,
-	-13.5, -14.0, -11.5, -13.0, -14.0, -12.0, -13.5, -15.0, -13.0, -15.0, -18.0, -15.0, -13.0, -13.0, -16.0]
+	"barricade_hit", "breach", "barricade_repair", "menu_click", "wave_clear", "stage_clear", "game_over", "retro_click",
+	"boss_defeat"]
+const LEVELS := [-13.0, -15.0, -13.0, -15.0, -12.5, -16.0, -16.0, -20.0, -13.0, -9.5, -10.0,
+	-13.5, -14.0, -11.5, -13.0, -14.0, -12.0, -13.5, -15.0, -13.0, -15.0, -18.0, -15.0, -13.0, -13.0, -16.0,
+	-8.0]
+const CELEBRATIONS := ["level_up", "wave_clear", "stage_clear"]
 const VOICE_DUCK_DB := 11.0
 const WRONG_VOICE_DUCK_DB := 3.5
 const WRONG_SECOND_BEAT := 0.095
-const THROTTLE := {"trap_slow": 110, "coin": 70, "soft_hit": 45, "metal_hit": 45, "level_up": 420,
+const THROTTLE := {"coin": 70, "soft_hit": 45, "metal_hit": 45, "level_up": 420,
 	"flesh_hit": 40, "boss_spawn": 1200, "wood_hit": 40, "barricade_hit": 45}
 const ALTERNATING_MATERIALS := ["flesh_hit"]
 # See assets/sfx/LICENSES.md and the game's Options → Audio Credits.
@@ -24,6 +27,7 @@ const CLIPS := {
 	"wave_clear": preload("res://assets/sfx/wave-clear.wav"),
 	"stage_clear": preload("res://assets/sfx/stage-victory.wav"),
 	"boss_spawn": preload("res://assets/sfx/boss-colossal-growl.wav"),
+	"boss_defeat": preload("res://assets/sfx/boss-defeat.wav"),
 	"barricade_break": preload("res://assets/sfx/barricade-break.wav"),
 	"barricade_repair": preload("res://assets/sfx/barricade-repair.wav"),
 	"barricade_hit": preload("res://assets/sfx/barricade-hit.wav"),
@@ -35,7 +39,6 @@ const CLIPS := {
 	"flesh_hit": preload("res://assets/sfx/arrow-impact.wav"),
 	"flesh_hit_alt": preload("res://assets/sfx/arrow-impact-alt.wav"),
 	"wood_hit": preload("res://assets/sfx/wood-shield-impact.wav"),
-	"trap": preload("res://assets/sfx/trap-set.wav"),
 	"purchase": preload("res://assets/sfx/purchase-ka-ching.wav"),
 	"upgrade": preload("res://assets/sfx/upgrade-metal-plate.wav"),
 }
@@ -47,6 +50,8 @@ var _alternate_players: Dictionary = {}
 var _next_variant: Dictionary = {}
 var _last_start: Dictionary = {}
 var _headless := false
+var _celebration_duck_db := 0.0
+var _celebration_fade: Tween
 
 
 func _ready() -> void:
@@ -84,12 +89,17 @@ func set_enabled(value: bool) -> void:
 
 
 func _stop_effects() -> void:
+	if _celebration_fade and _celebration_fade.is_valid():
+		_celebration_fade.kill()
+		_set_celebration_duck(0.0)
 	for player: AudioStreamPlayer in _players.values() + _alternate_players.values():
 		player.stop()
 
 
 func _mix_volume(index: int) -> float:
 	var base_db: float = LEVELS[index]
+	if KEYS[index] in CELEBRATIONS:
+		base_db -= _celebration_duck_db
 	if not voice_active:
 		return base_db
 	return base_db - (WRONG_VOICE_DUCK_DB if KEYS[index] == "wrong" else VOICE_DUCK_DB)
@@ -108,6 +118,22 @@ func duck_for_voice(active: bool) -> void:
 			alternate.volume_db = volume_db
 
 
+func _set_celebration_duck(amount: float) -> void:
+	_celebration_duck_db = amount
+	for key: String in CELEBRATIONS:
+		_players[key].volume_db = _mix_volume(KEYS.find(key))
+
+
+func _make_room_for_groan() -> void:
+	# A kill can grant a level and end a wave in the same frame.
+	if _celebration_fade:
+		_celebration_fade.kill()
+	_set_celebration_duck(8.0)
+	_celebration_fade = create_tween()
+	_celebration_fade.tween_interval(0.55)
+	_celebration_fade.tween_method(_set_celebration_duck, 8.0, 0.0, 0.60)
+
+
 func play(key: String) -> void:
 	if _headless or not enabled or not _players.has(key):
 		return
@@ -115,6 +141,8 @@ func play(key: String) -> void:
 	if _last_start.has(key) and now - int(_last_start[key]) < int(THROTTLE.get(key, 0)):
 		return
 	_last_start[key] = now
+	if key == "boss_defeat":
+		_make_room_for_groan()
 	var player: AudioStreamPlayer = _players[key]
 	if _alternate_players.has(key):
 		var variant := int(_next_variant.get(key, 0))
@@ -125,9 +153,12 @@ func play(key: String) -> void:
 
 
 func _synthesize(index: int, variant: int = 0) -> AudioStreamWAV:
-	var lengths := [0.060, 0.145, 0.125, 0.10, 0.148, 0.191, 0.13, 0.23, 0.355, 0.13, 0.31, 0.245, 0.0,
-		0.155, 0.119, 0.207, 0.76, 0.24]
-	var duration: float = lengths[index]
+	# Only cues without a recorded clip need synthesis. Keep their durations
+	# keyed by name so removing a clip never changes the remaining sounds.
+	var lengths := {"charge": 0.145, "soft_hit": 0.13, "metal_hit": 0.23,
+		"wrong": 0.245, "sling_hit": 0.119, "crossbow_hit": 0.207}
+	var key: String = KEYS[index]
+	var duration: float = lengths[key]
 	var count := roundi(duration * RATE)
 	var data := PackedByteArray()
 	data.resize(count * 2)
@@ -145,70 +176,33 @@ func _synthesize(index: int, variant: int = 0) -> AudioStreamWAV:
 		var warm_noise := noise_lp - noise_slow
 		var air_noise := noise - noise_lp
 		var signal_value := 0.0
-		match index:
-			0:
-				signal_value = sin(TAU * 480.0 * t) * exp(-t * 60.0) * 0.45
-			1:
+		match key:
+			"charge":
 				var step_freq := 340.0 if t < 0.061 else 510.0
 				signal_value = (sin(TAU * step_freq * t) * 0.57 + noise * 0.14) * exp(-fmod(t, 0.061) * 45.0)
-			2:
-				signal_value = (sin(TAU * (160.0 * t - 280.0 * t * t)) * 0.52 + noise * 0.44) * exp(-t * 26.0)
-			3:
-				signal_value = (sin(TAU * (510.0 * t - 1600.0 * t * t)) * 0.55 + noise_lp * 0.4) * exp(-t * 29.0)
-			4:
-				# Crossbow latch, wooden flex, then the bolt's air pulse.
-				var latch := (air_noise * 0.51 + sin(TAU * 1270.0 * t) * 0.18) * _envelope(t, 0.001, 130.0)
-				var flex := (sin(TAU * 156.0 * t) * 0.33 + sin(TAU * 328.0 * t) * 0.15) * _envelope(t, 0.003, 29.0)
-				var release := (warm_noise * 0.67 + air_noise * 0.14) * _envelope(t - 0.010, 0.006, 40.0)
-				signal_value = latch + flex + release
-			5:
-				signal_value = (sin(TAU * 160.0 * t) * 0.27 + sin(TAU * 1000.0 * t) * 0.25 + noise * 0.36) * exp(-t * 26.0)
-			6:
+			"soft_hit":
 				signal_value = sin(TAU * (120.0 * t - 250.0 * t * t)) * exp(-t * 24.0) * 0.57 + noise_lp * exp(-t * 24.0)
-			7:
+			"metal_hit":
 				signal_value = (sin(TAU * 1277.0 * t) * 0.31 + sin(TAU * 2020.0 * t) * 0.14) * exp(-t * 18.0) + noise * exp(-t * 55.0) * 0.2
-			8:
-				# A descending, decelerating tone and a soft frost shimmer, not a blast.
-				var phase := TAU * (270.0 * t + 585.0 * 0.082 * (1.0 - exp(-t / 0.082)))
-				var sweep := (sin(phase) * 0.62 + sin(phase * 1.51) * 0.15) * _envelope(t, 0.014, 8.6)
-				var frost := (air_noise * 0.19 + sin(phase * 2.03) * 0.14) * _envelope(t - 0.035, 0.028, 13.5)
-				signal_value = (sweep + frost) * (1.0 - smoothstep(0.276, 0.355, t))
-			9:
-				signal_value = (sin(TAU * 1100.0 * t) * 0.27 + sin(TAU * 1660.0 * t) * 0.15) * exp(-t * 23.0)
-			10:
-				signal_value = sin(TAU * (89.0 * t - 71.0 * t * t)) * exp(-t * 10.0) * 0.77 + noise_lp * exp(-t * 10.0) * 0.71
-			11:
+			"wrong":
 				# An immediate descending double knock, unmistakable next to the
 				# bright button sound and brief enough to leave the word audible.
 				signal_value = _wrong_knock(t, 293.66, 36.0) + _wrong_knock(t - WRONG_SECOND_BEAT, 220.0, 23.0) * 1.04
 				signal_value *= 1.0 - smoothstep(0.21, 0.245, t)
-			13:
-				# Arrow: brief air shove and shaft snap followed by a soft, dry knock.
-				var snap := (air_noise * 0.47 + _resonance(t, 1379.0, pitch) * 0.16) * _envelope(t, 0.001, 155.0)
-				var knock := (_resonance(t, 167.0, pitch) * 0.44 + _resonance(t, 286.0, pitch) * 0.15 + warm_noise * 0.65) * _envelope(t, 0.004, 34.0)
-				var air := warm_noise * _envelope(t - 0.005, 0.004, 76.0) * 0.42
-				var shaft := _resonance(t - 0.013, 668.0, pitch) * _envelope(t - 0.013, 0.002, 113.0) * 0.17
-				signal_value = snap + knock + air + shaft
-			14:
+			"sling_hit":
 				# A small stone has a harder onset and a much quieter surface bounce.
 				var tick := (air_noise * 0.45 + _resonance(t, 1933.0, pitch) * 0.20) * _envelope(t, 0.0008, 195.0)
 				var click := (_resonance(t, 887.0, pitch) * 0.42 + _resonance(t, 512.0, pitch) * 0.18 + warm_noise * 0.21) * _envelope(t, 0.0018, 79.0)
 				var bounce_time := t - (0.042 if variant == 1 else 0.034)
 				var bounce := (air_noise * 0.14 + _resonance(bounce_time, 1190.0, pitch) * 0.21 + _resonance(bounce_time, 725.0, pitch) * 0.08) * _envelope(bounce_time, 0.001, 109.0)
 				signal_value = tick + click + bounce
-			15:
+			"crossbow_hit":
 				# Heavier bolt: more chest in the first hit and a short material tail.
 				var clack := (air_noise * 0.37 + _resonance(t, 1157.0, pitch) * 0.16) * _envelope(t, 0.001, 142.0)
 				var heavy := (_resonance(t, 106.0, pitch) * 0.50 + _resonance(t, 199.0, pitch) * 0.24 + _resonance(t, 377.0, pitch) * 0.10 + warm_noise * 0.42) * _envelope(t, 0.005, 23.0)
 				var second := t - 0.022
 				var tail := (_resonance(second, 441.0, pitch) * 0.13 + warm_noise * 0.31) * _envelope(second, 0.008, 40.0)
 				signal_value = clack + heavy + tail
-			16:
-				# Two muted low pulses signal the last wave's heavy arrival, without a shrill alarm.
-				var roll := (sin(TAU * (53.0 * t - 7.0 * t * t)) * 0.32 + sin(TAU * (109.0 * t - 13.0 * t * t)) * 0.24 + sin(TAU * 169.0 * t) * 0.14) * _envelope(t, 0.045, 3.9)
-				var boot_time := t - 0.24
-				var boot := (sin(TAU * 76.0 * boot_time) * 0.32 + sin(TAU * 156.0 * boot_time) * 0.15 + warm_noise * 0.35) * _envelope(boot_time, 0.018, 9.2)
-				signal_value = roll + boot
 		var fade_out := minf(1.0, (duration - t) * 200.0)
 		data.encode_s16(i * 2, roundi(clampf(signal_value * ramp * fade_out, -0.94, 0.94) * 32767.0))
 	var effect := AudioStreamWAV.new()

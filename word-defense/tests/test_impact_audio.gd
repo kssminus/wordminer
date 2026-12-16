@@ -35,7 +35,6 @@ func _run() -> void:
 		"crossbow": "crossbow-release.wav",
 		"flesh_hit": "arrow-impact.wav",
 		"wood_hit": "wood-shield-impact.wav",
-		"trap": "trap-set.wav",
 	}
 	for key in clips:
 		var stream: AudioStream = audio._players[key].stream
@@ -46,9 +45,6 @@ func _run() -> void:
 	_expect(alt.resource_path == AUDIO_DIR + "arrow-impact-alt.wav"
 		and alt != audio._players["flesh_hit"].stream, "Body impacts alternate two different cuts")
 	_expect(audio._players["metal_hit"].stream.resource_path.is_empty(), "Metal hits keep the synthesized sound")
-	_expect(audio._players["trap_slow"].stream.resource_path.is_empty()
-		and absf(audio._players["trap_slow"].stream.get_length() - 0.355) < 1.0 / 22050.0,
-		"The slow cue is a short, separate synthesized effect")
 	var finale_player: AudioStreamPlayer = audio._players["level_up"]
 	var finale := finale_player.stream as AudioStreamWAV
 	_expect(finale != null and finale.resource_path == AUDIO_DIR + "level-up-grand-finale.wav"
@@ -84,6 +80,8 @@ func _run() -> void:
 		"matriarch": "flesh_hit",
 		"staglord": "flesh_hit",
 	}
+	for kind: String in DefenseBattle.BOSS_ROTATION:
+		surfaces[kind] = surfaces[DefenseBattle.ENEMY_SPECS[kind].skin]
 	for weapon in ["bow", "sling", "crossbow"]:
 		field.consume_event({"type": "fire", "weapon": weapon, "x": 0.42})
 		_expect(recorder.calls == [weapon], "%s keeps its own launch cue" % weapon)
@@ -92,12 +90,6 @@ func _run() -> void:
 			field.consume_event({"type": "hit", "weapon": weapon, "kind": enemy, "damage": 1.0, "x": 0.42})
 			_expect(recorder.calls == [surfaces[enemy]], "%s hits %s by surface, not by weapon" % [weapon, enemy])
 			recorder.calls.clear()
-	field.consume_event({"type": "trap_set", "weapon": "trap", "x": 0.42})
-	_expect(recorder.calls == ["trap"], "Installing the trap plays the mechanism clip only")
-	recorder.calls.clear()
-	field.consume_event({"type": "trap_trigger", "weapon": "trap", "x": 0.42})
-	field.consume_event({"type": "hit", "weapon": "trap", "kind": "armor", "damage": 1.0, "x": 0.42})
-	_expect(recorder.calls == ["trap_slow"], "Triggering the trap plays the slow cue once, without a projectile impact")
 	field.queue_free()
 	print("Word Defense impact audio: %d/%d checks." % [_count - _failed, _count])
 	quit(0 if _failed == 0 else 1)

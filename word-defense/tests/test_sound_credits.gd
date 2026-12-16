@@ -75,55 +75,52 @@ func _run() -> void:
 	_check_credit(game, 3, "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01.wav", "JoeDinesSound", "CC0 1.0",
 		"https://freesound.org/people/JoeDinesSound/sounds/534956/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["나무 방패 적중음", "발췌", "EQ", "음량", "변환"])
-	_check_credit(game, 4, "Mechanism Activation Sequence", "qubodup", "CC0 1.0",
-		"https://freesound.org/people/qubodup/sounds/752067/", "https://creativecommons.org/publicdomain/zero/1.0/",
-		["덫 설치음", "발췌", "EQ", "음량", "변환"])
-	_check_credit(game, 5, "Purchase Ka-Ching", "Qvantor", "CC0 1.0",
+	_check_credit(game, 4, "Purchase Ka-Ching", "Qvantor", "CC0 1.0",
 		"https://freesound.org/people/Qvantor/sounds/878619/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["구매", "잔향", "음량", "변환"])
-	_check_credit(game, 6, "Metal Plate Hit 5", "loganzsound", "CC0 1.0",
+	_check_credit(game, 5, "Metal Plate Hit 5", "loganzsound", "CC0 1.0",
 		"https://freesound.org/people/loganzsound/sounds/784156/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["강화", "잔향", "음량", "변환"])
-	_check_credit(game, 7, "Longbow Release 1.wav", "saturdaysoundguy", "CC0 1.0",
+	_check_credit(game, 6, "Longbow Release 1.wav", "saturdaysoundguy", "CC0 1.0",
 		"https://freesound.org/people/saturdaysoundguy/sounds/394178/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["활 발사음", "발췌", "EQ", "음량", "페이드", "변환"])
-	_check_credit(game, 8, "Rubberband Snapping", "8bitmyketison", "CC0 1.0",
+	_check_credit(game, 7, "Rubberband Snapping", "8bitmyketison", "CC0 1.0",
 		"https://freesound.org/people/8bitmyketison/sounds/701064/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["새총 발사음", "발췌", "EQ", "음량", "페이드", "모노", "변환"])
-	_check_credit(game, 9, "HAMMER_HIT_VARIATIONS_1-2.aif", "mistorcaveman", "CC0 1.0",
+	_check_credit(game, 8, "HAMMER_HIT_VARIATIONS_1-2.aif", "mistorcaveman", "CC0 1.0",
 		"https://freesound.org/people/mistorcaveman/sounds/154703/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["바리케이드 피격음", "발췌", "음량", "변환"])
-	_check_credit(game, 10, "Door Smash 1", "qubodup", "CC0 1.0",
+	_check_credit(game, 9, "Door Smash 1", "qubodup", "CC0 1.0",
 		"https://freesound.org/people/qubodup/sounds/218890/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["성문 돌파음", "발췌", "음량", "변환"])
-	_check_credit(game, 11, "R29-04-Crashing Collapse of Wood Building.wav", "craigsmith", "CC0 1.0",
+	_check_credit(game, 10, "R29-04-Crashing Collapse of Wood Building.wav", "craigsmith", "CC0 1.0",
 		"https://freesound.org/people/craigsmith/sounds/487142/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["바리케이드 파괴음", "발췌", "음량", "변환"])
-	_check_credit(game, 12, "Hammer on Wood", "L.i.Z.e.L.l.E_+", "CC0 1.0",
+	_check_credit(game, 11, "Hammer on Wood", "L.i.Z.e.L.l.E_+", "CC0 1.0",
 		"https://freesound.org/people/L.i.Z.e.L.l.E_%2B/sounds/707864/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["바리케이드 수리음", "발췌", "음량", "변환"])
-	_check_credit(game, 13, "Colossal growl.wav", "Tmd17", "CC0 1.0",
+	_check_credit(game, 12, "Colossal growl.wav", "Tmd17", "CC0 1.0",
 		"https://freesound.org/people/Tmd17/sounds/411753/", "https://creativecommons.org/publicdomain/zero/1.0/",
-		["보스 등장음", "음량", "변환"])
-	_check_credit(game, 14, "Button Click", "michorvath", "CC0 1.0",
+		["보스 등장음", "격퇴음", "신음 합성", "음량", "변환"])
+	_check_credit(game, 13, "Button Click", "michorvath", "CC0 1.0",
 		"https://freesound.org/people/michorvath/sounds/269504/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["일반 메뉴 클릭음", "음량", "변환"])
-	_check_credit(game, 15, "Correct Answer Ding", "Qvantor", "CC0 1.0",
+	_check_credit(game, 14, "Correct Answer Ding", "Qvantor", "CC0 1.0",
 		"https://freesound.org/people/Qvantor/sounds/878603/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["정답과 탄약 보급음", "음량", "변환"])
-	_check_credit(game, 16, "Stage Clear", "Qvantor", "CC0 1.0",
+	_check_credit(game, 15, "Stage Clear", "Qvantor", "CC0 1.0",
 		"https://freesound.org/people/Qvantor/sounds/878611/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["웨이브 클리어음", "음량", "변환"])
-	_check_credit(game, 17, "Victory Fanfare", "Qvantor", "CC0 1.0",
+	_check_credit(game, 16, "Victory Fanfare", "Qvantor", "CC0 1.0",
 		"https://freesound.org/people/Qvantor/sounds/878608/", "https://creativecommons.org/publicdomain/zero/1.0/",
-		["스테이지 승리음", "음량", "변환"])
-	_check_credit(game, 18, "Coins", "altfuture", "CC0 1.0",
+		["시간대 방어 성공음", "음량", "변환"])
+	_check_credit(game, 17, "Coins", "altfuture", "CC0 1.0",
 		"https://freesound.org/people/altfuture/sounds/174629/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["적 격퇴 보상음", "음량", "변환"])
-	_check_credit(game, 19, "End Game - Fail", "davidbain", "CC0 1.0",
+	_check_credit(game, 18, "End Game - Fail", "davidbain", "CC0 1.0",
 		"https://freesound.org/people/davidbain/sounds/135831/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["패배음", "음량", "변환"])
-	_check_credit(game, 20, "Retro_UI_Click_42", "SignatureSoundsOrg", "CC0 1.0",
+	_check_credit(game, 19, "Retro_UI_Click_42", "SignatureSoundsOrg", "CC0 1.0",
 		"https://freesound.org/people/SignatureSoundsOrg/sounds/881010/", "https://creativecommons.org/publicdomain/zero/1.0/",
 		["레트로 클릭음", "음량", "변환"])
 	var scroll := game._overlay_body.find_child("SoundCreditScroll", true, false) as ScrollContainer

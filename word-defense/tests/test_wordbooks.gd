@@ -13,8 +13,9 @@ func _initialize() -> void:
 	var file := path.path_join("catalog.json")
 	_test_catalog(file)
 	_test_invalid_file(path.path_join("broken.json"))
+	_test_vietnamese_keys()
 	_test_custom_pack()
-	_test_stage_focus()
+	_test_custom_resume()
 	for name in DirAccess.get_files_at(absolute):
 		DirAccess.remove_absolute(absolute.path_join(name))
 	DirAccess.remove_absolute(absolute)
@@ -84,6 +85,19 @@ func _test_invalid_file(path: String) -> void:
 	_check(kept and Wordbooks.new(path).books.size() == 1, "the damaged original is preserved alongside the recovered catalog")
 
 
+func _test_vietnamese_keys() -> void:
+	for pair: Array in [
+		["a\u0323\u0306n", "ặn"], ["uô\u0301ng", "uống"],
+		["n\u0075\u031b\u006f\u031b\u0301c", "nước"],
+		["  CA\u0309M  ƠN ", "cảm ơn"], ["Wi-Fi", "wi-fi"],
+	]:
+		_check(QuizBank.wordbook_word_key(pair[0]) == pair[1], "canonical Vietnamese spelling for " + pair[1])
+	_check(QuizBank.wordbook_word_key("bạn") != QuizBank.wordbook_word_key("bàn"), "different words remain distinct")
+	for entry: Dictionary in QuizBank.Course.data.entries:
+		_check(QuizBank.wordbook_word_key(entry.word) == QuizBank.clean_wordbook_text(entry.word).to_lower(),
+			"bundled word ID spelling is preserved for " + entry.word)
+
+
 func _test_custom_pack() -> void:
 	var bank := QuizBank.new(37)
 	var default_question := bank.make_question("meaning")
@@ -124,20 +138,20 @@ func _test_custom_pack() -> void:
 			if mode == "reverse":
 				_check(lookup.has(option) and (option == question.word or lookup[option].meaning != question.meaning),
 					"reverse distractors never share the correct meaning")
-				_check(bank.voice_for_choice(question, choice) == lookup[option].audio,
-					"a reverse option's pronunciation belongs to the same actual word")
+				_check(bank.voice_for_choice(question, choice) == lookup[question.word].audio,
+					"reverse feedback plays the target recording, including for a distractor")
 			choice += 1
 		seen[question.word] = true
 		bank.record(question, true)
 	_check(seen.has("cơm") and seen.has("rau") and seen.has("bánh mì"), "distinct meanings are promoted to the initial question pool")
 	var tone := bank.make_question("tone")
-	_check(tone.source == "builtin" and String(tone.id).begins_with("builtin:") and ResourceLoader.exists(tone.audio),
+	_check(tone.source == "builtin" and String(tone.id).begins_with("builtin:") and tone.audio.is_empty() and ResourceLoader.exists(tone.word_audio),
 		"tone falls back to a packaged recording under a separate stats ID")
 	bank.record(tone, false)
 	bank.record(tone, true)
 	_check(bank.stats[tone.id].modes.tone.tries == 1 and bank.stats[tone.id].modes.tone.correct == 0,
 		"fallback maintains independent stats and ignores duplicate answers")
-	_check(bank.voice_for_choice(tone, tone.answer_index) == tone.audio and bank.unlocked_count == 8,
+	_check(bank.voice_for_choice(tone, tone.answer_index) == tone.word_audio and bank.unlocked_count == 8,
 		"tone choice uses the full original recording and never opens custom cards")
 	var later := bank.unlock_more(99)
 	_check(later.size() == 3 and String(later[0].id).begins_with("custom:") and later[0].has("audio"),
@@ -149,42 +163,29 @@ func _test_custom_pack() -> void:
 		"rebuilding a saved deck keeps stable checkpoint IDs independent of quiz RNG")
 
 
-func _test_stage_focus() -> void:
-	var focus := ["uong", "nuoc", "toi"]
-	for mode in ["meaning", "reverse", "tone"]:
-		var ordinary := QuizBank.new(408)
-		var themed := QuizBank.new(408)
-		themed.set_stage_focus(focus)
-		var normal_focused := 0
-		var themed_focused := 0
-		var last_id := ""
-		for index in 90:
-			var neutral := ordinary.make_question(mode)
-			ordinary.record(neutral, true)
-			var question := themed.make_question(mode)
-			themed.record(question, true)
-			_check(question.id != last_id, "thematic priority still avoids immediate repeats")
-			last_id = question.id
-			normal_focused += int(neutral.id in focus)
-			themed_focused += int(question.id in focus)
-		_check(themed_focused >= normal_focused + 15 and themed_focused <= 82,
-			"theme favors focus without excluding review in %s (base %d/90, focus %d/90)" % [mode, normal_focused, themed_focused])
-	var ordinary := QuizBank.new(921)
-	var future_focus := QuizBank.new(921)
-	future_focus.set_stage_focus(["mot", "rat", "not-a-real-item"])
-	for index in 18:
-		var mode: String = ["meaning", "reverse", "tone"][index % 3]
-		_check(future_focus.make_question(mode) == ordinary.make_question(mode), "locked or invalid focus IDs do not change existing behavior")
+func _test_custom_resume() -> void:
 	var rows := [{"word": "tôi", "meaning": "저"}, {"word": "rau", "meaning": "채소"},
 		{"word": "cơm", "meaning": "밥"}, {"word": "bánh mì", "meaning": "빵"}]
-	var plain_custom := QuizBank.new(732)
-	var themed_custom := QuizBank.new(732)
-	plain_custom.set_custom_words(rows)
-	themed_custom.set_custom_words(rows)
-	themed_custom.set_stage_focus(focus + ["builtin:toi", themed_custom.entries[0].id])
-	for index in 18:
-		var mode: String = ["meaning", "reverse", "tone"][index % 3]
-		_check(themed_custom.make_question(mode) == plain_custom.make_question(mode), "stage priorities never affect a custom deck or its audio fallback")
+	var bank := QuizBank.new(921)
+	var restored := QuizBank.new(732)
+	bank.set_custom_words(rows)
+	restored.set_custom_words(rows)
+	for index in 27:
+		var question := bank.make_supply_question()
+		bank.record(question, index % 3 != 0)
+	var state: Dictionary = JSON.parse_string(JSON.stringify(bank.quiz_state()))
+	_check(not QuizBank.new(4).restore_quiz(state), "custom progress is rejected by the bundled deck")
+	_check(restored.restore_quiz(state), "custom stats and fallback questions restore together")
+	var previous := ""
+	for index in 80:
+		var next := restored.make_supply_question()
+		_check(next == bank.make_supply_question(), "restored custom supply preserves the next question")
+		_check(next.word != previous, "custom and bundled aliases never repeat consecutively")
+		previous = next.word
+	rows[0].meaning = "나"
+	var changed := QuizBank.new(1)
+	changed.set_custom_words(rows)
+	_check(not changed.restore_quiz(state), "a changed deck may not silently reuse stats")
 
 
 func _check(condition: bool, description: String) -> void:
