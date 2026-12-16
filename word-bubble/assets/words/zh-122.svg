@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#965a69" d="M128 23C68 23 40 53 41 110Q42 150 25 161Q28 175 43 178L34 185Q50 214 128 206Q206 214 222 185L213 178Q228 175 231 161Q214 150 215 110C216 53 188 23 128 23Z"/>
+    <path fill="#ff95af" d="M55 214Q57 173 128 157Q199 173 201 214Q202 226 189 226H67Q54 226 55 214Z"/>
+    <path fill="#ea6d97" stroke="none" d="M67 223Q57 223 59 211H197Q199 223 189 223Z"/>
+    <path d="M83 211V223M173 211V223"/>
+    <path fill="#fff" d="M89 171C84 196 113 209 128 187C143 209 172 196 167 171Z"/>
+    <path fill="#ffc19c" d="M60 111C27 92 28 145 62 140M196 111C229 92 228 145 194 140"/>
+    <path fill="#ffe1ba" d="M53 101Q53 39 128 39T203 101V122Q203 182 128 182T53 122Z"/>
+    <path fill="#ffba98" stroke="none" d="M57 116Q59 166 128 169Q197 166 199 116Q205 178 128 179Q51 178 57 116Z"/>
+    <g fill="#ff9c9a" stroke="none">
+      <ellipse cx="79" cy="137" rx="12" ry="7"/>
+      <ellipse cx="177" cy="137" rx="12" ry="7"/>
+    </g>
+    <g fill="#443968" stroke="none">
+      <ellipse cx="95" cy="116" rx="7.5" ry="11"/>
+      <ellipse cx="161" cy="116" rx="7.5" ry="11"/>
+    </g>
+    <path stroke="#fff" stroke-width="5" d="M93 112h.5M159 112h.5"/>
+    <path fill="#f47789" stroke-width="4.5" d="M113 138Q128 142 143 138C141 160 115 160 113 138Z"/>
+    <path fill="none" stroke-width="4" d="M89 110L84 106M167 110L172 106"/>
+    <path fill="#965a69" d="M43 107Q35 24 128 23Q221 24 213 107L200 110Q160 97 151 64C142 86 106 103 55 109Z"/>
+    <path fill="none" stroke="#d78e88" stroke-width="9" d="M76 65Q93 44 126 43M69 78L68 79"/>
+    <path fill="#ffca62" stroke-width="4" d="M177 44C167 20 203 20 195 44C216 29 226 59 202 60C223 74 195 92 187 69C182 94 153 74 173 60C147 61 156 26 177 44Z"/>
+    <circle fill="#fffbde" stroke-width="4" cx="186" cy="54" r="9"/>
+  </g>
+</svg>

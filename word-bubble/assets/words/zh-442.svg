@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="91" y="22" width="74" height="63" rx="26" fill="#ffbd63" stroke-width="6"/>
+    <rect x="108" y="37" width="40" height="33" rx="12" fill="#eefbff" stroke-width="4"/>
+    <rect x="25" y="127" width="206" height="87" rx="20" fill="#ff9f52" stroke-width="6"/>
+    <rect x="45" y="50" width="166" height="177" rx="34" fill="#70baff" stroke-width="6"/>
+    <rect x="46" y="49" width="164" height="76" rx="27" fill="#67e2d0" stroke-width="6"/>
+    <path fill="none" stroke="#e3ffee" stroke-width="8" d="M66 80Q66 66 92 66"/>
+    <rect x="70" y="143" width="116" height="66" rx="16" fill="#fff0be" stroke-width="6"/>
+    <path fill="none" stroke="#51457f" stroke-width="5" d="M72 165H185M94 167v13"/>
+    <g transform="translate(128 91) scale(0.77)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+    <rect x="69" y="111" width="21" height="26" rx="6" fill="#ffaf54" stroke-width="4"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <rect x="69" y="111" width="21" height="26" rx="6" fill="#ffaf54" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

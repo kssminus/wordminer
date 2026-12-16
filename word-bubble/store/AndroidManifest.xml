@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent>
+            <action android:name="com.onestore.ipc.iap.IapService.ACTION" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="onestore" />
+        </intent>
+    </queries>
+    <application>
+        <meta-data android:name="org.godotengine.plugin.v2.WordBubbleStore"
+                   android:value="com.wordbubble.ch.WordBubbleStore" />
+        <meta-data android:name="wordbubble.onestore.license"
+                   android:value="${wordBubbleLicense}" />
+    </application>
+</manifest>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(1 0)">
+    <g transform="translate(128 84) scale(1.94)">
+    <path fill="#ff7499" stroke="#51457f" stroke-width="5" d="M0 22C-47 -4 -17 -35 0 -15C17 -35 47 -4 0 22Z"/>
+    </g>
+    </g>
+    <path fill="#ffdeb4" stroke="#51457f" stroke-width="5" d="M106 212L57 194L32 159Q20 138 18 105Q16 87 27 86Q40 85 54 129Q57 112 69 121L101 149Q123 161 123 183L117 200Z"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="#ffdeb4" stroke="#51457f" stroke-width="5" d="M106 212L57 194L32 159Q20 138 18 105Q16 87 27 86Q40 85 54 129Q57 112 69 121L101 149Q123 161 123 183L117 200Z"/>
+    </g>
+    <path fill="none" stroke="#51457f" stroke-width="5" d="M55 129L79 155"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="none" stroke="#51457f" stroke-width="5" d="M55 129L79 155"/>
+    </g>
+    <path fill="#72cbff" stroke="#51457f" stroke-width="6" d="M49 207L106 229L118 199L61 178Z"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="#72cbff" stroke="#51457f" stroke-width="6" d="M49 207L106 229L118 199L61 178Z"/>
+    </g>
+    <g transform="translate(44 48) scale(0.66)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+    <g transform="translate(211 63) scale(0.79)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+    <g transform="translate(171 23) scale(0.5)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+    <path fill="#fff6d1" stroke="#51457f" stroke-width="0" d="M128 59Q131 81 153 84Q131 87 128 109Q125 87 103 84Q125 81 128 59Z"/>
+  </g>
+</svg>

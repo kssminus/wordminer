@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="128" cy="129" r="99" fill="#ffe271" stroke-width="7"/>
+    <path fill="#ffba5d" stroke="#51457f" stroke-width="0" d="M34 143Q125 249 222 143Q215 219 128 224Q47 220 34 143Z"/>
+    <path fill="none" stroke="#fff8e5" stroke-width="10" d="M62 84Q77 60 111 55M129 52L133 52"/>
+    <rect x="48" y="135" width="38" height="17" rx="10" fill="#ff9597" stroke-width="0"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <rect x="48" y="135" width="38" height="17" rx="10" fill="#ff9597" stroke-width="0"/>
+    </g>
+    <path fill="none" stroke="#51457f" stroke-width="9" d="M62 120Q85 85 105 120"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="none" stroke="#51457f" stroke-width="9" d="M62 120Q85 85 105 120"/>
+    </g>
+    <path fill="#eb6688" stroke="#51457f" stroke-width="7" d="M91 148Q128 153 165 148C165 201 91 201 91 148Z"/>
+    <g transform="translate(33 55) scale(0.88)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+    <g transform="translate(215 56) scale(0.74)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+  </g>
+</svg>

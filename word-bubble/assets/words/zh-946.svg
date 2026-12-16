@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="21" y="204" width="214" height="23" rx="12" fill="#89c8fe" stroke-width="6"/>
+    <rect x="35" y="97" width="186" height="107" rx="18" fill="#ffe7a3" stroke-width="6"/>
+    <rect x="36" y="159" width="184" height="20" rx="0" fill="#ff9397" stroke-width="4"/>
+    <path fill="#fff9f2" stroke="#51457f" stroke-width="6" d="M35 135Q46 153 62 134Q76 162 99 138Q123 161 144 140Q162 158 186 135Q210 160 221 132V107Q221 92 188 92H65Q35 92 35 110Z"/>
+    <g transform="translate(75 0)">
+    <rect x="-10" y="66" width="20" height="33" rx="6" fill="#80ebd1" stroke-width="5"/>
+    <path fill="#ffc13b" stroke="#51457f" stroke-width="4" d="M0 31C-33 65 25 77 8 45Z"/>
+    <path fill="none" stroke="#fff" stroke-width="4" d="M-6 81L6 74"/>
+    </g>
+    <g transform="translate(128 -13)">
+    <rect x="-10" y="66" width="20" height="46" rx="6" fill="#f8a3cf" stroke-width="5"/>
+    <path fill="#ffc13b" stroke="#51457f" stroke-width="4" d="M0 31C-33 65 25 77 8 45Z"/>
+    <path fill="none" stroke="#fff" stroke-width="4" d="M-6 81L6 74"/>
+    </g>
+    <g transform="translate(181 0)">
+    <rect x="-10" y="66" width="20" height="33" rx="6" fill="#b096fc" stroke-width="5"/>
+    <path fill="#ffc13b" stroke="#51457f" stroke-width="4" d="M0 31C-33 65 25 77 8 45Z"/>
+    <path fill="none" stroke="#fff" stroke-width="4" d="M-6 81L6 74"/>
+    </g>
+    <path fill="none" stroke="#ff7c8e" stroke-width="5" d="M50 116L57 121M88 119L94 110"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="none" stroke="#ff7c8e" stroke-width="5" d="M50 116L57 121M88 119L94 110"/>
+    </g>
+    <g transform="translate(129 125) scale(0.53)">
+    <path fill="#ffe761" stroke="#51457f" stroke-width="5" d="M0 -27L9 -9L28 -6L14 8L17 27L0 18L-17 27L-14 8L-28 -6L-9 -9Z"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<ellipse cx="128" cy="227" rx="88" ry="11" fill="#695bad" opacity=".16"/>
+<g transform="translate(108 111) rotate(39) scale(1)"><rect x="-19" y="-9" width="38" height="124" rx="10" fill="#ae97fa" stroke="#51457f" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0" cy="-25" rx="49" ry="49" fill="#65caff" stroke="#51457f" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-47 -20H47" fill="none" stroke="#51457f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="0" cy="65" rx="7" ry="7" fill="#ffffff" stroke="#51457f" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(181 153) rotate(10) scale(0.88)"><path d="M0 0V-42L22 -30" fill="none" stroke="#ff8296" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="-9" cy="0" rx="13" ry="10" fill="#ff8296" stroke="#51457f" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(56 87) rotate(10) scale(0.78)"><path d="M0 0V-42L22 -30" fill="none" stroke="#51457f" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="-9" cy="0" rx="13" ry="10" fill="#51457f" stroke="#51457f" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

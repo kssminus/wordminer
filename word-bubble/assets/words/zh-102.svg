@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="225" rx="82" ry="12" fill="#51457f" opacity=".14"/>
+  <g fill="none" stroke="#51457f" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M87 54L221 18M87 67L228 33" stroke-width="15"/>
+    <path d="M87 54L221 18M87 67L228 33" stroke="#f7af6a" stroke-width="5"/>
+    <path fill="#ffc0af" d="M21 126Q31 194 98 211L103 223H153L158 211Q223 195 235 126Z"/>
+    <path fill="#ff967e" stroke="none" d="M34 143Q64 193 150 187Q209 180 222 155Q209 194 156 208L151 220H105L100 208Q45 192 34 143Z"/>
+    <ellipse fill="#ffebc5" cx="128" cy="126" rx="107" ry="28"/>
+    <ellipse fill="#e68147" cx="128" cy="129" rx="92" ry="18" stroke="none"/>
+    <g stroke-width="12">
+      <path stroke="#b56a2f" d="M61 126Q93 102 97 132M119 136Q147 102 167 125T206 129"/>
+      <path stroke="#ffde60" d="M58 127Q84 105 98 132M119 136Q147 102 167 125T206 129"/>
+    </g>
+    <path fill="#fff0a1" d="M70 136Q95 122 89 94Q77 42 115 39Q147 37 150 71Q152 105 172 136Z" stroke="#b5713e" stroke-width="5"/>
+    <path d="M88 134Q107 121 101 88Q95 58 107 52M113 133Q118 123 115 87Q111 53 124 53M138 134Q127 109 128 78M156 133L145 109" stroke="#efb93b" stroke-width="7"/>
+    <path d="M87 67L228 33" stroke-width="15"/>
+    <path d="M87 67L228 33" stroke="#fac079" stroke-width="5"/>
+    <path stroke="#86ce69" d="M46 122L55 127M181 124L190 119M73 137L78 130M146 138L152 140" stroke-width="9"/>
+    <g transform="translate(128 181) scale(0.95)" stroke="none">
+      <ellipse cx="-41" cy="10" rx="12" ry="7" fill="#ff90aa"/>
+      <ellipse cx="41" cy="10" rx="12" ry="7" fill="#ff90aa"/>
+      <g fill="#453964">
+        <ellipse cx="-29" cy="-2" rx="7" ry="10"/>
+        <ellipse cx="29" cy="-2" rx="7" ry="10"/>
+      </g>
+      <g fill="#fff">
+        <circle cx="-31" cy="-6" r="2.7"/>
+        <circle cx="27" cy="-6" r="2.7"/>
+      </g>
+      <path stroke="#453964" stroke-width="5" d="M-12 9Q0 27 12 9"/>
+    </g>
+  </g>
+</svg>

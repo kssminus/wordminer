@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ffd375" d="M28 101H228V217H28Z"/>
+    <path fill="#ffaf58" stroke="none" d="M31 111H225V130H31ZM31 201H225V214H31Z"/>
+    <path fill="#72b9fc" d="M29 89H227L237 106Q240 113 233 113H23Q16 113 19 106Z"/>
+    <path d="M128 70V18"/>
+    <path fill="#ff728c" stroke-width="5" d="M128 21Q146 12 165 23Q175 28 183 23V49Q174 54 165 49Q144 39 128 47Z"/>
+    <path fill="#fff0bd" d="M83 218V103L128 63L173 103V218Z"/>
+    <path fill="#7bc7ff" d="M65 104L122 57Q128 52 134 57L191 104Q199 112 190 120Q185 124 177 119L128 79L79 119Q70 124 64 118Q58 112 65 104Z"/>
+    <path d="M91 91L121 66" stroke="#c7f2ff" stroke-width="5"/>
+    <circle cx="128" cy="123" r="24" fill="white" stroke-width="5"/>
+    <path d="M128 108V123L140 130" stroke-width="5" fill="none"/>
+    <g transform="translate(39 127)" stroke-width="4">
+      <rect width="33" height="34" rx="5" fill="#91e8ff"/>
+      <path d="M5 24L24 5H17L5 17ZM11 29L28 12V19L18 29Z" fill="#e7fffe" stroke="none"/>
+      <path d="M16.5 0V34"/>
+    </g>
+    <g transform="translate(39 169)" stroke-width="4">
+      <rect width="33" height="34" rx="5" fill="#91e8ff"/>
+      <path d="M5 24L24 5H17L5 17ZM11 29L28 12V19L18 29Z" fill="#e7fffe" stroke="none"/>
+      <path d="M16.5 0V34"/>
+    </g>
+    <g transform="translate(184 127)" stroke-width="4">
+      <rect width="33" height="34" rx="5" fill="#91e8ff"/>
+      <path d="M5 24L24 5H17L5 17ZM11 29L28 12V19L18 29Z" fill="#e7fffe" stroke="none"/>
+      <path d="M16.5 0V34"/>
+    </g>
+    <g transform="translate(184 169)" stroke-width="4">
+      <rect width="33" height="34" rx="5" fill="#91e8ff"/>
+      <path d="M5 24L24 5H17L5 17ZM11 29L28 12V19L18 29Z" fill="#e7fffe" stroke="none"/>
+      <path d="M16.5 0V34"/>
+    </g>
+    <path d="M103 218V172Q103 161 114 161H142Q153 161 153 172V218Z" fill="#82dfe9"/>
+    <path d="M128 161V216M103 181H153" stroke-width="4"/>
+    <rect x="19" y="212" width="218" height="15" rx="6" fill="#c2c3fd"/>
+  </g>
+</svg>

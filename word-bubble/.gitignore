@@ -1,0 +1,14 @@
+.godot/
+build/
+content/
+*.apk
+*.aab
+.DS_Store
+
+/android/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem

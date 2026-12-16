@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(-13 22) scale(.9)">
+    <path fill="#8ad6b9" d="M51 214Q55 165 128 165Q201 165 205 214Q205 226 193 226H63Q51 226 51 214Z"/>
+    <path d="M82 210V223M174 210V223"/>
+    <path fill="#fff" d="M105 170Q110 194 128 194Q146 194 151 170Z"/>
+    <path fill="#ffc19c" d="M60 111C27 92 28 145 62 140M196 111C229 92 228 145 194 140"/>
+    <path fill="#ffe1ba" d="M53 101Q53 39 128 39T203 101V122Q203 182 128 182T53 122Z"/>
+    <path fill="#ffba98" stroke="none" d="M57 116Q59 166 128 169Q197 166 199 116Q205 178 128 179Q51 178 57 116Z"/>
+    <g fill="#ff9c9a" stroke="none">
+      <ellipse cx="79" cy="137" rx="12" ry="7"/>
+      <ellipse cx="177" cy="137" rx="12" ry="7"/>
+    </g>
+    <path fill="none" stroke="#51457f" stroke-width="6" d="M79 104L107 118L79 122"/>
+    <g transform="translate(256 0) scale(-1 1)">
+    <path fill="none" stroke="#51457f" stroke-width="6" d="M79 104L107 118L79 122"/>
+    </g>
+    <circle cx="128" cy="145" r="11" fill="#f5788d" stroke-width="4"/>
+    <path fill="#765172" d="M49 107C30 78 52 32 96 37Q112 12 148 32Q164 21 189 47Q225 54 206 107L195 108L182 79L171 92L149 72L143 91L116 76L97 91L86 80L62 109Z"/>
+    <path stroke="#bb7c81" stroke-width="8" fill="none" d="M76 62L84 57M109 52Q118 43 136 48"/>
+    </g>
+    <path fill="#ffe1ba" stroke="#51457f" stroke-width="6" d="M76 225L93 193Q95 164 119 167Q123 159 134 169Q147 168 148 179Q168 193 151 210Q131 227 120 214L115 225Z"/>
+    <path fill="none" stroke="#51457f" stroke-width="3" d="M118 170L125 179M134 171L139 179"/>
+    <path fill="#f8fbff" stroke="#51457f" stroke-width="5" d="M152 151L182 141C180 123 204 116 212 133C243 121 249 164 226 165C236 187 193 197 190 174Q170 176 175 159Z"/>
+    <path fill="none" stroke="#ef7651" stroke-width="6" d="M205 105L216 87M226 114L242 106M203 205L216 222"/>
+  </g>
+</svg>

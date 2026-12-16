@@ -1,0 +1,23 @@
+// Applied by the generated Godot Android project. Never bundle a developer secret.
+def store = file('../../store')
+def preview = getExportPackageName() == 'com.wordbubble.ch.trial'
+def key = preview ? '' : providers.environmentVariable('WORDBUBBLE_ONESTORE_PUBLIC_KEY').getOrElse('').trim()
+
+android {
+    sourceSets.main.java.srcDir new File(store, 'src/main/java')
+    sourceSets.standard.manifest.srcFile new File(store, 'AndroidManifest.xml')
+    defaultConfig.manifestPlaceholders.wordBubbleLicense = key ?: 'unconfigured'
+}
+dependencies {
+    implementation 'com.onestorecorp.sdk:sdk-iap:21.04.00'
+}
+
+tasks.matching { it.name == 'preStandardReleaseBuild' }.configureEach {
+    doFirst {
+        if (getExportPackageName() != 'com.wordbubble.ch' || !key) {
+            throw new GradleException('Set WORDBUBBLE_ONESTORE_PUBLIC_KEY for the registered ONE store app before release.')
+        }
+        java.security.KeyFactory.getInstance('RSA').generatePublic(
+                new java.security.spec.X509EncodedKeySpec(Base64.decoder.decode(key)))
+    }
+}

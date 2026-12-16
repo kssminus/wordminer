@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="87" ry="11" fill="#695bad" opacity=".16"/>
+  <g stroke="#51457f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#f8fdff" d="M51 214Q55 165 128 165Q201 165 205 214Q205 226 193 226H63Q51 226 51 214Z"/>
+    <path d="M82 210V223M174 210V223"/>
+    <path fill="#fff" d="M105 170Q110 194 128 194Q146 194 151 170Z"/>
+    <path fill="#ffc19c" d="M60 111C27 92 28 145 62 140M196 111C229 92 228 145 194 140"/>
+    <path fill="#ffe1ba" d="M53 101Q53 39 128 39T203 101V122Q203 182 128 182T53 122Z"/>
+    <path fill="#ffba98" stroke="none" d="M57 116Q59 166 128 169Q197 166 199 116Q205 178 128 179Q51 178 57 116Z"/>
+    <g fill="#ff9c9a" stroke="none">
+      <ellipse cx="79" cy="137" rx="12" ry="7"/>
+      <ellipse cx="177" cy="137" rx="12" ry="7"/>
+    </g>
+    <g fill="#443968" stroke="none">
+      <ellipse cx="95" cy="116" rx="7.5" ry="11"/>
+      <ellipse cx="161" cy="116" rx="7.5" ry="11"/>
+    </g>
+    <path stroke="#fff" stroke-width="5" d="M93 112h.5M159 112h.5"/>
+    <path fill="#f47789" stroke-width="4.5" d="M113 138Q128 142 143 138C141 160 115 160 113 138Z"/>
+    <path fill="#765172" d="M49 107C30 78 52 32 96 37Q112 12 148 32Q164 21 189 47Q225 54 206 107L195 108L182 79L171 92L149 72L143 91L116 76L97 91L86 80L62 109Z"/>
+    <path stroke="#bb7c81" stroke-width="8" fill="none" d="M76 62L84 57M109 52Q118 43 136 48"/>
+    <path fill="none" stroke="#51457f" stroke-width="6" d="M104 175L128 220L152 175"/>
+    <path fill="#79dcee" stroke="#51457f" stroke-width="5" d="M120 185H137L128 201Z"/>
+    <path fill="none" stroke="#6e90b5" stroke-width="6" d="M75 165C40 207 86 237 96 181M180 165Q202 177 180 204"/>
+    <circle cx="180" cy="207" r="11" fill="#abcaff" stroke-width="5"/>
+    <path fill="#faffff" stroke="#51457f" stroke-width="5" d="M70 63L60 27Q126 6 196 27L186 63Q128 49 70 63Z"/>
+    <path fill="none" stroke="#e46184" stroke-width="10" d="M128 28V46M119 37H137"/>
+  </g>
+</svg>

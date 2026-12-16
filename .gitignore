@@ -6,3 +6,8 @@
 .DS_Store
 __pycache__/
 *.py[cod]
+
+# Local Word Bubble exports and review copies
+/output/wordbubble-*/
+/output/wordbubble-zh.html
+/output/pdf/wordbubble-zh.pdf
