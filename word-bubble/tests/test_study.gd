@@ -153,13 +153,13 @@ func check_table_tennis_save() -> void:
 
 func check_collection() -> void:
 	await tap("home")
-	game.record.missed = {Edition.word_id(100): true}
+	game.record.missed = {Game.Lesson.introduced_at(1)[0]: true}
 	var seen := {}
 	for batch in 30:
 		await tap("collection" if batch == 0 else "another")
 		check(study.collection and study.words.size() == 5, "collection size")
 		if batch == 0:
-			check(study.words[0]==Edition.word_id(100) and study.words.has(Edition.word_id(946)), "mistakes and last stage")
+			check(study.words[0]==Game.Lesson.introduced_at(1)[0] and study.words.has(Game.Lesson.introduced_at(30)[0]), "mistakes and last stage")
 		for id in study.words:
 			check(not seen.has(id), "repeat before full cycle")
 			seen[id] = true
@@ -177,7 +177,7 @@ func check_collection() -> void:
 			check(game.record.reviewed.size() == 10, "review progress after restart")
 			await tap("collection")
 			study.show_page("ready")
-	check(seen.size() == 150 and not game.record.missed.has(Edition.word_id(100)), "complete review cycle")
+	check(seen.size() == 150 and not game.record.missed.has(Game.Lesson.introduced_at(1)[0]), "complete review cycle")
 	await tap("another")
 	check(game.record.reviewed.is_empty() and study.words.size()==5, "new cycle")
 	await tap("back")
@@ -225,7 +225,7 @@ func check_routes() -> void:
 	await tap("back")
 	await tap("back")
 	check(game.screen == "home" and game.record.resume == saved, "cancel without losing round")
-	var legacy_word: String = game.lesson.word(Edition.word_id(102))
+	var legacy_word: String = game.lesson.word(Game.Lesson.introduced_at(2)[1])
 	game.queue_free()
 	await process_frame
 	var cfg := ConfigFile.new()
@@ -234,12 +234,13 @@ func check_routes() -> void:
 	cfg.set_value("game","cleared",1)
 	var old: Dictionary = cfg.get_value("game","resume")
 	old.erase("legacy")
-	old.balls = [[Edition.word_id(102),legacy_word,1,Vector2(400,500),0]]
+	old.balls = [[Game.Lesson.introduced_at(2)[1],legacy_word,1,Vector2(400,500),0]]
 	cfg.set_value("game","resume",old)
 	cfg.save(checkpoint_path)
 	await launch()
 	await tap("resume")
-	check(game.screen == "play" and game.lesson.stage == 2 and game.steps == 1 and game.lesson.total == 6 and game.lesson.legacy, "legacy resume bypasses study")
+	check(game.screen == "play" and game.lesson.stage == 2 and game.steps == 1 and game.lesson.total == (10 if Edition.japanese else 6)
+		and game.lesson.legacy != Edition.japanese, "restore a checkpoint without a legacy flag")
 	game._finish(false)
 	await tap("home")
 	await tap("start")

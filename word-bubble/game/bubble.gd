@@ -128,6 +128,10 @@ func _layout_caption() -> void:
 	var latin := caption.replace(" ", "").is_valid_ascii_identifier()
 	_lines = caption.split(" ") if latin else PackedStringArray([caption])
 	var width := _base * (1.7 if latin else 1.53)
+	if word_id.begins_with("ja-") and caption.length() >= 5:
+		# Keep small kana and vowel extensions with the preceding sound.
+		# Long captions occupy a shorter vertical band, leaving a wider chord.
+		width = _base * 1.72
 	var min_size := roundi(_base * .34) if latin else 10
 	if _lines.size() > 1:
 		width = _base * 1.48

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="83" ry="10" fill="#695bad" opacity=".16"/>
+  <g fill="none" stroke="#51457f" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(105 105) scale(1)">
+      <path transform="rotate(0)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(30)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(60)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(90)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(120)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(150)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(180)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(210)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(240)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(270)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(300)" d="M0 -29V-65M0 -83V-86" stroke="#f45185" stroke-width="12"/>
+      <path transform="rotate(330)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+    </g><g transform="translate(191 164) scale(0.58)">
+      <path transform="rotate(0)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(30)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(60)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(90)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(120)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(150)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(180)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(210)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(240)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(270)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+      <path transform="rotate(300)" d="M0 -29V-65M0 -83V-86" stroke="#5798f4" stroke-width="12"/>
+      <path transform="rotate(330)" d="M0 -29V-65M0 -83V-86" stroke="#fb9b53" stroke-width="12"/>
+    </g><path transform="translate(194 36) scale(0.9)" d="M0 -20Q3 -3 17 0Q3 3 0 20Q-3 3 -17 0Q-3 -3 0 -20Z" fill="#ffd451" stroke-width="5"/><path transform="translate(50 202) scale(0.7)" d="M0 -20Q3 -3 17 0Q3 3 0 20Q-3 3 -17 0Q-3 -3 0 -20Z" fill="#ffd451" stroke-width="5"/>
+  </g>
+</svg>

@@ -41,7 +41,7 @@ func run() -> void:
 	root.add_child(game)
 	var study := game.study
 	var lesson := study.lesson
-	if not Main.Lesson.Edition.english:
+	if not Main.Lesson.Edition.has_reading_help:
 		study.open(1,"home")
 		await process_frame
 		await process_frame
@@ -89,9 +89,16 @@ func run() -> void:
 			check(study.phonics_id == last, "overview")
 			game.back()
 			check(study.page == "overview" and study.include_review, "scope")
-		check(words.size()==150 and parts==611 and samples.size()==45,"complete course")
+		if Main.Lesson.Edition.japanese:
+			check(words.size()==150 and parts==433 and samples.size()==116,"complete Japanese course")
+			check(lesson.reading("ja-102")=="ぎゅ·う·にゅ·う","contracted vowels")
+			check(lesson.sound_for("ja-001",4).audio.ends_with("/wa.mp3"),"greeting particle")
+			for pair in [["ja-181",1],["ja-098",1],["ja-076",1]]:
+				check(lesson.sound_for(pair[0],pair[1]).audio==lesson.slow_path(pair[0]),"pause or long vowel")
+		else:
+			check(words.size()==150 and parts==611 and samples.size()==45,"complete English course")
 		study.open(1,"home")
-		study.phonics("en-946")
+		study.phonics(Main.Lesson.introduced_at(30)[0])
 		check(study.page=="meet","no unlisted entry")
 	check(not FileAccess.file_exists(game.record.path),"no progress written")
 	game.sound.stop_voice()

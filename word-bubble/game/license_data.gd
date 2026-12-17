@@ -14,6 +14,9 @@ static func sections() -> Array[Dictionary]:
 
 static func _fonts() -> String:
 	var kr := FileAccess.get_file_as_string("res://content/fonts/ko-OFL.txt")
+	if Edition.japanese:
+		var jp := FileAccess.get_file_as_string("res://content/fonts/ja-OFL.txt")
+		return "Noto Sans KR\n\n" + kr + "\n\nNoto Sans JP\n\n" + jp
 	if Edition.english:
 		var en := FileAccess.get_file_as_string("res://content/fonts/en-OFL.txt")
 		return "Noto Sans KR\n\n" + kr + "\n\nNoto Sans\n\n" + en

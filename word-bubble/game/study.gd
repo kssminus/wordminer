@@ -97,7 +97,7 @@ func pronounce(id: String) -> void:
 
 
 func phonics(id: String) -> void:
-	if not Lesson.Edition.english or not words.has(id) or page not in ["meet", "overview"]:
+	if not Lesson.Edition.has_reading_help or not words.has(id) or page not in ["meet", "overview"]:
 		return
 	# Preserve the introduction cursor and practice scope while exploring sounds.
 	phonics_origin = page

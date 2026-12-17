@@ -56,8 +56,8 @@ func _ready() -> void:
 		clip.add_child(ink)
 		add_child(clip)
 		clips.append(clip)
-	for spec in [[117,427,73,0,"water" if Edition.english else "水"],[303,552,53,2,"차"],[207,177,29,4,""],
-			[1062,160,54,3,"tea" if Edition.english else "茶"],[1152,471,80,4,"우유"],[952,609,40,1,""],[91,585,23,3,""]]:
+	for spec in [[117,427,73,0,"みず" if Edition.japanese else ("water" if Edition.english else "水")],[303,552,53,2,"차"],[207,177,29,4,""],
+			[1062,160,54,3,"おちゃ" if Edition.japanese else ("tea" if Edition.english else "茶")],[1152,471,80,4,"우유"],[952,609,40,1,""],[91,585,23,3,""]]:
 		var b = game.field.Bubble.new()
 		b.setup("", spec[4], spec[3], game.font, spec[2])
 		b.freeze = true
@@ -206,6 +206,7 @@ func _draw() -> void:
 	match game.screen:
 		"home": _home()
 		"stages": _stages()
+		"kana": game.kana.draw(self)
 		"licenses": licenses.draw_panel(self)
 		"shop", "guardian", "confirm_purchase": ShopView.draw(self)
 		"play": _play()
@@ -233,7 +234,7 @@ func _home() -> void:
 	star(Vector2(838,176),18,WHITE,4)
 	star(Vector2(875,213),10,WHITE,4)
 	pill(Rect2(463,402,354,51),Color("ffffff",.92),28,3)
-	label(("영어" if Edition.english else "중국어") + "  ·  한국어   단어 놀이",Vector2(640,426),22,INK)
+	label(Edition.label + "  ·  한국어   단어 놀이",Vector2(640,426),22,INK)
 	var resume: bool = not record.resume.is_empty()
 	var stage: int = record.resume.stage if resume else record.unlocked
 	if trial and stage > game.access.FREE_LAST:
@@ -245,7 +246,14 @@ func _home() -> void:
 	else:
 		var action := "이어하기" if resume else "시작하기"
 		button("resume" if resume else "start","%02d    %s   ▶" % [stage,action],Vector2(640,539),354,true,85)
-	if record.introduced:
+	if Edition.japanese:
+		if record.introduced:
+			button("stages","스테이지 선택",Vector2(361,645),255,false,68)
+			button("collection","모아 복습",Vector2(640,645),255,false,68)
+		else:
+			button("stages","스테이지 선택",Vector2(493,645),269,false,68)
+		button("kana","あ ア   가나 연습",Vector2(919 if record.introduced else 787,645),269,false,68)
+	elif record.introduced:
 		button("stages","스테이지 선택",Vector2(493,647),269,false,68)
 		button("collection","모아 복습",Vector2(787,647),269,false,68)
 	else:
@@ -268,7 +276,7 @@ func _stages() -> void:
 		pill(rect,WHITE if open else Color("ebf4fc",.95),31,7,WHITE,4)
 		var c: Color = TONES[i%5] if open else Color("8596b5")
 		label("%02d" % (i+1),p - Vector2(0,47),42,c,2)
-		label(game.Lesson.STAGES[i][0],p,24,INK if open else SOFT)
+		label(game.Lesson.stage_title(i+1),p,24,INK if open else SOFT,1,188)
 		if paid:
 			buttons["stage%d" % (i+1)] = rect
 			pill(Rect2(p.x-60,p.y+30,120,40),Color("ede8fc"),20)
@@ -307,7 +315,7 @@ func _dialog() -> void:
 				var y := 314 + i*72
 				draw_circle(Vector2(429,y),21,TONES[i],true,-1,true)
 				label(str(i+1),Vector2(429,y-1),21,WHITE)
-				var copy := ["뜻이 같은 방울을 찾아요.  사과 → " + ("apple" if Edition.english else "苹果"), "틀리면 방울이 커져요. 두 번 틀리면 반짝!", "세 번 맞힌 단어는 발음을 듣고 찾아요.", "단어를 다 채우고 남은 방울도 터뜨려요."]
+				var copy := ["뜻이 같은 방울을 찾아요.  물 → みず" if Edition.japanese else "뜻이 같은 방울을 찾아요.  사과 → " + ("apple" if Edition.english else "苹果"), "틀리면 방울이 커져요. 두 번 틀리면 반짝!", "세 번 맞힌 단어는 발음을 듣고 찾아요.", "단어를 다 채우고 남은 방울도 터뜨려요."]
 				label(copy[i],Vector2(668,y-2),21,INK)
 			label("가득 차면 3초 안에 자리를 만들어요!",Vector2(640,611),23,BLUE)
 		"settings","paused_settings":
@@ -354,7 +362,7 @@ func _play() -> void:
 	pill(Rect2(32,23,393,63),Color("ffffff",.95),32,5)
 	pill(Rect2(39,30,148,49),BLUE,25)
 	label("STAGE %02d" % lesson.stage,Vector2(113,53),22,WHITE)
-	label(lesson.title,Vector2(302,52),25)
+	label(lesson.title,Vector2(302,52),25,INK,1,211)
 	pill(Rect2(511,23,224,63),WHITE,32,5)
 	star(Vector2(548,54),20 + game.flash * 14,Color("f09828"))
 	star(Vector2(548,52),18 + game.flash * 14,GOLD)

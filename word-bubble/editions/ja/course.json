@@ -1,0 +1,212 @@
+[
+  {"title": "즐거운 식사", "words": [
+    {"source":"ja-091","word":"みず","kanji":"水","meaning":"물","picture":"assets/words/zh-091.svg"},
+    {"source":"ja-101","word":"たまご","kanji":"卵","meaning":"달걀","picture":"assets/words/zh-094.svg"},
+    {"source":"ja-093","word":"パン","kanji":"パン","meaning":"빵","picture":"editions/en/words/105.svg"},
+    {"source":"ja-099","word":"さかな","kanji":"魚","meaning":"생선","picture":"editions/en/words/104.svg"},
+    {"source":"ja-092","word":"ごはん","kanji":"ご飯","meaning":"밥","picture":"assets/words/zh-101.svg"}
+  ]},
+  {"title": "우리 가족", "words": [
+    {"source":"ja-132","word":"ちち","kanji":"父","meaning":"아버지","picture":"assets/words/zh-121.svg"},
+    {"source":"ja-128","word":"はは","kanji":"母","meaning":"어머니","picture":"assets/words/zh-122.svg"},
+    {"source":"ja-133","word":"あに","kanji":"兄","meaning":"형·오빠","picture":"assets/words/zh-128.svg"},
+    {"source":"ja-134","word":"あね","kanji":"姉","meaning":"누나·언니","picture":"assets/words/zh-129.svg"},
+    {"source":"ja-127","word":"かぞく","kanji":"家族","meaning":"가족","picture":"assets/words/zh-132.svg"}
+  ]},
+  {"title": "하나부터 다섯까지", "words": [
+    {"source":"ja-016","word":"いち","kanji":"一","meaning":"하나","picture":"assets/words/zh-017.svg"},
+    {"source":"ja-017","word":"に","kanji":"二","meaning":"둘","picture":"assets/words/zh-018.svg"},
+    {"source":"ja-018","word":"さん","kanji":"三","meaning":"셋","picture":"assets/words/zh-019.svg"},
+    {"source":"ja-019","word":"よん","kanji":"四","meaning":"넷","picture":"assets/words/zh-020.svg"},
+    {"source":"ja-020","word":"ご","kanji":"五","meaning":"다섯","picture":"assets/words/zh-021.svg"}
+  ]},
+  {"title": "학교에 가요", "words": [
+    {"source":"ja-181","word":"がっこう","kanji":"学校","meaning":"학교","picture":"assets/words/zh-181.svg"},
+    {"source":"ja-124","word":"せんせい","kanji":"先生","meaning":"선생님","picture":"assets/words/zh-133.svg"},
+    {"source":"ja-131","word":"がくせい","kanji":"学生","meaning":"학생","picture":"assets/words/zh-184.svg"},
+    {"source":"ja-184","word":"ほん","kanji":"本","meaning":"책","picture":"assets/words/zh-443.svg"},
+    {"source":"ja-177","word":"かばん","kanji":"かばん","meaning":"가방","picture":"assets/words/zh-442.svg"}
+  ]},
+  {"title": "반가운 인사", "words": [
+    {"source":"ja-001","word":"こんにちは","kanji":"こんにちは","meaning":"안녕하세요","picture":"assets/words/zh-001.svg"},
+    {"source":"ja-002","word":"ありがとう","kanji":"ありがとう","meaning":"고마워요","picture":"assets/words/zh-002.svg"},
+    {"source":"ja-003","word":"すみません","kanji":"すみません","meaning":"실례합니다","picture":"assets/words/zh-010.svg"},
+    {"source":"ja-015","word":"だいじょうぶ","kanji":"大丈夫","meaning":"괜찮다","picture":"assets/words/zh-011.svg"},
+    {"source":"ja-012","word":"またね","kanji":"またね","meaning":"또 봐요","picture":"assets/words/zh-012.svg"}
+  ]},
+  {"title": "방향 찾기", "words": [
+    {"source":"ja-051","word":"ひだり","kanji":"左","meaning":"왼쪽","picture":"assets/words/zh-053.svg"},
+    {"source":"ja-048","word":"みぎ","kanji":"右","meaning":"오른쪽","picture":"assets/words/zh-054.svg"},
+    {"source":"ja-049","word":"まえ","kanji":"前","meaning":"앞","picture":"assets/words/zh-047.svg"},
+    {"source":"ja-052","word":"うしろ","kanji":"後ろ","meaning":"뒤","picture":"assets/words/zh-048.svg"},
+    {"source":"ja-534","word":"よこ","kanji":"横","meaning":"옆","picture":"assets/words/zh-049.svg"}
+  ]},
+  {"title": "여섯부터 열까지", "words": [
+    {"source":"ja-021","word":"ろく","kanji":"六","meaning":"여섯","picture":"assets/words/zh-022.svg"},
+    {"source":"ja-022","word":"なな","kanji":"七","meaning":"일곱","picture":"assets/words/zh-023.svg"},
+    {"source":"ja-023","word":"はち","kanji":"八","meaning":"여덟","picture":"assets/words/zh-024.svg"},
+    {"source":"ja-024","word":"きゅう","kanji":"九","meaning":"아홉","picture":"assets/words/zh-025.svg"},
+    {"source":"ja-025","word":"じゅう","kanji":"十","meaning":"열","picture":"assets/words/zh-026.svg"}
+  ]},
+  {"title": "하루하루", "words": [
+    {"source":"ja-082","word":"あさ","kanji":"朝","meaning":"아침","picture":"assets/words/zh-087.svg"},
+    {"source":"ja-083","word":"よる","kanji":"夜","meaning":"밤","picture":"assets/words/zh-084.svg"},
+    {"source":"ja-078","word":"きのう","kanji":"昨日","meaning":"어제","picture":"assets/words/zh-085.svg"},
+    {"source":"ja-076","word":"きょう","kanji":"今日","meaning":"오늘","picture":"assets/words/zh-076.svg"},
+    {"source":"ja-077","word":"あした","kanji":"明日","meaning":"내일","picture":"assets/words/zh-077.svg"}
+  ]},
+  {"title": "우리 집", "words": [
+    {"source":"ja-136","word":"いえ","kanji":"家","meaning":"집","picture":"assets/words/zh-136.svg"},
+    {"source":"ja-137","word":"へや","kanji":"部屋","meaning":"방","picture":"assets/words/zh-137.svg"},
+    {"source":"ja-142","word":"まど","kanji":"窓","meaning":"창문","picture":"assets/words/zh-142.svg"},
+    {"source":"ja-143","word":"ドア","kanji":"ドア","meaning":"문","picture":"assets/words/zh-138.svg"},
+    {"source":"ja-147","word":"ベッド","kanji":"ベッド","meaning":"침대","picture":"assets/words/zh-139.svg"}
+  ]},
+  {"title": "집 안을 둘러봐요", "words": [
+    {"source":"ja-144","word":"つくえ","kanji":"机","meaning":"책상","picture":"assets/words/zh-143.svg"},
+    {"source":"ja-140","word":"いす","kanji":"椅子","meaning":"의자","picture":"assets/words/zh-144.svg"},
+    {"source":"ja-394","word":"とけい","kanji":"時計","meaning":"시계","picture":"editions/en/words/145.svg"},
+    {"source":"ja-148","word":"だいどころ","kanji":"台所","meaning":"부엌","picture":"assets/words/zh-141.svg"},
+    {"source":"ja-403","word":"れいぞうこ","kanji":"冷蔵庫","meaning":"냉장고","picture":"assets/words/zh-147.svg"}
+  ]},
+  {"title": "장바구니", "words": [
+    {"source":"ja-100","word":"やさい","kanji":"野菜","meaning":"채소","picture":"assets/words/zh-103.svg"},
+    {"source":"ja-104","word":"くだもの","kanji":"果物","meaning":"과일","picture":"assets/words/zh-100.svg"},
+    {"source":"ja-326","word":"じゃがいも","kanji":"じゃがいも","meaning":"감자","picture":"assets/words/zh-303.svg"},
+    {"source":"ja-102","word":"ぎゅうにゅう","kanji":"牛乳","meaning":"우유","picture":"assets/words/zh-098.svg"},
+    {"source":"ja-105","word":"おちゃ","kanji":"お茶","meaning":"차","picture":"assets/words/zh-097.svg"}
+  ]},
+  {"title": "어떤 맛일까", "words": [
+    {"source":"ja-107","word":"あまい","kanji":"甘い","meaning":"달다","picture":"assets/words/zh-106.svg"},
+    {"source":"ja-109","word":"からい","kanji":"辛い","meaning":"맵다","picture":"assets/words/zh-110.svg"},
+    {"source":"ja-890","word":"すっぱい","kanji":"酸っぱい","meaning":"시다","picture":"assets/words/zh-111.svg"},
+    {"source":"ja-320","word":"しお","kanji":"塩","meaning":"소금","picture":"assets/words/zh-115.svg"},
+    {"source":"ja-106","word":"おいしい","kanji":"おいしい","meaning":"맛있다","picture":"assets/words/zh-109.svg"}
+  ]},
+  {"title": "사계절", "words": [
+    {"source":"ja-223","word":"はる","kanji":"春","meaning":"봄","picture":"assets/words/zh-228.svg"},
+    {"source":"ja-217","word":"なつ","kanji":"夏","meaning":"여름","picture":"assets/words/zh-229.svg"},
+    {"source":"ja-218","word":"あき","kanji":"秋","meaning":"가을","picture":"assets/words/zh-234.svg"},
+    {"source":"ja-224","word":"ふゆ","kanji":"冬","meaning":"겨울","picture":"assets/words/zh-230.svg"},
+    {"source":"ja-219","word":"てんき","kanji":"天気","meaning":"날씨","picture":"assets/words/zh-227.svg"}
+  ]},
+  {"title": "오늘의 날씨", "words": [
+    {"source":"ja-585","word":"はれ","kanji":"晴れ","meaning":"맑은 날씨","picture":"assets/words/zh-236.svg"},
+    {"source":"ja-225","word":"くもる","kanji":"曇る","meaning":"흐려지다","picture":"assets/words/zh-237.svg"},
+    {"source":"ja-212","word":"あめ","kanji":"雨","meaning":"비","picture":"assets/words/zh-231.svg"},
+    {"source":"ja-213","word":"ゆき","kanji":"雪","meaning":"눈","picture":"assets/words/zh-232.svg"},
+    {"source":"ja-221","word":"かさ","kanji":"傘","meaning":"우산","picture":"editions/ja/words/ja-221.svg"}
+  ]},
+  {"title": "옷장 속 보물", "words": [
+    {"source":"ja-171","word":"シャツ","kanji":"シャツ","meaning":"셔츠","picture":"assets/words/zh-172.svg"},
+    {"source":"ja-179","word":"ズボン","kanji":"ズボン","meaning":"바지","picture":"assets/words/zh-168.svg"},
+    {"source":"ja-170","word":"くつ","kanji":"靴","meaning":"신발","picture":"assets/words/zh-169.svg"},
+    {"source":"ja-178","word":"ぼうし","kanji":"帽子","meaning":"모자","picture":"assets/words/zh-176.svg"},
+    {"source":"ja-176","word":"くつした","kanji":"靴下","meaning":"양말","picture":"editions/ja/words/ja-176.svg"}
+  ]},
+  {"title": "하루의 시작과 끝", "words": [
+    {"source":"ja-152","word":"おきる","kanji":"起きる","meaning":"일어나다","picture":"assets/words/zh-158.svg"},
+    {"source":"ja-158","word":"みがく","kanji":"磨く","meaning":"닦다","picture":"assets/words/zh-163.svg"},
+    {"source":"ja-153","word":"あらう","kanji":"洗う","meaning":"씻다","picture":"assets/words/zh-580.svg"},
+    {"source":"ja-149","word":"おふろ","kanji":"お風呂","meaning":"욕조","picture":"assets/words/zh-159.svg"},
+    {"source":"ja-151","word":"ねる","kanji":"寝る","meaning":"자다","picture":"editions/ja/words/ja-151.svg"}
+  ]},
+  {"title": "탈것", "words": [
+    {"source":"ja-062","word":"バス","kanji":"バス","meaning":"버스","picture":"assets/words/zh-073.svg"},
+    {"source":"ja-063","word":"くるま","kanji":"車","meaning":"자동차","picture":"editions/ja/words/ja-063.svg"},
+    {"source":"ja-074","word":"ちかてつ","kanji":"地下鉄","meaning":"지하철","picture":"assets/words/zh-064.svg"},
+    {"source":"ja-524","word":"じてんしゃ","kanji":"自転車","meaning":"자전거","picture":"assets/words/zh-067.svg"},
+    {"source":"ja-254","word":"ひこうき","kanji":"飛行機","meaning":"비행기","picture":"assets/words/zh-062.svg"}
+  ]},
+  {"title": "동네 한 바퀴", "words": [
+    {"source":"ja-407","word":"こうえん","kanji":"公園","meaning":"공원","picture":"assets/words/zh-281.svg"},
+    {"source":"ja-416","word":"としょかん","kanji":"図書館","meaning":"도서관","picture":"assets/words/zh-421.svg"},
+    {"source":"ja-234","word":"びょういん","kanji":"病院","meaning":"병원","picture":"assets/words/zh-245.svg"},
+    {"source":"ja-511","word":"はし","kanji":"橋","meaning":"다리","picture":"editions/en/words/324.svg"},
+    {"source":"ja-033","word":"みせ","kanji":"店","meaning":"가게","picture":"assets/words/zh-320.svg"}
+  ]},
+  {"title": "숲속 친구들", "words": [
+    {"source":"ja-573","word":"はな","kanji":"花","meaning":"꽃","picture":"assets/words/zh-661.svg"},
+    {"source":"ja-574","word":"き","kanji":"木","meaning":"나무","picture":"assets/words/zh-663.svg"},
+    {"source":"ja-577","word":"とり","kanji":"鳥","meaning":"새","picture":"assets/words/zh-665.svg"},
+    {"source":"ja-580","word":"むし","kanji":"虫","meaning":"벌레","picture":"assets/words/zh-673.svg"},
+    {"source":"ja-575","word":"はっぱ","kanji":"葉っぱ","meaning":"나뭇잎","picture":"editions/ja/words/ja-575.svg"}
+  ]},
+  {"title": "자연 속으로", "words": [
+    {"source":"ja-571","word":"やま","kanji":"山","meaning":"산","picture":"assets/words/zh-662.svg"},
+    {"source":"ja-247","word":"うみ","kanji":"海","meaning":"바다","picture":"assets/words/zh-666.svg"},
+    {"source":"ja-572","word":"かわ","kanji":"川","meaning":"강","picture":"assets/words/zh-668.svg"},
+    {"source":"ja-581","word":"のぼる","kanji":"登る","meaning":"오르다","picture":"assets/words/zh-285.svg"},
+    {"source":"ja-067","word":"あるく","kanji":"歩く","meaning":"걷다","picture":"assets/words/zh-162.svg"}
+  ]},
+  {"title": "교실에서", "words": [
+    {"source":"ja-788","word":"こくばん","kanji":"黒板","meaning":"칠판","picture":"assets/words/zh-195.svg"},
+    {"source":"ja-188","word":"じゅぎょう","kanji":"授業","meaning":"수업","picture":"assets/words/zh-188.svg"},
+    {"source":"ja-193","word":"しゅくだい","kanji":"宿題","meaning":"숙제","picture":"assets/words/zh-190.svg"},
+    {"source":"ja-189","word":"しけん","kanji":"試験","meaning":"시험","picture":"assets/words/zh-191.svg"},
+    {"source":"ja-186","word":"よむ","kanji":"読む","meaning":"읽다","picture":"assets/words/zh-982.svg"}
+  ]},
+  {"title": "마음 날씨", "words": [
+    {"source":"ja-558","word":"うれしい","kanji":"うれしい","meaning":"기쁘다","picture":"assets/words/zh-737.svg"},
+    {"source":"ja-567","word":"おこる","kanji":"怒る","meaning":"화내다","picture":"assets/words/zh-738.svg"},
+    {"source":"ja-559","word":"かなしい","kanji":"悲しい","meaning":"슬프다","picture":"assets/words/zh-743.svg"},
+    {"source":"ja-556","word":"こわい","kanji":"怖い","meaning":"무섭다","picture":"assets/words/zh-740.svg"},
+    {"source":"ja-569","word":"おどろく","kanji":"驚く","meaning":"놀라다","picture":"assets/words/zh-745.svg"}
+  ]},
+  {"title": "몸이 아파요", "words": [
+    {"source":"ja-421","word":"いしゃ","kanji":"医者","meaning":"의사","picture":"editions/en/words/242.png"},
+    {"source":"ja-235","word":"くすり","kanji":"薬","meaning":"약","picture":"assets/words/zh-246.svg"},
+    {"source":"ja-239","word":"ねつ","kanji":"熱","meaning":"발열","picture":"assets/words/zh-250.svg"},
+    {"source":"ja-431","word":"せき","kanji":"せき","meaning":"기침","picture":"assets/words/zh-251.svg"},
+    {"source":"ja-240","word":"かぜ","kanji":"風邪","meaning":"감기","picture":"assets/words/zh-248.svg"}
+  ]},
+  {"title": "음악 시간", "words": [
+    {"source":"ja-437","word":"おんがく","kanji":"音楽","meaning":"음악","picture":"editions/ja/words/ja-437.svg"},
+    {"source":"ja-440","word":"うたう","kanji":"歌う","meaning":"노래하다","picture":"assets/words/zh-727.svg"},
+    {"source":"ja-658","word":"おどる","kanji":"踊る","meaning":"춤추다","picture":"assets/words/zh-721.svg"},
+    {"source":"ja-657","word":"がっき","kanji":"楽器","meaning":"악기","picture":"assets/words/zh-732.svg"},
+    {"source":"ja-650","word":"ひく","kanji":"弾く","meaning":"연주하다","picture":"assets/words/zh-731.svg"}
+  ]},
+  {"title": "친구와 보내는 주말", "words": [
+    {"source":"ja-436","word":"えいが","kanji":"映画","meaning":"영화","picture":"assets/words/zh-276.svg"},
+    {"source":"ja-442","word":"はしる","kanji":"走る","meaning":"달리다","picture":"assets/words/zh-164.svg"},
+    {"source":"ja-441","word":"およぐ","kanji":"泳ぐ","meaning":"수영하다","picture":"assets/words/zh-284.svg"},
+    {"source":"ja-450","word":"とる","kanji":"撮る","meaning":"사진 찍다","picture":"assets/words/zh-219.svg"},
+    {"source":"ja-122","word":"ともだち","kanji":"友達","meaning":"친구","picture":"assets/words/zh-124.svg"}
+  ]},
+  {"title": "여행을 떠나요", "words": [
+    {"source":"ja-242","word":"りょこう","kanji":"旅行","meaning":"여행","picture":"assets/words/zh-256.svg"},
+    {"source":"ja-249","word":"パスポート","kanji":"パスポート","meaning":"여권","picture":"editions/en/words/258.svg"},
+    {"source":"ja-071","word":"くうこう","kanji":"空港","meaning":"공항","picture":"assets/words/zh-070.svg"},
+    {"source":"ja-243","word":"ホテル","kanji":"ホテル","meaning":"호텔","picture":"assets/words/zh-257.svg"},
+    {"source":"ja-255","word":"おみやげ","kanji":"お土産","meaning":"여행 선물","picture":"assets/words/zh-948.svg"}
+  ]},
+  {"title": "길을 찾아요", "words": [
+    {"source":"ja-058","word":"ちず","kanji":"地図","meaning":"지도","picture":"assets/words/zh-258.svg"},
+    {"source":"ja-245","word":"にもつ","kanji":"荷物","meaning":"짐","picture":"assets/words/zh-267.svg"},
+    {"source":"ja-073","word":"きっぷ","kanji":"切符","meaning":"승차권","picture":"editions/ja/words/ja-073.svg"},
+    {"source":"ja-057","word":"でぐち","kanji":"出口","meaning":"출구","picture":"assets/words/zh-437.svg"},
+    {"source":"ja-056","word":"いりぐち","kanji":"入口","meaning":"입구","picture":"editions/ja/words/ja-056.svg"}
+  ]},
+  {"title": "필통과 책가방", "words": [
+    {"source":"ja-194","word":"ノート","kanji":"ノート","meaning":"공책","picture":"editions/ja/words/ja-194.svg"},
+    {"source":"ja-195","word":"えんぴつ","kanji":"鉛筆","meaning":"연필","picture":"editions/ja/words/ja-195.svg"},
+    {"source":"ja-793","word":"けしゴム","kanji":"消しゴム","meaning":"지우개","picture":"editions/ja/words/ja-793.svg"},
+    {"source":"ja-785","word":"じょうぎ","kanji":"定規","meaning":"자","picture":"editions/ja/words/ja-785.svg"},
+    {"source":"ja-360","word":"じしょ","kanji":"辞書","meaning":"사전","picture":"editions/ja/words/ja-360.svg"}
+  ]},
+  {"title": "식탁을 차려요", "words": [
+    {"source":"ja-098","word":"コーヒー","kanji":"コーヒー","meaning":"커피","picture":"editions/en/words/147.svg"},
+    {"source":"ja-114","word":"スプーン","kanji":"スプーン","meaning":"숟가락","picture":"editions/ja/words/ja-114.svg"},
+    {"source":"ja-113","word":"さら","kanji":"皿","meaning":"접시","picture":"editions/ja/words/ja-113.svg"},
+    {"source":"ja-738","word":"ちゃわん","kanji":"茶碗","meaning":"밥공기","picture":"editions/ja/words/ja-738.svg"},
+    {"source":"ja-740","word":"フォーク","kanji":"フォーク","meaning":"포크","picture":"editions/ja/words/ja-740.svg"}
+  ]},
+  {"title": "생일 축하해", "words": [
+    {"source":"ja-465","word":"たんじょうび","kanji":"誕生日","meaning":"생일","picture":"assets/words/zh-946.svg"},
+    {"source":"ja-906","word":"しょうたい","kanji":"招待","meaning":"초대","picture":"editions/ja/words/ja-906.svg"},
+    {"source":"ja-126","word":"いっしょ","kanji":"一緒","meaning":"함께","picture":"editions/ja/words/ja-126.svg"},
+    {"source":"ja-651","word":"はなび","kanji":"花火","meaning":"불꽃놀이","picture":"editions/ja/words/ja-651.svg"},
+    {"source":"ja-287","word":"たのしい","kanji":"楽しい","meaning":"즐겁다","picture":"assets/words/zh-947.svg"}
+  ]}
+]
