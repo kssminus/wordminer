@@ -43,6 +43,17 @@ node tools/english.cjs --test --mac --android
 - [프로젝트 영어 녹음](../../../assets/audio/pronunciation/manifest.js)의 en-US-Chirp3-HD-Kore 음성과 [Noto Sans](https://github.com/google/fonts/tree/main/ofl/notosans) 및 Noto Sans KR을 사용한다. 각 글꼴의 OFL 고지는 앱의 **설정 → 오픈소스 라이선스**에 포함한다.
 - [파닉스 시험](../../tests/test_phonics.gd)은 모든 묶음의 버튼을 누르고 예시, 묵음, 원래 속도와 느린 녹음, 복습 화면 복귀를 검사한다. 공유 기능 변경 후에는 중국어판 회귀 시험도 실행한다.
 
-## 원스토어 등록 전
+## 원스토어 영어판 출시 빌드
 
-영어판 앱과 인앱 상품을 중국어판과 별도로 등록한다. 패키지 `com.wordbubble.en`, 관리형 ID `wordbubble_en_full`, 표시명 ‘워드버블 영어 전체판’과 국내 가격을 확인한다. 영어판의 라이선스 공개키만 `WORDBUBBLE_EN_ONESTORE_PUBLIC_KEY`로 설정해 다시 빌드한다. 중국어판 서명 스크립트는 중국어판 전용이다. 영어판은 별도 출시 서명과 실기기 Sandbox 구매·복원 검증이 남아 있다.
+[등록 작업지](../../../docs/onestore-wordbubble-en.md)에서 PID, AID, 서명 지문, 업로드 기록 및 후속 시험을 확인한다. 패키지는 `com.wordbubble.en`, 관리형 상품은 `wordbubble_en_full`이다. [판매 자료](onestore/)와 [판매 문안](onestore/listing-ko.md)은 영어판 전용이다.
+
+macOS에서 위의 Godot, JDK, Android SDK 환경을 설정하고 `word-bubble`에서 실행한다.
+
+```sh
+node tools/english.cjs --test
+python3 tools/release_english.py --cert-sha256 153b582c6eecae57fd361afc2e301c58a4f47556c707f9c545ecdad6647abae4
+```
+
+출시 도구는 영어판 전용 서명 자료와 ONEconsole 라이선스 공개키를 읽고, 패키지와 상품 ID를 검사한다. 출시 키의 암호는 Mac 키체인에서 가져온다. 출력 파일은 `build/english/word-bubble-en-release.apk`다. 업데이트 시 인증서와 패키지를 유지하고 기존 버전 코드보다 높은 값을 사용한다. 영어판 키를 잃어버렸다면 원본을 복구한다. 키를 새로 생성하면 기존 앱을 업데이트할 수 없다.
+
+현재 Mac의 백업은 같은 기기에 있으므로 별도 보안 저장소에도 백업하고 암호는 분리 보관한다. 디버그 서명으로 설치한 태블릿에는 출시 서명 APK를 덮어쓸 수 없다. 기기의 기존 기록을 보존하고 별도 시험 환경을 사용한다.

@@ -1,8 +1,19 @@
 # 워드버블-중국어 원스토어 등록 이력
 
-**2026-12-13 KST 마지막 콘솔 확인 기준** · 대한민국 Android 등록중. **출시 APK 등록 완료, 검증요청 미제출, 미출시.** 2026-12-15에 로컬 파일을 대조해 정리했다. 이후 콘솔 변동은 [ONEconsole](https://dev.onestore.net/)에서 다시 확인한다.
+**2026-12-16 KST · 워드버블-중국어 0.4.2(7) 판매중** · [상용 바이너리](https://dev.onestore.net/dev/apps/product/0001014970/android/deploy-binary)와 [검증 히스토리](https://dev.onestore.net/dev/apps/product/0001014970/android/verification-history)에서 확인했다.
 
-[다음에 이어서 할 일](#resume) · [결제 시험표·서명 복구·검증 메모](onestore.md) · [다른 앱 등록 가이드](../../docs/onestore-release.md) · [빈 작업지](../../docs/onestore-new-app-template.md)
+## 2026-12-16 업데이트
+
+- 0.4.1(6)이 판매 중인 상태에서 동일한 패키지와 출시 서명으로 파일을 교체했다. 23:05:46 업로드, 23:08:21 검증 요청, 23:08:44 승인 후 즉시 적용됐다. 단말 지원 조건은 유지했다.
+- 상용 APK는 `word-bubble-ch-0.4.2-7-release.apk`이다. SHA-256은 `ffa73011d99884e4825521e04ae02ff825cbfb6fcb3d19a5b39d591508d42526`이다.
+- 봄 그림을 바꾸고 여권과 축복하다를 지도와 풍선으로 교체했다. 업데이트 이전에 저장된 문제도 새 어휘로 이어서 풀 수 있다.
+- [원스토어 인증 안내](https://onestore-dev.gitbook.io/dev/help/faq/apps/developer-verification)에 따르면 APK에 `assets/adi-registration.properties`가 없으면 인증 안내가 표시된다. 이 파일은 이번 APK에 없다. [Google의 개발자 인증 및 패키지 등록](https://developer.android.com/developer-verification) 상태는 별도로 확인해야 한다.
+
+## 2026-12-13 최초 등록 기록
+
+아래 표와 점검 목록은 첫 검증을 요청하기 전의 기록이다. 최초 검증은 12월 13일 22:16:37에 요청되어 22:16:56에 승인됐다.
+
+[최초 출시 전 점검 목록](#resume) · [결제 시험표·서명 복구·검증 메모](onestore.md) · [다른 앱 등록 가이드](../../docs/onestore-release.md) · [빈 작업지](../../docs/onestore-new-app-template.md)
 
 | 구분 | 저장하거나 확인한 값 |
 | --- | --- |
@@ -19,7 +30,7 @@
 
 <a id="resume"></a>
 
-## 다음에 이어서 할 일
+## 최초 출시 전 점검 목록
 
 1. **Apps → 상품현황 → 워드버블-중국어**에서 PID와 등록 버전을 대조한다. [검증요청 화면](https://dev.onestore.net/dev/apps/product/0001014970/android/verification-request)을 열어 현재 보완 안내를 확인한다. 원스토어 심사는 최종 검증요청을 제출하면 시작된다.
 2. **공통정보 → 기본정보**에서 아래 [수집정보와 이용권한 증빙](#evidence)을 검토한다. 마지막 저장값은 정보 수집 **아니오**, 증빙 **미첨부**였다. 필요한 수정과 첨부를 소유자와 확정하고 저장 후 재조회한다. 두 항목은 자체 점검에서 남긴 미결 사항이며, 원스토어의 반려 사유로 통보된 기록은 없다.
