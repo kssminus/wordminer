@@ -17,7 +17,7 @@ static func draw(h) -> void:
 		_guardian(h)
 		return
 
-	var product := "워드버블 영어 전체판" if game.Lesson.Edition.english else "워드버블 전체판"
+	var product := "워드버블 %s 전체판" % game.Lesson.Edition.label if game.Lesson.Edition.has_reading_help else "워드버블 전체판"
 	var title := "구매 전 확인" if confirm else product
 	h.label(title,Vector2(640,202),39,h.INK,2)
 	h.pill(Rect2(358,253,564,123),Color("e3f0ff"),30)

@@ -39,11 +39,11 @@ func draw(hud, study) -> void:
 		h.label("%d / %d개 완료" % [s.reviewed_count,s.lesson.stage*5],Vector2(305,58),22)
 	else:
 		h.label("%02d" % s.lesson.stage, Vector2(160,59), 22, WHITE)
-		h.label(s.lesson.title, Vector2(305,58), 24)
+		h.label(s.lesson.title, Vector2(305,58), 24, INK, 1, 202)
 	match s.page:
 		"meet": _meet()
 		"phonics":
-			_heading("파닉스 읽는 법")
+			_heading("일본어 읽는 법" if Edition.japanese else "파닉스 읽는 법")
 			Phonics.draw(h,s)
 		"overview": _overview()
 		"practice": _practice()
@@ -97,11 +97,16 @@ func _meet() -> void:
 	_bubble(Vector2.ZERO,216,i)
 	_art(id,Vector2(0,-92),175)
 	h.label(s.lesson.word(id),Vector2(0,30),59,INK,2,366)
-	h.label(s.lesson.reading(id),Vector2(0,92),32,BLUE,0,320)
+	var subtitle: String = s.lesson.reading(id)
+	if Edition.japanese and s.lesson.spelling(id) != s.lesson.word(id):
+		subtitle = s.lesson.spelling(id)
+	h.label(subtitle,Vector2(0,92),32,BLUE,0,320)
 	h.label(s.lesson.ko(id),Vector2(0,146),35,INK,1,224)
 	h.draw_set_transform(Vector2.ZERO)
-	if Edition.english:
+	if Edition.has_reading_help:
 		Phonics.intro(h,s,id)
+	if Edition.japanese:
+		h.button("kana","あ ア   가나 연습",Vector2(222,588),261,false,59)
 	h.buttons.repeat = Rect2(440,195,400,400)
 	h.star(Vector2(863,231),17,WHITE,4)
 	h.star(Vector2(885,257),9,WHITE,4)
@@ -138,7 +143,7 @@ func _overview() -> void:
 		var size := Vector2(width-14,348 if rows==1 else 247)
 		var rect := Rect2(p-size*.5,size)
 		var reading_y := 93 if rows==1 else 64
-		if Edition.english:
+		if Edition.has_reading_help:
 			# Give the reading its own tap target before the surrounding audio card.
 			h.buttons["phonics_"+id] = Rect2(p+Vector2(-size.x*.5,reading_y-17),Vector2(size.x,34))
 		h.buttons["hear_"+id] = rect
@@ -153,11 +158,14 @@ func _overview() -> void:
 		_art(id,p+Vector2(0,(-59 if rows==1 else -35)-lift),160 if rows==1 else 98)
 		var text_width := size.x - 20
 		h.label(s.lesson.word(id),p+Vector2(0,48 if rows==1 else 30),41 if rows==1 else 33,INK,1,text_width)
-		if Edition.english:
+		if Edition.has_reading_help:
 			h.pill(Rect2(p+Vector2(-text_width*.5,reading_y-15),Vector2(text_width,32)),Color("e1f6ff"),16)
-		h.label(s.lesson.reading(id),p+Vector2(0,reading_y),26 if rows==1 else 22,BLUE,0,text_width-10)
+		var subtitle: String = s.lesson.reading(id)
+		if Edition.japanese and s.lesson.spelling(id) != s.lesson.word(id):
+			subtitle = s.lesson.spelling(id)
+		h.label(subtitle,p+Vector2(0,reading_y),26 if rows==1 else 22,BLUE,0,text_width-10)
 		h.label(s.lesson.ko(id),p+Vector2(0,137 if rows==1 else 96),26 if rows==1 else 22,SOFT,1,text_width)
-	if Edition.english:
+	if Edition.has_reading_help:
 		h.pill(Rect2(830,36,190,48),WHITE,24)
 		h.label("파란 글자 → 읽는 법",Vector2(925,59),17,BLUE)
 	if s.collection:

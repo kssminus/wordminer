@@ -1,13 +1,16 @@
 # Word Bubble
 
-한국어 뜻과 영어 또는 중국어 단어를 짝짓는 오프라인 Godot 4.7 게임이다. 가로형 태블릿 터치와 Mac 마우스를 지원한다. 두 앱은 게임 규칙, 30단계 구성, 진도에 따른 복습 방식을 공유하고 저장 기록과 구매 권한을 따로 관리한다.
+한국어 뜻과 중국어·영어·일본어 단어를 짝짓는 오프라인 Godot 4.7 게임이다. 가로형 태블릿 터치와 Mac 마우스를 지원한다. 세 앱은 게임 규칙, 30단계 구성, 진도에 따른 복습 방식을 공유하고 저장 기록과 구매 권한을 따로 관리한다.
 
 | 앱 | Android 패키지 | 전체판 ID | 개발 프로젝트 |
 | --- | --- | --- | --- |
 | 워드버블-중국어 | `com.wordbubble.ch` | `wordbubble_ch_full` | 이 폴더에서 직접 실행 |
 | 워드버블-영어 | `com.wordbubble.en` | `wordbubble_en_full` | [영어판 준비와 실행](docs/english/README.md) |
+| 워드버블-일본어 | `com.wordbubble.ja` | `wordbubble_ja_full` | [일본어판 준비와 실행](docs/japanese/README.md) |
 
-영어판에는 [오늘의 단어](docs/english/apple.png)와 [파닉스 읽는 법](docs/english/read.png)이 있다. 단어별 철자 묶음과 소리 내는 방법을 익히고 느린 속도와 보통 속도로 들을 수 있다. 아래의 원스토어 등록 이력과 중국어 빌드 명령은 중국어판 기준이다.
+일본어판은 [가나 연습](docs/japanese/kana.png), [읽는 법](docs/japanese/reading.png), [그림 단어장 150개](docs/japanese/word-pairs.html)를 제공합니다. [일본어판 준비와 실행](docs/japanese/README.md)에서 빌드와 학습 방법을 확인할 수 있습니다.
+
+영어판에는 [오늘의 단어](docs/english/apple.png)와 [파닉스 읽는 법](docs/english/read.png)이 있다. 단어별 철자 묶음과 소리 내는 방법을 익히고 느린 속도와 보통 속도로 들을 수 있다. 아래의 원스토어 등록 이력, 단어 학습 예시와 빌드 명령은 중국어판 기준이다.
 
 ## Android 무료 체험과 전체판
 
@@ -81,6 +84,7 @@ godot --headless --fixed-fps 60 --script res://tests/test_overflow.gd
 godot --headless --fixed-fps 60 --script res://tests/test_game.gd
 godot --headless --fixed-fps 60 --script res://tests/test_study.gd
 godot --headless --fixed-fps 60 --script res://tests/test_phonics.gd
+godot --headless --fixed-fps 60 --script res://tests/test_kana.gd
 godot --headless --fixed-fps 60 --script res://tests/test_store.gd
 godot --headless --fixed-fps 60 --script res://tests/test_licenses.gd
 mkdir -p build

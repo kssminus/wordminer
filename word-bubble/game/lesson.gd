@@ -62,6 +62,8 @@ const MAX_ACTIVE := 5
 
 static var _entries := {}
 static var _sounds := {}
+static var _titles := []
+static var _order: Array[String] = []
 
 var legacy := false
 var stage: int
@@ -76,16 +78,28 @@ var _queue: Array[String] = []
 var _pending: Array[String] = []
 
 
-func start(stage_number: int, old_board := false) -> void:
+static func _load_course() -> void:
 	if _entries.is_empty():
 		var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/course.json"))
 		assert(course.language == Edition.language, "Course does not match the installed edition")
 		_sounds = course.get("sounds", {})
 		for entry in course.entries:
 			_entries[entry.id] = entry
+			if Edition.japanese:
+				_order.append(entry.id)
+		if Edition.japanese:
+			_titles = course.stages
+
+
+static func stage_title(level: int) -> String:
+	_load_course()
+	return _titles[level-1] if Edition.japanese else STAGES[level-1][0]
+
+
+func start(stage_number: int, old_board := false) -> void:
 	stage = stage_number
-	legacy = old_board and stage <= LEGACY.size()
-	title = STAGES[stage - 1][0]
+	legacy = old_board and not Edition.japanese and stage <= LEGACY.size()
+	title = stage_title(stage)
 	var ids := stage_words()
 	total = ids.size()
 	done = 0
@@ -110,6 +124,9 @@ static func _ids(numbers: Array) -> Array[String]:
 
 
 static func introduced_at(level: int) -> Array[String]:
+	if Edition.japanese:
+		_load_course()
+		return _order.slice((level-1)*NEW_COUNT,level*NEW_COUNT)
 	return _ids(STAGES[level - 1][1])
 
 
@@ -140,6 +157,10 @@ func stage_words() -> Array[String]:
 func reading(id: String) -> String:
 	var text := String(_entries[id].reading)
 	return text if Edition.english else text.replace(" ", "")
+
+
+func spelling(id: String) -> String:
+	return _entries[id].get("kanji",word(id))
 
 
 func image_path(id: String) -> String:

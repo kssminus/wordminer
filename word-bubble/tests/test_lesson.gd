@@ -16,15 +16,19 @@ func _initialize() -> void:
 	var korean := load("res://content/fonts/ko.ttf") as Font
 	var target_font := load(Lesson.Edition.font_path) as Font
 	var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/course.json"))
-	_check(course.entries.size() == (150 if Lesson.Edition.english else 1005), "course vocabulary")
+	_check(course.entries.size() == (1005 if Lesson.Edition.language == "zh" else 150), "course vocabulary")
 	for entry in course.entries:
 		var id: String = entry.id
 		_check(lesson.word(id) == entry.word and not lesson.ko(id).is_empty(), id + " translation")
 		_check(lesson.audio_path(id) == "res://content/audio/%s.mp3" % id, id + " recording path")
+		if Lesson.Edition.japanese:
+			_check(lesson.spelling(id) == entry.kanji, id + " Japanese spelling")
+			for letter in entry.kanji:
+				_check(target_font.has_char(letter.unicode_at(0)), "missing spelling glyph " + letter)
 		var clip := load(lesson.audio_path(id)) as AudioStream
 		_check(clip != null and clip.get_length() > 0, id + " recording decodes")
 
-	if not Lesson.Edition.english:
+	if Lesson.Edition.language == "zh":
 		for expected in [[15, "zh-228", "春天", "chūntiān", "봄"], [28, "zh-258", "地图", "dìtú", "지도"], [30, "zh-950", "气球", "qìqiú", "풍선"]]:
 			lesson.start(expected[0])
 			var target_id: String = expected[1]
@@ -55,7 +59,8 @@ func _initialize() -> void:
 			_check(prior.size() == 2, "two from previous stage")
 		_check(lesson.total == total and lesson.stage == stage, "stage size")
 		if stage == 1:
-			_check(lesson.active.map(lesson.ko) == ["사과", "우유", "달걀", "물", "차"], "first five")
+			var first := ["물", "달걀", "빵", "생선", "밥"] if Lesson.Edition.japanese else ["사과", "우유", "달걀", "물", "차"]
+			_check(lesson.active.map(lesson.ko) == first, "first five")
 		for index in total * 4:
 			var id := lesson.current_id()
 			var step: int = attempts.get(id, 0)
@@ -91,14 +96,17 @@ func _initialize() -> void:
 	_check(learned.size() == 150 and questions == 1180, "complete campaign")
 	for level in range(1,11):
 		lesson.start(level,true)
-		_check(lesson.total == [5,6,7,8,8,9,9,10,10,10][level-1], "legacy stage")
+		if Lesson.Edition.japanese:
+			_check(not lesson.legacy and lesson.total == (5 if level == 1 else 10), "no legacy stages")
+		else:
+			_check(lesson.total == [5,6,7,8,8,9,9,10,10,10][level-1], "legacy stage")
 		for i in lesson.total*4:
 			lesson.advance()
 		_check(lesson.finished(), "legacy can finish")
 	lesson.start(1)
 	lesson.advance()
 	lesson.start(1)
-	_check(lesson.prompt() == "사과" and lesson.progress[lesson.current_id()] == 0, "retry resets")
+	_check(lesson.prompt() == ("물" if Lesson.Edition.japanese else "사과") and lesson.progress[lesson.current_id()] == 0, "retry resets")
 	if failures == 0:
 		print("Lesson: %d recordings, %d unique targets, %d quizzes in 30 stages verified." % [
 			course.entries.size(), learned.size(), questions])

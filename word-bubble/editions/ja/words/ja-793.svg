@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <ellipse cx="128" cy="227" rx="83" ry="10" fill="#695bad" opacity=".16"/>
+  <g fill="none" stroke="#51457f" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(35 128 128)">
+      <rect x="69" y="28" width="118" height="198" rx="19" fill="#ff9cb3"/>
+      <path d="M83 76V58Q83 44 98 44H118" stroke="#ffdfe5" stroke-width="9"/>
+      <path d="M69 202Q80 218 123 215H183Q181 225 166 226H87Q69 226 69 202Z" fill="#ec638b" stroke="none"/>
+      <rect x="63" y="90" width="130" height="107" rx="6" fill="#8ddafa"/>
+      <path d="M67 105H189" stroke="#fff" stroke-width="8"/>
+      <g transform="translate(128 146) scale(1.16)">
+      <g stroke="none" fill="#51457f">
+        <ellipse cx="-23" cy="0" rx="6" ry="9"/><ellipse cx="23" cy="0" rx="6" ry="9"/>
+        <ellipse cx="-35" cy="10" rx="10" ry="6" fill="#ff90a4"/><ellipse cx="35" cy="10" rx="10" ry="6" fill="#ff90a4"/>
+      </g>
+      <path d="M-9 6Q0 19 9 6" stroke-width="5"/>
+    </g>
+    </g><path transform="translate(55 50) scale(0.8)" d="M0 -20Q3 -3 17 0Q3 3 0 20Q-3 3 -17 0Q-3 -3 0 -20Z" fill="#ffd451" stroke-width="5"/><path transform="translate(205 202) scale(1)" d="M0 -20Q3 -3 17 0Q3 3 0 20Q-3 3 -17 0Q-3 -3 0 -20Z" fill="#ffd451" stroke-width="5"/>
+  </g>
+</svg>

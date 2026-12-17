@@ -31,12 +31,13 @@ func load_game() -> void:
 
 
 func run() -> void:
+	var first := Main.Lesson.introduced_at(1)
 	seed(214)
 	DirAccess.remove_absolute(checkpoint_path)
 	load_game()
 	g.start(1)
 	await frames(120)
-	var wrong = g.field.find_answer(g.lesson.word(Edition.word_id(98)))
+	var wrong = g.field.find_answer(g.lesson.word(first[1]))
 	var touch := InputEventScreenTouch.new()
 	touch.position = wrong.position
 	touch.pressed = true
@@ -45,7 +46,7 @@ func run() -> void:
 	g._input(touch)
 	check(wrong.mistakes == 1 and g.steps == 0 and g.score == 0, "one mistake per touch")
 	g.tap(wrong.position)
-	check(g.field.find_answer(g.lesson.word(Edition.word_id(100))).hint and wrong.mistakes == 2,"hint after two errors")
+	check(g.field.find_answer(g.lesson.word(first[0])).hint and wrong.mistakes == 2,"hint after two errors")
 	await frames(50)
 	g.navigate("pause")
 	var at: Vector2 = wrong.position
@@ -57,16 +58,16 @@ func run() -> void:
 	load_game()
 	check(not g.record.resume.is_empty() and not g.record.music, "persistent settings and checkpoint")
 	g.start(1,true)
-	wrong = g.field.find_answer(g.lesson.word(Edition.word_id(98)))
+	wrong = g.field.find_answer(g.lesson.word(first[1]))
 	check(wrong.position.distance_to(at) < 1 and is_equal_approx(wrong.radius,61.2), "load position and growth")
-	g.tap(g.field.find_answer(g.lesson.word(Edition.word_id(100))).position)
+	g.tap(g.field.find_answer(g.lesson.word(first[0])).position)
 	await frames(15)
 	g.navigate("pause")
 	g.navigate("home")
 	g.start(1,true)
 	await frames(24)
-	check(g.steps == 1 and g.lesson.answer() == g.lesson.word(Edition.word_id(98)), "resume during flight")
-	g.tap(g.field.find_answer(g.lesson.word(Edition.word_id(98))).position)
+	check(g.steps == 1 and g.lesson.answer() == g.lesson.word(first[1]), "resume during flight")
+	g.tap(g.field.find_answer(g.lesson.word(first[1])).position)
 	await frames(40)
 	check(g.steps == 2 and g.score == 0 and g.field.balls.size() >= 5, "large bubble no bonus")
 	await all_stages()
@@ -83,7 +84,7 @@ func run() -> void:
 
 func check_updated_words() -> void:
 	check(g._restored_caption("en-258", "여권") == "여권", "English passport unchanged")
-	if Edition.english:
+	if Edition.language != "zh":
 		return
 	for item in [[28, "zh-258", "护照", "여권", "地图", "지도"],
 			[29, "zh-258", "护照", "여권", "地图", "지도"],
@@ -153,11 +154,12 @@ func all_stages() -> void:
 
 
 func entrance() -> void:
+	var first := Main.Lesson.introduced_at(1)
 	g.start(1)
 	var f = g.field
 	f.clear()
 	for i in 8:
-		f.put(Edition.word_id(100),g.lesson.word(Edition.word_id(100)),i,Vector2(94+i*103,183))
+		f.put(first[0],g.lesson.word(first[0]),i,Vector2(94+i*103,183))
 	f.measure(.3)
 	check(not f.full and f.gaps(false).is_empty(), "airborne exclusion")
 	for i in 15:
@@ -170,9 +172,9 @@ func entrance() -> void:
 	g.start(1)
 	f.clear()
 	for i in 8:
-		f.put(Edition.word_id(98),g.lesson.word(Edition.word_id(98)),i,Vector2(94+i*103,183))
+		f.put(first[1],g.lesson.word(first[1]),i,Vector2(94+i*103,183))
 	g.ensure_answer()
-	check(f.find_answer(g.lesson.word(Edition.word_id(100))) != null and f.balls.size()==8, "answer guaranteed with blocked entrance")
+	check(f.find_answer(g.lesson.word(first[0])) != null and f.balls.size()==8, "answer guaranteed with blocked entrance")
 
 
 func idle() -> void:

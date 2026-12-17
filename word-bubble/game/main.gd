@@ -21,6 +21,7 @@ var guard_message := ""
 var _answer := 0
 var _approved_until := 0
 var screen := "home"
+var _closing := false
 var stage_page := 0
 var steps := 0
 var score := 0
@@ -33,12 +34,15 @@ var bursts := []
 var wait_clear := 0.0
 var flash := 0.0
 var voice_time := 0.0
+var kana := preload("res://game/kana.gd").new()
 var study := preload("res://game/study.gd").new()
 var font := FontVariation.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("macos"):
+		get_tree().auto_accept_quit = false
 	record.read()
 	var ko := FontVariation.new()
 	ko.base_font = load("res://content/fonts/ko.ttf")
@@ -55,6 +59,7 @@ func _ready() -> void:
 		if speed > 155 and screen == "play":
 			sound.play("bounce"))
 	study.game = self
+	kana.game = self
 	hud.game = self
 	add_child(hud)
 	access.resolved.connect(_store_result)
@@ -74,8 +79,25 @@ func _notification(what: int) -> void:
 			navigate("shop")
 	elif what == NOTIFICATION_APPLICATION_RESUMED and is_node_ready():
 		access.refresh()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		_close_game()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
+
+
+func _close_game() -> void:
+	if _closing:
+		return
+	_closing = true
+	checkpoint()
+	if OS.has_feature("macos"):
+		# Let the mixer release the looping track before Godot tears down audio.
+		set_process_input(false)
+		set_physics_process(false)
+		sound.stop_voice()
+		sound.configure(false, false)
+		await get_tree().create_timer(.15).timeout
+	get_tree().quit()
 
 
 func _input(event: InputEvent) -> void:
@@ -87,6 +109,8 @@ func _input(event: InputEvent) -> void:
 				speak()
 			elif screen == "study" and study.page in ["meet","phonics"]:
 				study.action("repeat")
+			elif screen == "kana":
+				kana.action("repeat")
 	elif event is InputEventScreenTouch and event.pressed and not event.canceled:
 		tap(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -95,13 +119,14 @@ func _input(event: InputEvent) -> void:
 
 func back() -> void:
 	match screen:
-		"home": get_tree().quit()
+		"home": _close_game()
 		"play": navigate("pause")
 		"pause": navigate("play")
 		"licenses": navigate("settings")
 		"paused_settings", "retry_confirm": navigate("pause")
 		"replace": navigate("study")
 		"study": study.back()
+		"kana": kana.action("back")
 		"shop": navigate(shop_origin)
 		"guardian", "confirm_purchase":
 			_approved_until = 0
@@ -114,7 +139,7 @@ func navigate(to: String) -> void:
 		hud.show_licenses(to == "licenses")
 	if screen == "play":
 		checkpoint()
-	if screen in ["play", "study"]:
+	if screen in ["play", "study", "kana"]:
 		sound.stop_voice()
 	if to == "home":
 		field.clear()
@@ -123,10 +148,14 @@ func navigate(to: String) -> void:
 	if to == "stages" and screen == "home":
 		stage_page = (accessible_stage(record.unlocked) - 1) / 10
 	screen = to
-	var paused_review: bool = to == "study" and study.origin == "pause"
+	var paused_review: bool = _in_study(to) and study.origin == "pause"
 	field.visible = not paused_review
 	get_tree().paused = to in PAUSED or paused_review
 	hud.queue_redraw()
+
+
+func _in_study(page: String) -> bool:
+	return page == "study" or (page == "kana" and kana.origin == "study")
 
 
 func accessible_stage(stage: int) -> int:
@@ -146,7 +175,7 @@ func _store_result() -> void:
 		_approved_until = 0
 		navigate("shop")
 	elif not access.full:
-		if (screen in ["study", "replace"] and not access.allows(study.lesson.stage)) \
+		if ((_in_study(screen) or screen == "replace") and not access.allows(study.lesson.stage)) \
 				or ((screen in PAUSED or screen in ["play", "win", "lose"]) and not access.allows(lesson.stage)):
 			navigate("home")
 		if shop_origin == "win" and not access.allows(lesson.stage):
@@ -203,6 +232,13 @@ func _shop_action(action: String) -> void:
 func tap(at: Vector2) -> void:
 	var action: String = hud.action_at(at)
 	if not action.is_empty():
+		if screen == "kana":
+			kana.action(action)
+			return
+		if action == "kana" and Lesson.Edition.japanese:
+			if screen == "home" or (screen == "study" and study.leaving == 0):
+				kana.open()
+			return
 		if screen == "study":
 			study.action(action)
 			return

@@ -27,6 +27,17 @@ func _run() -> void:
 	field.font = FONT
 	field.impact.connect(func(_speed): impacts += 1)
 	root.add_child(field)
+	if Edition.japanese:
+		var lesson := preload("res://game/lesson.gd").new()
+		for level in range(1,31):
+			lesson.start(level)
+			for id in lesson.new_words():
+				var word := lesson.word(id)
+				var b = field.put(id,word,0,Vector2(355,200))
+				var width: float = FONT.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,b._font_size).x
+				_check(width*b._caption_scale <= b.radius*1.72 and b._font_size >= 14,word+" fits bubble")
+				_check(field.hit(b.position+Vector2(width*.46,0))==b,word+" touch near last kana")
+				field.clear()
 	var lower = field.put("a", "苹果", 0, Vector2(355, 200))
 	_check(lower._skin.polygon.size() == 32 and lower._skin.uv.size() == 32, "32 mapped control points")
 	var stretch := 0.0

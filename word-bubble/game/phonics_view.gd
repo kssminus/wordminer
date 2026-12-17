@@ -1,5 +1,6 @@
 extends RefCounted
-## English-only reading aid. The recordings are whole words, not sliced phones.
+## English spelling groups and Japanese beats share the same study cursor.
+const Edition = preload("res://game/edition.gd")
 const INK := Color("364679")
 const BLUE := Color("427cec")
 const TEAL := Color("08766f")
@@ -25,7 +26,10 @@ static func _tip(h, text: String) -> void:
 static func intro(h, study, id: String) -> void:
 	h.pill(Rect2(56,246,332,293),WHITE,36,7,Color("ddf6f1"),4)
 	h.pill(Rect2(143,269,158,46),Color("dcf9ed"),23)
-	h.label("파닉스",Vector2(222,291),23,TEAL)
+	if Edition.japanese:
+		h.label(study.lesson.reading(id),Vector2(222,291),24,TEAL,1,152)
+	else:
+		h.label("파닉스",Vector2(222,291),23,TEAL)
 	_tip(h,study.lesson.reading_tip(id))
 	h.button("phonics","읽는 법 보기",Vector2(222,480),244,true,61)
 	h.button("slow","천천히 듣기",Vector2(964,605),215,false,56)
@@ -35,7 +39,10 @@ static func _sample(h, sample: Dictionary) -> void:
 	if sample.example.is_empty():
 		h.label("묵음이에요. 이 글자를 쉬고 단어를 들어 보세요.",Vector2(640,511),24,TEAL)
 		return
-	h.label("같은 소리 듣기",Vector2(491,510),23,SOFT)
+	var caption := "같은 소리 듣기"
+	if Edition.japanese:
+		caption = "단어로 듣기" if sample.audio.begins_with("res://content/slow/") else "한 박자 듣기"
+	h.label(caption,Vector2(491,510),23,SOFT)
 	var button := Rect2(610,474,322,77)
 	h.buttons.example = button
 	h.pill(button,WHITE,32,4,Color("d7e8ff"),3)
@@ -61,8 +68,14 @@ static func draw(h, study) -> void:
 	var gap := 30.0 if reading.contains(" ") else 0.0
 	h.pill(Rect2(118,126,1044,488),WHITE,43,8,Color("e3f8ff"),5)
 	h.draw_texture_rect(study.pictures[id],Rect2(175,145,116,116),false)
-	h.label(lesson.word(id),Vector2(640,184),49,INK,2,600)
-	h.label(lesson.ko(id),Vector2(640,235),25,SOFT)
+	var center := 575 if Edition.japanese else 640
+	h.label(lesson.word(id),Vector2(center,184),49,INK,2,470 if Edition.japanese else 600)
+	var caption: String = lesson.ko(id)
+	if Edition.japanese:
+		h.button("kana","가나 연습",Vector2(1060,60),216,false,57)
+		if lesson.spelling(id) != lesson.word(id):
+			caption = lesson.spelling(id) + "   ·   " + caption
+	h.label(caption,Vector2(center,235),25,SOFT,1,470)
 	h.label("왼쪽부터 글자 묶음을 눌러 보세요",Vector2(964,205),19,TEAL,1,295)
 	var stride := minf(140,(932.0-gap)/pieces.size())
 	for i in pieces.size():
