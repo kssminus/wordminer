@@ -80,9 +80,12 @@ godot --path word-defense
 프로젝트 루트에서 아래처럼 빌드한다. `GODOT` 환경 변수나 `--godot`으로 실행 파일을 지정할 수 있다. Godot 4.7.2 내보내기 템플릿이 필요하며, Android는 편집기에 Android SDK와 JDK 17 경로도 설정한다.
 
 ```sh
+node word-defense/tools/build-language.cjs --language all --platform android
 node word-defense/tools/build-language.cjs --language ja --platform android
 node word-defense/tools/build-language.cjs --language en --platform macos
 ```
+
+`--language all`은 표 순서대로 다섯 언어판을 각각 빌드한다. 한 언어만 빌드하려면 해당 빌드 코드를 지정한다. `--output`은 단일 언어에만 사용할 수 있다. Android 앱 이름에는 각 학습 언어가 표시된다.
 
 결과는 `word-defense/build/word-defense-<언어>.apk`(서명한 디버그 APK)와 `word-defense/build/word-defense-<언어>-mac.zip`이다. 빌드는 임시 디렉터리에서 공용 게임·선택한 어휘와 녹음만 패키징한다. 일본어·중국어판에는 해당 과정에 필요한 Noto Sans JP·SC 글꼴과 OFL 라이선스도 포함한다.
 

@@ -9,7 +9,7 @@ const project = path.resolve(__dirname, '..');
 const languages = { vi: '베트남어', en: '영어', ja: '일본어', zh: '중국어', ko: 'Korean' };
 const macBundleLanguages = { en: 'English', ja: 'Japanese', zh: 'Chinese' };
 const platforms = { android: 'Android', macos: 'macOS' };
-const usage = 'node tools/build-language.cjs --language vi|en|ja|zh|ko --platform android|macos [--godot <binary>] [--output <file>]';
+const usage = 'node tools/build-language.cjs --language vi|en|ja|zh|ko|all --platform android|macos [--godot <binary>] [--output <file>]';
 
 function options() {
   const { values } = parseArgs({ options: {
@@ -20,18 +20,22 @@ function options() {
     console.log(usage);
     return null;
   }
-  if (!Object.hasOwn(languages, values.language) || !Object.hasOwn(platforms, values.platform)) {
+  const all = values.language === 'all';
+  if (all && values.output !== undefined) throw new Error('--output requires a single language.');
+  if ((!all && !Object.hasOwn(languages, values.language)) || !Object.hasOwn(platforms, values.platform)) {
     throw new Error(usage);
   }
   const android = values.platform === 'android';
   const extension = android ? '.apk' : '.zip';
-  const name = 'word-defense-' + values.language + (android ? '' : '-mac') + extension;
-  const output = values.output ? path.resolve(values.output) : path.join(project, 'build', name);
-  if (path.extname(output).toLowerCase() !== extension) {
+  if (values.output && path.extname(values.output).toLowerCase() !== extension) {
     throw new Error(`The ${values.platform} output must end in ${extension}.`);
   }
   const godot = values.godot || process.env.GODOT || 'godot';
-  return { language: values.language, android, preset: platforms[values.platform], output, godot };
+  return (all ? Object.keys(languages) : [values.language]).map(language => {
+    const name = 'word-defense-' + language + (android ? '' : '-mac') + extension;
+    const output = values.output ? path.resolve(values.output) : path.join(project, 'build', name);
+    return { language, android, preset: platforms[values.platform], output, godot };
+  });
 }
 
 function copyTree(from, to) {
@@ -54,7 +58,8 @@ function stageProject(language, stage, platform) {
   const identifier = 'com.wordminer.wordzombiedefence.' + language;
   presets = setValue(presets, 'package/unique_name', JSON.stringify(identifier));
   presets = setValue(presets, 'application/bundle_identifier', JSON.stringify(identifier));
-  if (language !== 'vi') {
+  // Preserve the original Vietnamese macOS app name and save directory.
+  if (language !== 'vi' || platform === 'android') {
     const label = 'Word Zombie Defence ' + languages[language];
     let bundleName = label;
     if (platform === 'macos' && macBundleLanguages[language]) {
@@ -183,7 +188,7 @@ function build(settings) {
 if (require.main === module) {
   try {
     const settings = options();
-    if (settings) build(settings);
+    for (const edition of settings || []) build(edition);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
